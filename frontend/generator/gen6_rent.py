@@ -1,185 +1,270 @@
-# v6: rent agreement landing page with a step-by-step builder and a live draft preview.
+# v7: rent agreement landing page (guide + sticky start card) and a full-screen builder with a live A4 preview.
+# All wording is our own. The builder logic lives in assets/rent.js.
 
-# Our service fees, in rupees. Leave as None to show "Set your fee" until you decide.
-RENT_FEES = {'pdf': None, 'doorstep': None, 'registered': None}
+# Our service fees, in rupees. Leave as None to show "₹ —" until you decide.
+RENT_FEES = {'start': None, 'pdf': None, 'doorstep': None, 'registered': None}
 fee = lambda k: f"₹{RENT_FEES[k]:,}" if RENT_FEES.get(k) else '₹ —'
-RENT_FAQS = [
- ("Is an online rent agreement legally valid?", "Yes, as long as it's printed on stamp paper (or e-stamp) of the right value for your state and signed by both parties and two witnesses. Where registration is compulsory, it must also be registered with the sub-registrar."),
- ("Why are most rent agreements for 11 months?", "Under the Registration Act, a lease of 12 months or more has to be registered, which means more stamp duty, registration fees and a visit to the sub-registrar. An 11-month agreement usually avoids compulsory registration. Some states, like Maharashtra, require registration of leave and licence agreements whatever the term."),
- ("How much stamp duty will I pay?", "It depends on your state, the rent, the deposit and the length of the agreement. Some states charge a fixed amount for short agreements; others charge a percentage. We tell you the exact amount for your case before you pay anything."),
- ("Is a notarised agreement enough?", "Notarisation only confirms who signed. It doesn't replace stamp duty, and it doesn't replace registration where registration is compulsory."),
- ("Can there be more than one tenant?", "Yes. Add every adult tenant as a party so each one is bound by the agreement. Flatmates often prefer this."),
- ("Can I change the clauses?", "Yes. You'll see a draft before anything is stamped. Ask for changes to rent increase, notice period, lock-in, pets, painting charges or anything else both sides agree on."),
- ("Do I need to share my Aadhaar number here?", "No. This form only asks for names, mobile numbers and rent details. We collect ID details later, only for the people who sign, and never ask for OTPs or passwords."),
- ("Is police verification of the tenant needed?", "Many cities require landlords to get tenant police verification. It's a separate process, and we can help with it too."),
-]
-
-RENT_CLAUSES = [
- ("Rent and due date", "Monthly rent, the day it's due, and how it's paid"),
- ("Security deposit", "Amount, and when and how it's refunded"),
- ("Term and renewal", "Start date, duration and how to renew"),
- ("Rent increase", "Increase on renewal, if agreed"),
- ("Lock-in period", "Minimum stay before either side can exit"),
- ("Notice period", "How much notice each side gives to leave"),
- ("Maintenance and bills", "Who pays society maintenance, electricity and water"),
- ("Repairs", "Who handles minor and major repairs"),
- ("Use of property", "Residential or commercial use only"),
- ("Subletting", "Not allowed without the landlord's written consent"),
- ("Fixtures list", "Fans, lights, ACs, furniture handed over"),
- ("Handover", "Condition at move-out and deductions, if any"),
-]
-
-TERMS = [
- ('pets', 'No pets', 'The Tenant shall not keep pets in the Premises without the Landlord\'s written consent.'),
- ('smoke', 'No smoking inside', 'Smoking is not allowed inside the Premises.'),
- ('paint', 'Painting at exit', 'At the end of the tenancy, the cost of repainting the Premises shall be borne by the Tenant, limited to one month\'s rent.'),
- ('family', 'Family use only', 'The Premises shall be occupied only by the Tenant and the Tenant\'s immediate family.'),
- ('parking', 'Includes parking', 'One parking space is included with the Premises.'),
- ('noalter', 'No changes to structure', 'The Tenant shall not make structural changes to the Premises without the Landlord\'s written consent.'),
-]
-
 CREATE = 'rent-agreement-create.html'
 
+RENT_FAQS = [
+ ("Is an online rent agreement legally valid?", "Yes. What makes it valid is not where it was typed but how it is executed: it must be on e-stamp or stamp paper of the right value for your state, signed by the landlord, the tenant and two witnesses, and registered where the law requires it."),
+ ("What's the difference between a rent agreement and a lease deed?", "People use the words loosely. In practice, a rent agreement usually means a short tenancy of up to 11 months, while a lease deed is for 12 months or more and has to be registered with the sub-registrar."),
+ ("Will I get a printed copy?", "Yes, if you pick the doorstep option. We print the agreement on stamp paper and deliver it for signing. You can also choose a stamped PDF if a soft copy is enough for you."),
+ ("Can I change the clauses?", "Yes. Everything you type appears in the draft straight away, and you can add your own clauses in the Terms step. Our team can also change wording after you send the draft, before anything is stamped."),
+ ("Can there be more than one tenant or landlord?", "Yes. Add up to four landlords and four tenants. Flatmates usually prefer to be named separately so that each one is bound by the agreement."),
+ ("Why are most rent agreements made for 11 months?", "A lease of 12 months or more has to be registered under the Registration Act, which means more stamp duty, a registration fee and a visit to the sub-registrar. An 11-month agreement avoids compulsory registration in most states."),
+ ("What notice period is normal?", "One month is the most common, for both sides. Commercial leases often use two or three months. You can pick 1, 2 or 3 months in the builder."),
+ ("What documents are needed?", "ID and address proof of every landlord and tenant, the full property address, and the names and addresses of two witnesses. For registration, both parties also need to be present in person or through e-registration where the state allows it."),
+ ("How much security deposit can a landlord take?", "Under the Model Tenancy Act, the limit is two months' rent for homes and six months' rent for commercial premises. It applies only in states that have adopted a law based on it. Elsewhere, the deposit is whatever both sides agree."),
+ ("Is stamp duty the same as the registration fee?", "No. Stamp duty is a tax on the document and is paid on almost every rent agreement. The registration fee is a separate charge paid only when the agreement is registered with the sub-registrar."),
+ ("What if stamp duty is not paid?", "An unstamped or under-stamped agreement can't be relied on as evidence until the duty and a penalty are paid. It may also be rejected as address proof by banks and government offices."),
+ ("Is e-stamp paper the same as physical stamp paper?", "Yes, it does the same job. An e-stamp certificate is generated online with a unique number that anyone can verify, and it's now the usual method in most states."),
+ ("Do we need witnesses?", "Yes. Two adult witnesses should sign the agreement, with their names and addresses. They don't need to be related to either side."),
+ ("Can an NRI landlord sign from abroad?", "Yes. The NRI landlord can sign through a person holding a valid power of attorney in India, or sign the agreement abroad and send it back. Tenants paying rent to an NRI landlord also have to deduct tax at source."),
+ ("Do I need to share my Aadhaar number here?", "No. The builder only asks which ID each person will use. The ID number is written in at the time of signing. We never ask for OTPs or passwords."),
+ ("How long does it take?", "Filling the builder takes a few minutes. Once you send it, we usually share the checked draft the same day, and the stamped copy follows after you approve it."),
+]
+
+STATES_TBL = [
+ ("Maharashtra", "Yes. Leave and licence agreements must be registered, whatever the term. Online e-registration is available.", "igrmaharashtra.gov.in"),
+ ("Delhi", "No, if under 12 months. e-Stamp of the right value is enough.", "shcilestamp.com"),
+ ("Karnataka", "No, if under 12 months.", "igr.karnataka.gov.in"),
+ ("Tamil Nadu", "The state's 2017 tenancy law asks for tenancy agreements to be registered with the Rent Authority.", "tnreginet.gov.in"),
+ ("Uttar Pradesh", "No registration under 12 months, but the state's 2021 tenancy law requires the Rent Authority to be informed.", "igrsup.gov.in"),
+ ("Telangana", "No, if under 12 months.", "registration.telangana.gov.in"),
+ ("Haryana", "No, if under 12 months.", "egrashry.nic.in"),
+ ("West Bengal", "No, if under 12 months.", "wbregistration.gov.in"),
+ ("Gujarat", "No, if under 12 months.", "garvi.gujarat.gov.in"),
+]
+
+TOC = [('what','What is a rent agreement?'),('rules','Rent agreement rules in 2026'),('mta','Model Tenancy Act, 2021',1),('estamp','e-Stamping',1),
+       ('duty','Stamp duty and registration: state by state'),('regnot','Registered vs notarised rent agreement'),('how','How to make a rent agreement online'),
+       ('sample','Rent agreement sample format'),('clauses','Important clauses in a rent agreement'),('why11','Why most rent agreements are for 11 months'),
+       ('special','Rent agreements in special situations'),('price','Price'),('faq','Frequently asked questions')]
+
+def start_card(extra=''):
+    return f'''<div class="rsc{extra}"><div class="rsch">Rent agreement with e-stamp paper</div>
+  <div class="rscimg"><div class="rscpg"><div class="pages rcardpg"></div></div><span>Sample</span></div>
+  <div class="rscb"><select data-rkind aria-label="Agreement type"><option value="Residential">Residential</option><option value="Commercial">Commercial</option></select>
+  <a class="btn rgen" data-rgo href="{CREATE}">Generate rent agreement →</a>
+  <p>No login needed · Saved on your device</p></div></div>'''
+
 def rent_page():
-    ld = [{"@context":"https://schema.org","@type":"Service","name":"Rent agreement drafting and e-stamping","provider":{"@type":"Organization","name":"BharatScheme"},"areaServed":"IN"},
+    ld = [{"@context":"https://schema.org","@type":"Service","name":"Rent agreement with e-stamp paper","provider":{"@type":"Organization","name":"BharatScheme"},"areaServed":"IN"},
           {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in RENT_FAQS]}]
-    h = head('Rent agreement online: drafted, e-stamped and delivered | BharatScheme',
-             'Make a residential or commercial rent agreement online. Fill a short form, watch your draft build page by page, and get it e-stamped and delivered. Private service.',
+    h = head('Rent agreement online with e-stamp paper | BharatScheme',
+             'Make a rent agreement online with e-stamp paper. See your draft build as you type, get it checked and stamped for your state, and delivered as a PDF or printed copy.',
              'rent-agreement.html', ''.join(f'<script type="application/ld+json">{json.dumps(x)}</script>' for x in ld), active='services')
-    h += f'''<section class="hx rhero"><div class="wrap">
+    toc = ''.join(f'<li class="{"sub" if len(t)>2 else ""}"><a href="#{t[0]}">{e(t[1])}</a></li>' for t in TOC)
+    states = ''.join(f'<tr><td><b>{e(s)}</b></td><td>{e(r)}</td><td>{e(p)}</td></tr>' for s,r,p in STATES_TBL)
+    faqs = ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q,a in RENT_FAQS)
+    pv = href(BY['tenant-police-verification']) if 'tenant-police-verification' in BY else 'services.html'
+    rel = ''.join(acard(x) for x in [a for a in A if a['svc'] in ('rent-agreement','tenant-police-verification','affidavit')][:3])
+    h += f'''<section class="rh2"><div class="wrap rh2g">
  <div>
   <nav class="crumb"><a href="index.html">Home</a> › <a href="services.html">Services</a> › <span>Rent agreement</span></nav>
-  <span class="hin">Residential and commercial · All states</span>
-  <h1>Rent agreement online, <em>without the running around</em></h1>
-  <p class="lede">Answer a few questions and watch your agreement build itself, page by page. When it looks right, we get it e-stamped for your state and delivered.</p>
-  <ul class="ticks"><li>Live draft as you type</li><li>e-Stamp of the right value</li><li>Free changes before stamping</li><li>PDF or doorstep copy</li></ul>
-  <div class="rstart">
-   <p class="rbt">What are you renting out?</p>
-   <div class="seg" role="radiogroup" aria-label="Agreement type"><label><input type="radio" name="kind0" value="Residential" checked><span>🏠 Home / flat</span></label><label><input type="radio" name="kind0" value="Commercial"><span>🏢 Shop / office</span></label></div>
-   <a class="btn y big" id="rgo" href="{CREATE}">Start my rent agreement →</a>
-   <div class="safe"><span>✓ Takes about 3 minutes</span><span>✓ No Aadhaar or OTP asked</span><span>✓ Saved on your device</span></div>
+  <h1>Rent Agreement with e-Stamp Paper</h1>
+  <p class="rh2p">Starting from <b>{fee('start')}</b> + stamp duty</p>
+  <p class="rh2d">Make your rent agreement online and watch the draft build as you type. We check it, add e-stamp paper of the right value for your state, and send it as a PDF or a printed copy at your door.</p>
+  <div class="rh2b"><span><i>📜</i>e-Stamp paper</span><span><i>🚚</i>Doorstep delivery</span><span><i>✍️</i>Free changes before stamping</span></div>
+ </div><div></div>
+</div></section>
+
+<div class="wrap rbody">
+ <article class="rart">
+  <nav class="rtoc" aria-label="Table of contents"><b>Table of contents</b><ol>{toc}</ol></nav>
+
+  <div class="rmcard">{start_card(' m')}</div>
+
+  <h2 id="what">What is a rent agreement?</h2>
+  <p>A rent agreement is a written contract between the owner of a property (the landlord) and the person renting it (the tenant). It records the rent, the security deposit, how long the tenancy lasts, who pays for what, and how either side can end it.</p>
+  <p>A proper agreement protects both sides. Tenants use it as address proof for Aadhaar, bank accounts, gas connections and passports, and as proof of rent for HRA. Landlords use it to show the terms the tenant agreed to if there's ever a dispute over rent, damage or vacating.</p>
+
+  <h2 id="rules">Rent agreement rules in 2026</h2>
+  <p>Renting in India is governed by a mix of central and state laws. The Registration Act decides when an agreement must be registered, the state's stamp law decides how much stamp duty is paid, and the state's rent or tenancy law decides things like eviction and deposits.</p>
+  <h3 id="mta">Model Tenancy Act, 2021</h3>
+  <p>The Model Tenancy Act is a template law released by the central government in 2021. It isn't automatically in force: each state has to pass its own law based on it. Its main ideas are that every tenancy should be in writing, deposits should be capped (two months' rent for homes, six months' for commercial premises), and disputes should go to a quick Rent Authority and Rent Court instead of the regular civil courts.</p>
+  <p>A few states have tenancy laws on these lines. Uttar Pradesh and Assam passed new laws in 2021, and Tamil Nadu has had a similar law since 2017. Most other states still follow their older rent control laws, so check the rules for your state, or ask us.</p>
+  <h3 id="estamp">e-Stamping</h3>
+  <p>Most states have moved from paper stamps to e-stamping. An e-stamp certificate is generated online for the exact duty amount, carries a unique number that anyone can verify, and can't be forged or reused. The agreement is printed on or attached to this certificate and then signed.</p>
+
+  <h2 id="duty">Stamp duty and registration: state by state</h2>
+  <p>Stamp duty depends on the state, the rent, the deposit and the length of the agreement. Some states charge a small fixed amount for short agreements; others charge a percentage of the total rent. Rates change often, so we confirm the exact amount for your agreement before you pay.</p>
+  <div class="scroll"><table class="cmp rst"><thead><tr><th>State</th><th>Registration for an 11-month agreement?</th><th>Official site</th></tr></thead><tbody>{states}</tbody></table></div>
+  <p class="note">General guidance only. For any state not listed here, we'll tell you what applies when you send your draft.</p>
+
+  <h2 id="regnot">Registered vs notarised rent agreement</h2>
+  <div class="scroll"><table class="cmp"><thead><tr><th></th><th>Registered</th><th>Notarised</th></tr></thead><tbody>
+   <tr><td>What it means</td><td>Recorded at the sub-registrar's office, with stamp duty and a registration fee paid</td><td>Signatures attested by a notary on a stamped agreement</td></tr>
+   <tr><td>Needed for</td><td>Agreements of 12 months or more, and all leave and licence agreements in Maharashtra</td><td>Commonly used for 11-month agreements</td></tr>
+   <tr><td>Strength as evidence</td><td>Strongest, as it's a public record</td><td>Valid if stamped correctly, but not a public record</td></tr>
+   <tr><td>Visit needed</td><td>Yes, or biometric e-registration where available</td><td>Usually yes</td></tr>
+  </tbody></table></div>
+  <p>Notarising doesn't replace stamp duty, and it doesn't replace registration where registration is compulsory.</p>
+
+  <h2 id="how">How to make a rent agreement online with BharatScheme</h2>
+  <ol class="rsteps2">
+   <li><b>Open the builder.</b> Pick residential or commercial and click Generate rent agreement.</li>
+   <li><b>Fill five short sections.</b> Agreement, property, terms and rent, landlord and tenant. The draft on the right updates as you type.</li>
+   <li><b>Send it to us.</b> Choose a stamped PDF, a printed copy at your door, or a registered agreement.</li>
+   <li><b>We check and stamp it.</b> We confirm the stamp duty, make any changes you ask for, and add the e-stamp.</li>
+   <li><b>Sign and keep it.</b> Both sides and two witnesses sign. You keep the original or the PDF.</li>
+  </ol>
+  <p><a class="btn y" data-rgo href="{CREATE}">Start my rent agreement →</a></p>
+
+  <h2 id="sample">Rent agreement sample format</h2>
+  <p>Here is a filled example with made-up names. Your agreement follows the same structure with your own details and the terms you choose.</p>
+  <div class="rsamp"><div class="pgwrap" id="rsamplewrap"><div class="pages" id="rsample"></div></div></div>
+
+  <h2 id="clauses">Important clauses in a rent agreement</h2>
+  <ul class="list">
+   <li><b>Rent and due date.</b> The monthly amount, the day it's due and how it's paid.</li>
+   <li><b>Security deposit.</b> The amount, and when and how it's refunded.</li>
+   <li><b>Term and lock-in.</b> How long the tenancy runs, and any minimum period before either side can leave.</li>
+   <li><b>Notice period.</b> How much notice each side must give to end the agreement.</li>
+   <li><b>Rent increase.</b> The increase that applies if the agreement is renewed.</li>
+   <li><b>Maintenance and bills.</b> Who pays society maintenance, electricity and water.</li>
+   <li><b>Repairs.</b> Which repairs the tenant handles and which the landlord handles.</li>
+   <li><b>Use and subletting.</b> What the property can be used for, and whether it can be sublet.</li>
+   <li><b>Fittings list.</b> Fans, lights, appliances and furniture handed over with the property.</li>
+   <li><b>Late payment.</b> Interest, if any, on rent paid after the due date.</li>
+  </ul>
+
+  <h2 id="why11">Why most rent agreements are for 11 months</h2>
+  <p>Under the Registration Act, a lease of 12 months or more has to be registered. Registration means a higher stamp duty in many states, a registration fee, and both parties visiting the sub-registrar. Keeping the agreement to 11 months avoids all of that in most states, and the parties simply sign a fresh agreement when it ends.</p>
+  <p>Maharashtra is the main exception: leave and licence agreements there must be registered whatever their length, though it can be done online.</p>
+
+  <h2 id="special">Rent agreements in special situations</h2>
+  <h3>NRI landlord</h3>
+  <p>An NRI owner can sign through someone holding a power of attorney in India, or sign abroad and courier the agreement back. The tenant has to deduct tax at source on rent paid to an NRI landlord, so it's worth sorting this out before the first payment.</p>
+  <h3>Company lease</h3>
+  <p>When a company rents a flat for an employee, the company is the tenant and signs through an authorised person. Pick Company as the tenant type in the builder.</p>
+  <h3>PG and hostel</h3>
+  <p>Paying guest set-ups usually use a shorter licence agreement for each occupant, with house rules on food, visitors and timings. Add these as additional clauses.</p>
+  <h3>Subletting</h3>
+  <p>A tenant can sublet only if the main agreement allows it in writing. Our draft prohibits subletting by default; change it in additional clauses if the landlord agrees.</p>
+
+  <h2 id="price">Price</h2>
+  <div class="plans rplans">
+   <div class="plan"><h3>e-Stamped PDF</h3><div class="pfee">{fee('pdf')}<small> + stamp duty</small></div><ul><li>Draft checked by our team</li><li>e-Stamp of the right value</li><li>Stamped copy as PDF</li></ul><a class="btn gh" href="{CREATE}?delivery=e-Stamped%20PDF">Choose</a></div>
+   <div class="plan pop"><span class="ptag">Most chosen</span><h3>Printed at your door</h3><div class="pfee">{fee('doorstep')}<small> + stamp duty</small></div><ul><li>Everything in the PDF plan</li><li>Printed on stamp paper</li><li>Delivered for signing</li></ul><a class="btn y" href="{CREATE}?delivery=Printed%20copy%20at%20doorstep">Choose</a></div>
+   <div class="plan"><h3>Registered</h3><div class="pfee">{fee('registered')}<small> + duty + fees</small></div><ul><li>Everything in the printed plan</li><li>Sub-registrar appointment</li><li>Help on the day</li></ul><a class="btn gh" href="{CREATE}?delivery=Registered%20agreement">Choose</a></div>
   </div>
-  <div class="pricechip"><div><small>Our fee</small><b>{fee('pdf')}</b></div><span>+ stamp duty as per your state, paid to the government</span></div>
- </div>
- <div class="rthumbcard" aria-hidden="true"><div class="rthumbw"><div class="pages" id="rthumb"></div></div><span class="rthtag">Sample draft</span></div>
-</div></section>
+  <p class="note">Stamp duty and registration fees are paid to the government at actual cost. Moving in? Many cities also need <a href="{pv}">tenant police verification</a>, which we can help with too.</p>
 
-<section class="sky sec"><div class="wrap">
- <div class="ctr"><span class="kick">How the builder works</span><h2 class="bar">Fill on the left, read on the right</h2><p class="sub">Five short sections. Each answer drops straight into the agreement, so you can read exactly what you're agreeing to before anything is stamped.</p></div>
- <div class="how4 how5">
-  <div><b>1</b><h3>Agreement</h3><p>Date, city and state. The state decides the stamp duty.</p></div>
-  <div><b>2</b><h3>Property</h3><p>Address, plus the fittings you're handing over.</p></div>
-  <div><b>3</b><h3>Terms and rent</h3><p>Rent, deposit, due day, lock-in, notice and increase.</p></div>
-  <div><b>4</b><h3>Landlord</h3><p>Owner's name and address. No ID numbers needed.</p></div>
-  <div><b>5</b><h3>Tenants</h3><p>One or more tenants, then send it to us.</p></div>
- </div>
- <div class="ctr" style="margin-top:26px"><a class="btn y big" href="{CREATE}">Open the builder →</a></div>
-</div></section>
+  <h2 id="faq">Frequently asked questions</h2>
+  <div class="rfaq">{faqs}</div>
+ </article>
+ <aside class="rasd">{start_card()}</aside>
+</div>
 
-<section class="wrap sec rprev" id="sample">
- <div class="rph"><div><span class="kick">Sample</span><h2>What your agreement will look like</h2><p class="sub">A filled example with made-up names. Yours follows the same structure, with your details and the terms you pick.</p></div>
-  <div class="rpact"><a class="btn y" href="{CREATE}">Make mine →</a></div></div>
- <div class="pgwrap" id="rsamplewrap"><div class="pages" id="rsample"></div></div>
-</section>
-''' + '<section class="sky sec" id="plans"><div class="wrap">\n <div class="ctr"><span class="kick">Pricing</span><h2 class="bar">Pick how you want it</h2><p class="sub">Our fee covers drafting, checking and coordination. Stamp duty and any registration fee go to the government, at actual cost, and we tell you the exact amount first.</p></div>\n <div class="plans">\n  <div class="plan"><span class="ptag">Quickest</span><h3>e-Stamped PDF</h3><div class="pfee">{fee(\'pdf\')}<small> + stamp duty</small></div><ul><li>Drafted by our team</li><li>e-Stamp of the right value</li><li>Signed copy as PDF</li><li>Unlimited changes before stamping</li></ul><a class="btn gh" href="#rb" data-plan="e-Stamped PDF">Choose</a></div>\n  <div class="plan pop"><span class="ptag">Most chosen</span><h3>Printed copy at your door</h3><div class="pfee">{fee(\'doorstep\')}<small> + stamp duty</small></div><ul><li>Everything in e-Stamped PDF</li><li>Printed on stamp paper</li><li>Delivered to you for signing</li><li>Good for banks and offices that want paper</li></ul><a class="btn y" href="#rb" data-plan="Printed copy at doorstep">Choose</a></div>\n  <div class="plan"><span class="ptag">12+ months</span><h3>Registered agreement</h3><div class="pfee">{fee(\'registered\')}<small> + duty + registration fee</small></div><ul><li>Everything in the printed copy</li><li>Sub-registrar appointment</li><li>Help on the day of registration</li><li>Needed for longer leases and in some states</li></ul><a class="btn gh" href="#rb" data-plan="Registered agreement">Choose</a></div>\n </div>\n</div></section>\n\n<section class="wrap sec">\n <div class="ctr"><span class="kick">Who it\'s for</span><h2 class="bar">Made for every kind of rental</h2></div>\n <div class="who4">\n  <div><b>🏠</b><h3>Tenants</h3><p>Address proof for Aadhaar, bank and gas, and HRA proof for your employer.</p></div>\n  <div><b>🔑</b><h3>Landlords</h3><p>Clear terms on rent, deposit, notice and repairs, so there\'s less to argue about later.</p></div>\n  <div><b>🏢</b><h3>Shops and offices</h3><p>Commercial leases with lock-in, rent increase and use clauses.</p></div>\n  <div><b>🎓</b><h3>Flatmates and students</h3><p>Up to 5 tenants on one agreement, each named and bound by it.</p></div>\n </div>\n</section>\n\n<section class="sky sec"><div class="wrap">\n <div class="ctr"><span class="kick">How it works</span><h2 class="bar">Done in four steps</h2></div>\n <div class="how4">\n  <div><b>1</b><h3>Fill the form</h3><p>Rent, deposit, dates and who\'s signing. About two minutes.</p></div>\n  <div><b>2</b><h3>Review the draft</h3><p>We send it on WhatsApp or email. Ask for any change.</p></div>\n  <div><b>3</b><h3>e-Stamp and sign</h3><p>Printed on stamp paper of the right value for your state, signed by both sides and two witnesses.</p></div>\n  <div><b>4</b><h3>Get your copy</h3><p>PDF, a printed copy at your door, or registration where it\'s needed.</p></div>\n </div>\n</div></section>\n\n<section class="wrap sec">\n <div class="ctr"><span class="kick">Which one do you need?</span><h2 class="bar">e-Stamped, notarised or registered</h2></div>\n <div class="scroll"><table class="cmp"><thead><tr><th></th><th>e-Stamped</th><th>Notarised</th><th>Registered</th></tr></thead><tbody>\n  <tr><td>What it means</td><td>Printed on stamp paper (or e-stamp) with stamp duty paid</td><td>Signatures attested by a notary</td><td>Recorded at the sub-registrar\'s office</td></tr>\n  <tr><td>Stamp duty paid</td><td>Yes</td><td>Not by itself</td><td>Yes, plus registration fee</td></tr>\n  <tr><td>When it\'s enough</td><td>Most 11-month residential agreements</td><td>Only alongside proper stamping</td><td>12+ months, and in states like Maharashtra for leave and licence</td></tr>\n  <tr><td>Visit needed</td><td>No, with doorstep or PDF delivery</td><td>Usually yes</td><td>Yes, or biometric e-registration where available</td></tr>\n </tbody></table></div>\n <p class="note" style="margin-top:12px">Rules differ by state. We confirm what applies to your property before you pay.</p>\n</section>\n\n<section class="wrap sec" style="padding-top:0">\n <div class="ctr"><span class="kick">Your choice</span><h2 class="bar">Do it yourself, or let us handle it</h2></div>\n <div class="vs"><div><h3>On your own</h3><ul class="list dot"><li>Find the right format and clauses</li><li>Work out the stamp duty for your state</li><li>Buy e-stamp from a vendor or portal</li><li>Get it printed, signed and witnessed</li></ul><p class="note">Completely possible, and free apart from government charges.</p></div>\n <div class="us"><h3>With BharatScheme</h3><ul class="list"><li>Fill a 2-minute form, see the draft instantly</li><li>We confirm the exact stamp duty for your case</li><li>We arrange the e-stamp and printing</li><li>PDF or doorstep copy, plus registration help if needed</li></ul><a class="btn y" href="#rb">Start now →</a></div></div>\n</section>\n\n<section class="sky sec"><div class="wrap">\n <div class="ctr"><span class="kick">Clauses</span><h2 class="bar">What your agreement covers</h2><p class="sub">Standard clauses, in plain words. Add or remove anything both sides agree on.</p></div>\n <div class="cl12">{\'\'.join(f\'<div><b>{e(a)}</b><span>{e(b)}</span></div>\' for a,b in RENT_CLAUSES)}</div>\n</div></section>\n\n<section class="wrap sec"><div class="two" style="align-items:start;gap:clamp(24px,4vw,56px)">\n <div><span class="kick">Documents</span><h2>What you\'ll need</h2>\n  <ul class="list"><li>ID and address proof of the landlord and each tenant</li><li>Full property address with PIN code</li><li>Rent, deposit and start date</li><li>Names and addresses of two witnesses</li><li>For registration: both parties present (in person or by e-registration where available)</li></ul>\n  <p class="note" style="margin-top:12px">Moving in? Many cities also need tenant police verification. <a href="{href(BY[\'tenant-police-verification\']) if \'tenant-police-verification\' in BY else \'services.html\'}">We can help with that too →</a></p></div>\n <div><span class="kick">FAQs</span><h2>Questions people ask</h2>{\'\'.join(f\'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>\' for q,a in RENT_FAQS)}</div>\n</div></section>\n\n<section class="wrap sec" style="padding-top:0"><h2>Read before you sign</h2><div class="agrid">{\'\'.join(acard(x) for x in [a for a in A if a[\'svc\'] in (\'rent-agreement\',\'tenant-police-verification\',\'affidavit\')][:3])}</div></section>\n\n'.replace('href="#rb" data-plan="', f'href="{CREATE}?delivery=').replace('href="#rb"', f'href="{CREATE}"') + f'''
-<div class="rsticky"><a class="btn y" href="{CREATE}">Make my rent agreement →</a></div>
-<section class="cta"><div class="wrap"><div><h2>Need it today? <em>Talk to us.</em></h2><p>Share your details on WhatsApp and we'll start the draft right away.</p></div><a class="btn y" href="#" data-wa="Hi BharatScheme, I need a rent agreement.">WhatsApp us</a></div></section>
+<section class="wrap sec" style="padding-top:0"><h2>You might also like</h2><div class="agrid">{rel}</div></section>
+<div class="rsticky"><a class="btn y" href="{CREATE}">Generate rent agreement →</a></div>
 '''
-    import re as _re, urllib.parse as _up
-    h = _re.sub(r'\?delivery=([^"]+)"', lambda m: '?delivery=' + _up.quote(m.group(1)) + '"', h)
     h += foot()
-    h = h.replace('</body>', '<script src="rent.js"></script>\n<script>(()=>{const b=document.getElementById("rgo");const u=()=>{const v=document.querySelector("input[name=kind0]:checked").value;b.href=b.getAttribute("href").split("?")[0]+"?type="+v;};document.querySelectorAll("input[name=kind0]").forEach(x=>x.addEventListener("change",u));u();})();</script>\n</body>', 1)
+    h = h.replace('</body>', '<script src="rent.js"></script>\n</body>', 1)
     write('rent-agreement.html', h)
     shutil.copy(os.path.join(here, '..', 'assets', 'rent.js'), OUT)
     builder_page()
 
+
 def builder_page():
-    items = ['Fans', 'Lights', 'AC', 'Geyser', 'Bed', 'Wardrobe', 'Sofa', 'Dining table', 'Fridge', 'Washing machine', 'Modular kitchen', 'Curtains', 'RO water purifier', 'Inverter']
-    terms = [('pets','No pets'),('smoke','No smoking inside'),('paint','Painting cost at exit'),('family','Family use only'),('parking','Includes parking'),('guests','Long-stay guests to be informed')]
-    def fld(label, inp, hint='', req=False):
-        return f'<div class="fld"><label>{label}{" <i class=req>*</i>" if req else ""}</label>{inp}{f"<small class=hint>{hint}</small>" if hint else ""}</div>'
+    def fld(label, inp, hint='', req=True, opt=False):
+        return (f'<div class="fld"><label>{label}{" <i class=req>*</i>" if req else ""}{" <span class=optl>(optional)</span>" if opt else ""}</label>{inp}'
+                + ('<small class="rq">Required</small>' if req else '') + (f'<small class="hint">{hint}</small>' if hint else '') + '</div>')
     def inp(k, ph='', t='text', extra=''):
         return f'<input type="{t}" data-k="{k}" placeholder="{ph}" {extra}>'
-    def sel(k, opts):
-        return f'<select data-k="{k}">' + ''.join(f'<option value="{v}">{l}</option>' for v,l in opts) + '</select>'
+    def sel(k, opts, blank=True):
+        return f'<select data-k="{k}">' + ('<option value="">Select…</option>' if blank else '') + ''.join(f'<option value="{v}">{l}</option>' for v,l in opts) + '</select>'
     sfx = lambda i: 'st' if i in (1,21,31) else 'nd' if i in (2,22) else 'rd' if i in (3,23) else 'th'
-    days = [(str(i), f'{i}{sfx(i)} of the month') for i in range(1,32)]
-    def party(p, who):
-        return (fld('Full name', inp(p+'.name', 'As on their ID', extra='autocomplete="off"'), req=True)
-          + '<div class="row2">' + fld("Father's / husband's name", inp(p+'.father', 'e.g. Suresh Kumar'))
-          + fld('Mobile number', inp(p+'.mobile', '10-digit mobile', 'tel', 'inputmode="numeric" maxlength="14"'), 'Used only to send you the draft. Not printed.') + '</div>'
-          + fld(who, f'<textarea data-k="{p}.address" rows="2" placeholder="House no., street, city, PIN"></textarea>'))
-    steps = ['Agreement','Property','Terms & rent','Landlord','Tenant(s)','Review & send']
+    days = [(str(i), f'{i}{sfx(i)}') for i in range(1,32)]
+    ptype = [('Individual','Individual'),('Company','Company'),('Partnership','Partnership firm')]
+    steps = ['Agreement','Property','Terms &amp; rent','Landlord(s)','Tenant(s)','Review &amp; send']
+    heads = [('Agreement','When and where this rent agreement is being signed.'),
+             ('Property','The property that is being rented out.'),
+             ('Terms &amp; rent','Rent, deposit, dates and the rules both sides agree on.'),
+             ('Landlord(s)','The owner or owners letting out the property.'),
+             ('Tenant(s)','The person, people or company taking the property on rent.'),
+             ('Review &amp; send','Check your details, pick how you want the agreement, and send it to us.')]
     h = head('Create your rent agreement | BharatScheme', 'Fill in the details and see your rent agreement build live, page by page.', CREATE, noindex=True, active='services')
-    h = h.replace('<body>', '<body class="rbapp">', 1)
-    h += f'''<main class="rbuild" id="rbuild" data-view="form">
+    h = h[:h.index('<body')] + '<body class="rbapp">\n'
+    h += f'''<div class="rbuild" id="rbuild">
  <aside class="rside">
-  <div class="rsidehd"><b>Rent agreement</b><span id="rsaved">Your answers stay on this device</span></div>
-  <div class="rprog"><div><span>Progress</span><b id="rpct">0%</b></div><i><em id="rpbar"></em></i></div>
+  <a class="rlogo" href="index.html" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
+  <div class="rdoc"><span data-kindname>Residential Rent Agreement</span><em>✓ Standard format</em></div>
+  <div class="rprog"><span class="rstat" id="rstatus">In progress</span><i><em id="rpbar"></em></i><div><span>Completed</span><b id="rpct">0%</b></div></div>
   <nav id="rsteps">{''.join(f'<button type="button" data-i="{i}"><span class="dot"></span>{t}</button>' for i,t in enumerate(steps))}</nav>
-  <div class="rsidefoot"><button type="button" class="lnk" id="rfill">Fill with sample data</button><button type="button" class="lnk" id="rclear">Start over</button></div>
+  <div class="rsidefoot"><button type="button" class="lnk" id="rfill">Fill with sample data</button><button type="button" class="lnk" id="rclear">Start over</button><button type="button" class="btn gh rsave" data-save>Save draft</button></div>
  </aside>
 
- <section class="rcenter">
-  <div class="rmtabs"><button type="button" class="rmtab on" data-view="form">✎ Fill details</button><button type="button" class="rmtab" data-view="preview">▤ Preview draft</button></div>
+ <main class="rcenter">
+  <div class="rcol">
+  {''.join(f'<div class="rhead"{" hidden" if i else ""}><h1>{t}</h1><p>{p}</p></div>' for i,(t,p) in enumerate(heads))}
   <form class="rcard" id="rbform" novalidate onsubmit="return false">
-   <div class="rstep" data-s="agreement"><span class="rstepn">Step 1 of 6</span><h1>Agreement details</h1><p class="sub">Where and when the agreement is signed. The state decides the stamp duty.</p>
-    <div class="seg" role="radiogroup" aria-label="Agreement type"><label><input type="radio" data-k="kind" name="kind" value="Residential"><span>🏠 Residential</span></label><label><input type="radio" data-k="kind" name="kind" value="Commercial"><span>🏢 Commercial</span></label></div>
-    {fld('Date of signing', inp('agDate', t='date'), 'You can change it later if the signing date moves.', True)}
-    <div class="row2">{fld('City where it is signed', inp('city','e.g. Noida', extra='autocomplete="address-level2"'), req=True)}{fld('State', '<select data-k="state" data-states></select>', 'Stamp duty is paid as per this state.', True)}</div>
+   <div class="rstep">
+    <div class="fld"><label>Agreement type <i class="req">*</i></label><div class="seg" role="radiogroup" aria-label="Agreement type"><label><input type="radio" data-k="kind" name="kind" value="Residential"><span>Residential</span></label><label><input type="radio" data-k="kind" name="kind" value="Commercial"><span>Commercial</span></label></div></div>
+    {fld('Date of agreement', inp('agDate', t='date'))}
+    {fld('City where the agreement is signed', inp('city','e.g. Noida', extra='autocomplete="address-level2"'))}
+    {fld('State where the agreement is signed', '<select data-k="state" data-states></select>', 'Decides the stamp duty. Choose the state where the property is.')}
    </div>
 
-   <div class="rstep" data-s="property" hidden><span class="rstepn">Step 2 of 6</span><h1>Property</h1><p class="sub">The place being rented out.</p>
-    {fld('Full property address','<textarea data-k="address" rows="3" placeholder="Flat/house no., building, street, area, city, PIN"></textarea>', req=True)}
-    <div class="fld"><label>Fittings and furniture handed over <span class="note">(optional)</span></label><div class="chips">{''.join(f'<label><input type="checkbox" data-k="furnished" data-list="1" value="{x}"><span>{x}</span></label>' for x in items)}</div></div>
-    {fld('Anything else handed over?', '<textarea data-k="furnishedOther" rows="2" placeholder="One per line, e.g. 2 ACs"></textarea>', 'These are listed in a schedule at the end of the agreement.')}
+   <div class="rstep" hidden>
+    {fld('Full address of the property', '<textarea data-k="address" rows="3" placeholder="e.g. Flat 302, Sunrise Apartments, Sector 62, Noida 201301"></textarea>')}
+    {fld('Fittings and furniture handed over', '<textarea data-k="furnished" rows="4" placeholder="One item per line"></textarea>', 'List what comes with the property, one per line, e.g. 2 ACs, geyser, wardrobe, fridge.', req=False, opt=True)}
    </div>
 
-   <div class="rstep" data-s="terms" hidden><span class="rstepn">Step 3 of 6</span><h1>Terms and rent</h1><p class="sub">Money, dates and the rules both sides agree on.</p>
-    <div class="row2">{fld('Tenancy starts on', inp('start', t='date'), req=True)}{fld('Period', sel('months', [('11','11 months'),('12','12 months'),('24','24 months'),('36','36 months'),('6','6 months')]), '12 months or more usually needs registration.', True)}</div>
-    <div class="row2">{fld('Monthly rent (₹)', inp('rent','e.g. 18000','number','inputmode="numeric" min="0"'), req=True)}{fld('Rent due by', sel('due', days))}</div>
-    <div class="row2">{fld('Security deposit (₹)', inp('deposit','e.g. 36000','number','inputmode="numeric" min="0"'), req=True)}{fld('Society maintenance', sel('maint', [('incl','Included in rent'),('tenant','Paid by tenant'),('owner','Paid by landlord')]))}</div>
-    <div class="row3">{fld('Lock-in', sel('lockin', [('0','None'),('3','3 months'),('6','6 months'),('11','11 months')]))}{fld('Notice period', sel('notice', [('1','1 month'),('2','2 months'),('3','3 months')]))}{fld('Increase on renewal', sel('escalation', [('0','None'),('5','5%'),('8','8%'),('10','10%')]))}</div>
-    {fld('Late payment interest (% per month)', inp('latefee','Leave empty for none','number','inputmode="decimal" min="0" max="5" step="0.5"'), 'Applies only if rent is more than 7 days late.')}
-    <div class="fld"><label>Extra rules <span class="note">(optional)</span></label><div class="chips">{''.join(f'<label><input type="checkbox" data-k="terms" data-list="1" value="{k}"><span>{l}</span></label>' for k,l in terms)}</div></div>
-    {fld('Any other clause?', '<textarea data-k="custom" rows="2" maxlength="400" placeholder="e.g. Tenant will get the AC serviced every summer"></textarea>')}
+   <div class="rstep" hidden>
+    {fld('Tenancy start date', inp('start', t='date'))}
+    {fld('Period of tenancy (months)', inp('months','11','number','inputmode="numeric" min="1" max="120"'), '11 months is the most common. 12 months or more usually needs registration.')}
+    {fld('Monthly rent (₹)', inp('rent','e.g. 18000','number','inputmode="numeric" min="0"'))}
+    {fld('Rent due on (day of the month)', sel('due', days))}
+    {fld('Security deposit (₹)', inp('deposit','e.g. 36000','number','inputmode="numeric" min="0"'))}
+    {fld('Is society maintenance included in the rent?', sel('maint', [('yes','Yes, included in rent'),('no','No, tenant pays separately')]))}
+    {fld('Lock-in period (months)', inp('lockin','e.g. 6','number','inputmode="numeric" min="0" max="60"'), 'Minimum stay before either side can end the agreement. Leave empty for none.', req=False, opt=True)}
+    {fld('Notice period', sel('notice', [('1','1 month'),('2','2 months'),('3','3 months')], blank=False), req=False)}
+    {fld('Rent increase on renewal (%)', inp('escalation','e.g. 5','number','inputmode="decimal" min="0" max="50"'), req=False, opt=True)}
+    {fld('Late payment interest (% per month)', inp('latefee','e.g. 1.5','number','inputmode="decimal" min="0" max="5" step="0.5"'), 'Charged only if rent is more than seven days late.', req=False, opt=True)}
+    {fld('Additional clauses', '<textarea data-k="custom" rows="3" maxlength="800" placeholder="One clause per line, e.g. No pets without the landlord\'s written consent."></textarea>', req=False, opt=True)}
    </div>
 
-   <div class="rstep" data-s="landlord" hidden><span class="rstepn">Step 4 of 6</span><h1>Landlord</h1><p class="sub">The owner of the property. No Aadhaar or PAN number needed here.</p>
-    {party('L', "Landlord's address")}
+   <div class="rstep" hidden>
+    {fld('Landlord party type', sel('ltype', ptype))}
+    <div id="rland"></div>
    </div>
 
-   <div class="rstep" data-s="tenant" hidden><span class="rstepn">Step 5 of 6</span><h1>Tenant(s)</h1><p class="sub">The main tenant, plus anyone else who'll sign. We need at least one mobile number, the landlord's or the tenant's, to send you the draft.</p>
-    {party('T', "Tenant's permanent address")}
-    <details class="fix"><summary>Add more tenants <span class="note">(flatmates, up to 4 more)</span></summary>
-     <div class="row2" style="margin-top:10px">{''.join(f'<div class="fld"><label>Tenant {i+2} name</label><input data-co="{i}" placeholder="Full name"></div>' for i in range(4))}</div></details>
+   <div class="rstep" hidden>
+    {fld('Tenant party type', sel('ttype', ptype))}
+    <div id="rten"></div>
    </div>
 
-   <div class="rstep" data-s="review" hidden><span class="rstepn">Step 6 of 6</span><h1>Review and send</h1><p class="sub">Check the summary and the draft. We'll confirm the exact stamp duty for your state before you pay anything.</p>
+   <div class="rstep" hidden>
     <div class="rsum" id="rsummary"></div>
-    <p class="rbt">How do you want it?</p>
-    <div class="opts">
-     <label class="opt"><input type="radio" name="delivery" data-k="delivery" value="e-Stamped PDF"><span><b>e-Stamped PDF</b><small>Signed copy as PDF. Quickest.</small></span></label>
+    <div class="fld"><label>How do you want it? <i class="req">*</i></label><div class="opts">
+     <label class="opt"><input type="radio" name="delivery" data-k="delivery" value="e-Stamped PDF"><span><b>e-Stamped PDF</b><small>Stamped copy as PDF. Quickest.</small></span></label>
      <label class="opt"><input type="radio" name="delivery" data-k="delivery" value="Printed copy at doorstep"><span><b>Printed copy at your door</b><small>On stamp paper, delivered for signing</small></span></label>
-     <label class="opt"><input type="radio" name="delivery" data-k="delivery" value="Registered agreement"><span><b>Registered agreement</b><small>For 12+ months, and some states always</small></span></label>
-    </div>
-    <div class="row2">{fld('You are the', sel('who', [('tenant','Tenant'),('landlord','Landlord')]))}{fld('Email for the draft (optional)', inp('email','you@example.com','email','autocomplete="email"'))}</div>
+     <label class="opt"><input type="radio" name="delivery" data-k="delivery" value="Registered agreement"><span><b>Registered agreement</b><small>For 12+ months, and in some states always</small></span></label>
+    </div></div>
+    {fld('You are the', sel('who', [('landlord','Landlord'),('tenant','Tenant'),('other','Someone else, on their behalf')]))}
+    {fld('Your name', inp('cname','Full name', extra='autocomplete="name"'))}
+    {fld('Your mobile number', inp('cmobile','10-digit mobile','tel','inputmode="numeric" maxlength="14" autocomplete="tel"'), 'We send the checked draft here. No OTP will be asked.')}
+    {fld('Email', inp('email','you@example.com','email','autocomplete="email"'), req=False, opt=True)}
     <label class="chk addon"><input type="checkbox" data-k="police"><span><b>Add tenant police verification</b> · many cities require it</span></label>
-    <label class="chk"><input type="checkbox" data-k="consent"><span>I understand BharatScheme is a private service. Stamp duty and any registration fee are paid to the government separately. <i class="req">*</i></span></label>
+    <div class="fld"><label class="chk"><input type="checkbox" data-k="consent"><span>I understand BharatScheme is a private service, and that stamp duty and any registration fee are paid to the government separately. <i class="req">*</i></span></label><small class="rq">Required</small></div>
    </div>
    <div id="rdone" hidden></div>
-   <p class="rerr" id="rerr" aria-live="polite"></p>
-   <div class="rnav"><button class="btn gh" type="button" id="rback">← Back</button><span></span><button class="btn y" type="button" id="rnext">Next →</button><button class="btn y" type="button" id="rsend" hidden>Send to BharatScheme →</button></div>
+   <div class="rnav"><button class="btn gh" type="button" id="rback">← Back</button><span></span><button class="btn rnext" type="button" id="rnext">Next →</button><button class="btn rnext" type="button" id="rsend" hidden>Send to BharatScheme →</button></div>
   </form>
   <p class="rfine">This is a draft for review, not a stamped document. Never share OTPs or passwords with anyone, including us.</p>
- </section>
+  </div>
+ </main>
 
  <div class="rpanel">
-  <div class="rptool"><span id="rpcount">1 page</span><div class="rzm"><button type="button" id="rzout" aria-label="Zoom out">−</button><button type="button" id="rzoom" class="z" title="Fit to panel">100%</button><button type="button" id="rzin" aria-label="Zoom in">+</button></div><button type="button" class="btn gh sm" id="rpdf">⤓ Save as PDF</button></div>
+  <div class="rptop"><span id="rpcount">1 page</span><button type="button" class="lnk" id="rpdf">⤓ Save as PDF</button><button type="button" class="rclose" id="rclose" aria-label="Close preview">✕</button></div>
   <div class="rpscroll" id="preview"><div class="pgwrap" id="rpwrap"><div class="pages" id="rpages"></div></div></div>
+  <div class="rzbar"><button type="button" id="rzout" aria-label="Zoom out">−</button><button type="button" id="rzoom" class="z" title="Fit to width">100%</button><button type="button" id="rzin" aria-label="Zoom in">+</button><button type="button" id="rfull" aria-label="Full screen">⛶</button></div>
  </div>
-</main>
-<button type="button" id="rzfit" hidden></button>
+</div>
+<div class="rmbar"><button type="button" class="btn gh" data-save>Save draft</button><button type="button" class="btn gh" id="rmprev">Preview</button><button type="button" class="btn rnext" id="rmnext">Next</button></div>
 <script src="data.js"></script>
 <script src="site.js"></script>
 <script src="rent.js"></script>
@@ -187,6 +272,7 @@ def builder_page():
 </html>
 '''
     write(CREATE, h)
+
 
 rent_entry = BY.get('rent-agreement')
 if rent_entry is not None:
