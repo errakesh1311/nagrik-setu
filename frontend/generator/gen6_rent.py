@@ -70,6 +70,10 @@ def rent_page():
    <div class="row2"><div class="fld"><label for="lname2">Full name</label><input id="lname2" autocomplete="off"></div><div class="fld"><label for="lmob">Mobile</label><input id="lmob" inputmode="tel" placeholder="10-digit mobile"></div></div>
    <p class="rbt">Tenant</p>
    <div class="row2"><div class="fld"><label for="tname">Full name</label><input id="tname" autocomplete="off"></div><div class="fld"><label for="tmob">Mobile</label><input id="tmob" inputmode="tel" placeholder="10-digit mobile"></div></div>
+   <details class="fix"><summary>Add father's names and home addresses <span class="note">(optional)</span></summary>
+    <div class="row2" style="margin-top:10px"><div class="fld"><label for="lfather">Landlord's father/husband</label><input id="lfather"></div><div class="fld"><label for="ffather">Tenant's father/husband</label><input id="ffather"></div></div>
+    <div class="fld"><label for="laddr">Landlord's home address</label><input id="laddr" placeholder="If different from the property"></div>
+    <div class="fld"><label for="taddr">Tenant's permanent address</label><input id="taddr"></div></details>
    <div class="fld"><label for="tcount">Total tenants on the agreement</label><select id="tcount"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
    <p class="note">No Aadhaar numbers needed here. We collect ID details only from the people who sign, later.</p>
   </fieldset>
@@ -105,7 +109,7 @@ def rent_page():
 <section class="wrap sec rprev" id="preview">
  <div class="rph"><div><span class="kick">Live preview</span><h2>Your draft, as you type</h2><p class="sub">This updates while you fill the form. It's a draft for review: we check it and add your state's stamp paper before anyone signs.</p></div>
   <div class="rpact"><button class="btn gh" type="button" id="rshare">Share on WhatsApp</button><button class="btn" type="button" id="rprint">Save as PDF</button></div></div>
- <div class="paper" id="paper"></div>
+ <div class="pgwrap" id="pgwrap"><div class="pages" id="paper"></div></div>
 </section>
 
 <section class="sky sec" id="plans"><div class="wrap">
@@ -195,36 +199,76 @@ const terms=()=>$$('.terms input:checked').map(x=>x.dataset.term);
 const t0=new Date();
 {const n=new Date(t0.getFullYear(),t0.getMonth()+1,1);$('#rstart').value=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-01`;}
 
-function draft(){
+const ord=n=>{n=Number(n);const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);};
+const dayMonth=d=>{if(!d)return null;const[y,m,dd]=d.split('-').map(Number);const dt=new Date(y,m-1,dd);return{day:ord(dd),month:dt.toLocaleDateString('en-IN',{month:'long'}),year:y};};
+const B=(x,ph,w)=>x?`<b>${esc(x)}</b>`:`<span class="blank" style="min-width:${w||120}px">${ph?`<i>${ph}</i>`:''}</span>`;
+function blocks(){
  const k=kind(),res=k==='Residential',st=v('rstate'),city=v('rcity'),start=v('rstart'),dur=v('rdur'),rent=v('rrent'),dep=v('rdep');
- const L=v('lname2'),T=v('tname'),tc=Number(v('tcount')),addr=v('raddr'),due=v('rdue'),notice=v('rnotice'),lock=Number(v('rlock')),inc=Number(v('rinc')),mt=v('rmaint');
+ const L=v('lname2'),T=v('tname'),tc=Number(v('tcount')),addr=v('raddr'),due=v('rdue'),notice=Number(v('rnotice')),lock=Number(v('rlock')),inc=Number(v('rinc')),mt=v('rmaint');
+ const lf=v('lfather'),tf=v('ffather'),la=v('laddr'),ta=v('taddr');
  const fx=fixtures(),tm=terms(),cu=v('rcustom');$('#fixn').textContent=fx.length?`(${fx.length})`:'';$('#termn').textContent=(tm.length+(cu?1:0))?`(${tm.length+(cu?1:0)})`:'';
- const mtTxt=mt==='incl'?'The rent includes society maintenance charges.':mt==='tenant'?'Society maintenance charges shall be paid by the Tenant directly.':'Society maintenance charges shall be paid by the Landlord.';
- const tn=T?(tc>1?`${esc(T)} and ${tc-1} other tenant${tc>2?'s':''} (names to be added before signing)`:esc(T)):'';
- $('#paper').innerHTML=`<div class="dr">DRAFT · FOR REVIEW ONLY · NOT FOR SIGNING UNTIL STAMPED</div>
- <h3>${res?'RESIDENTIAL':'COMMERCIAL'} RENT AGREEMENT</h3>
- <p>This Rent Agreement is made at ${blank(city,'City')}, ${blank(st,'State')} on ${blank(fmtD(start),'start date')},</p>
- <p><b>BETWEEN</b> ${blank(L,'Landlord name')}, hereinafter called the <b>"Landlord"</b>, of the one part,</p>
- <p><b>AND</b> ${tn?'<b>'+tn+'</b>':'<mark>Tenant name</mark>'}, hereinafter called the <b>"Tenant"</b>, of the other part.</p>
- <p>The Landlord is the owner of the property at ${blank(addr,'property address')} (the "Premises") and has agreed to let it to the Tenant on the following terms:</p>
- <ol>
-  <li><b>Term.</b> The tenancy is for ${blank(dur+' months','duration')}, from ${blank(fmtD(start),'start date')} to ${blank(endD(start,dur),'end date')}, and may be renewed by mutual written consent${inc?`, with the rent increased by ${inc}% on renewal`:''}.</li>
-  <li><b>Rent.</b> The Tenant shall pay a monthly rent of ${rent?`<b>${inr(rent)}</b> (${words(rent)})`:'<mark>rent amount</mark>'}, on or before the ${blank(due+(due==='1'?'st':'th'),'due date')} day of each month.</li>
-  <li><b>Security deposit.</b> The Tenant has paid an interest-free security deposit of ${dep?`<b>${inr(dep)}</b> (${words(dep)})`:'<mark>deposit amount</mark>'}, refundable when the Tenant vacates, after deducting unpaid dues and the cost of any damage beyond normal wear and tear.</li>
-  <li><b>Maintenance and utilities.</b> ${mtTxt} Electricity and water charges for actual use shall be paid by the Tenant.</li>
-  <li><b>Use.</b> The Premises shall be used only for ${res?'residential':'lawful commercial'} purposes. The Tenant shall not sublet or part with possession without the Landlord's written consent.</li>
-  <li><b>Repairs.</b> Minor day-to-day repairs shall be done by the Tenant. Structural and major repairs shall be the Landlord's responsibility.</li>
-  ${lock?`<li><b>Lock-in.</b> Neither party shall end this agreement during the first ${lock} months, except for breach of its terms.</li>`:''}
-  <li><b>Notice.</b> After ${lock?'the lock-in period':'the start date'}, either party may end this agreement by giving ${notice} month${notice>1?"s'":"'s"} written notice.</li>
-  <li><b>Inspection.</b> The Landlord may inspect the Premises at a reasonable time with prior notice.</li>
-  ${tm.map(k=>`<li>${TERMS[k]}</li>`).join('')}${cu?`<li>${esc(cu)}</li>`:''}
-  <li><b>Handover.</b> On leaving, the Tenant shall hand over the Premises in the same condition as received, subject to normal wear and tear${fx.length?', along with the fittings listed below':''}.</li>
- </ol>
- ${fx.length?`<p><b>Schedule: fittings and furniture handed over</b></p><table class="fxt"><tr>${fx.map((x,i)=>`<td>${i+1}. ${esc(x)}</td>${(i+1)%3===0?'</tr><tr>':''}`).join('')}</tr></table>`:''}
- <p>IN WITNESS WHEREOF, the parties have signed this agreement on the date first written above.</p>
- <div class="sig"><div>Landlord<br><span>${esc(L)||'&nbsp;'}</span></div><div>Tenant${tc>1?'s':''}<br><span>${esc(T)||'&nbsp;'}${tc>1?' + '+(tc-1):''}</span></div><div>Witness 1<br><span>Name and address</span></div><div>Witness 2<br><span>Name and address</span></div></div>`;
+ const d=dayMonth(start);
+ const mtTxt=mt==='incl'?'The monthly rent is inclusive of society maintenance charges.':mt==='tenant'?'Society maintenance charges shall be paid by the TENANT directly to the society.':'Society maintenance charges shall be borne by the LANDLORD.';
+ const total=(Number(rent)||0)*(Number(dur)||0);
+ const out=[];
+ // e-stamp specimen header (first page only)
+ out.push(`<div class="estamp"><div class="es-top"><span>NON JUDICIAL</span><b>e-STAMP</b><span>SPECIMEN</span></div>
+  <div class="es-grid">
+   <span>Certificate No.</span><span>Issued on payment of stamp duty</span>
+   <span>Certificate Issued Date</span><span>${d?`${d.day} ${d.month} ${d.year}`:'On issue'}</span>
+   <span>Description of Document</span><span>Lease / Rent Agreement (${k})</span>
+   <span>Property Description</span><span>${esc(addr)||'—'}</span>
+   <span>Consideration Price (Rs.)</span><span>${total?inr(total).replace('₹','')+' (total rent for '+dur+' months)':'—'}</span>
+   <span>First Party</span><span>${esc(L)||'—'}</span>
+   <span>Second Party</span><span>${esc(T)||'—'}</span>
+   <span>Stamp Duty Paid By</span><span>${esc(T)||'—'}</span>
+   <span>Stamp Duty Amount (Rs.)</span><span>As applicable in ${esc(st)||'your state'}</span>
+  </div><div class="es-wm">SPECIMEN · NOT A STAMP PAPER</div></div>`);
+ out.push(`<h3 class="dt">RENT AGREEMENT</h3>`);
+ out.push(`<p>This Rent Agreement is made and executed at ${B(city,'City')}, ${B(st,'State')} on this ${d?`<b>${d.day}</b> day of <b>${d.month}, ${d.year}</b>`:B('','date')},</p>`);
+ out.push(`<p class="ctr2"><b>BY AND BETWEEN</b></p>`);
+ out.push(`<p>${B(L,'Landlord name',160)}, S/o / W/o ${B(lf,'father/husband',140)}, residing at ${B(la||addr,'address',200)}, hereinafter called the <b>"LANDLORD"</b> (which expression shall, unless repugnant to the context, include his/her heirs, successors, legal representatives and assigns) of the <b>FIRST PART</b>;</p>`);
+ out.push(`<p class="ctr2"><b>AND</b></p>`);
+ out.push(`<p>${B(T,'Tenant name',160)}${tc>1?` and ${tc-1} other tenant${tc>2?'s':''} named in the annexure`:''}, S/o / W/o ${B(tf,'father/husband',140)}, permanently residing at ${B(ta,'permanent address',200)}, hereinafter called the <b>"TENANT"</b> (which expression shall, unless repugnant to the context, include his/her heirs, successors, legal representatives and assigns) of the <b>SECOND PART</b>.</p>`);
+ out.push(`<p><b>WHEREAS</b> the LANDLORD is the lawful owner of the ${res?'residential':'commercial'} premises situated at ${B(addr,'property address',220)} (hereinafter called the "Premises"), and the TENANT has approached the LANDLORD to take the Premises on rent, which the LANDLORD has agreed to on the terms and conditions set out below.</p>`);
+ out.push(`<p><b>NOW THIS AGREEMENT WITNESSETH AS UNDER:</b></p>`);
+ const cl=[];
+ cl.push(`That the tenancy shall be for a period of <b>${dur} months</b> commencing from ${d?`<b>${d.day} ${d.month} ${d.year}</b>`:B('','start date')} and ending on ${start?`<b>${endD(start,dur)}</b>`:B('','end date')}, and may be renewed thereafter by mutual written consent of both parties${inc?`, with an increase of <b>${inc}%</b> in the monthly rent on each renewal`:''}.`);
+ cl.push(`That the TENANT shall pay to the LANDLORD a monthly rent of ${rent?`<b>${inr(rent)}/-</b> (${words(rent)})`:B('','rent amount')}, in advance, on or before the <b>${ord(due)}</b> day of each English calendar month.`);
+ cl.push(`That the TENANT has paid to the LANDLORD an interest-free refundable security deposit of ${dep?`<b>${inr(dep)}/-</b> (${words(dep)})`:B('','deposit amount')}, which shall be refunded at the time of vacating the Premises, after adjusting any unpaid rent, charges or cost of damage, if any.`);
+ cl.push(`${mtTxt} Charges for electricity and water as per actual consumption shall be paid by the TENANT directly to the authorities concerned.`);
+ cl.push(`That the Premises shall be used by the TENANT for ${res?'residential':'lawful commercial'} purposes only, and the TENANT shall not sublet, assign or part with the possession of the Premises or any part thereof without the prior written consent of the LANDLORD.`);
+ cl.push(`That day-to-day minor repairs such as fuses, taps and switches shall be carried out by the TENANT at his/her own cost, whereas major and structural repairs shall be the responsibility of the LANDLORD.`);
+ if(lock)cl.push(`That there shall be a lock-in period of <b>${lock} months</b> from the date of commencement, during which neither party shall terminate this agreement, except in case of breach of its terms.`);
+ cl.push(`That ${lock?'after the lock-in period, ':''}either party may terminate this agreement by giving <b>${notice} month${notice>1?"s'":"'s"}</b> notice in writing to the other party.`);
+ cl.push(`That the LANDLORD or his/her authorised representative shall have the right to inspect the Premises at a reasonable time, after giving prior notice to the TENANT.`);
+ cl.push(`That the TENANT shall keep the Premises in good and clean condition and shall not do or permit anything that may cause nuisance or annoyance to the neighbours, or that is unlawful.`);
+ tm.forEach(t=>cl.push('That '+TERMS[t].charAt(0).toLowerCase()+TERMS[t].slice(1)));
+ if(cu)cl.push(esc(cu));
+ cl.push(`That on expiry or termination of this agreement, the TENANT shall hand over vacant and peaceful possession of the Premises to the LANDLORD in the same condition as received, subject to normal wear and tear${fx.length?', together with the fittings and fixtures listed in the Schedule below':''}.`);
+ cl.push(`That this agreement is subject to the laws of ${B(st,'the State')}, and the courts at ${B(city,'the city')} shall have jurisdiction in case of any dispute.`);
+ cl.forEach((c,i)=>out.push(`<p class="cl"><span>${i+1}.</span><span>${c}</span></p>`));
+ if(fx.length)out.push(`<div><p class="ctr2" style="margin-top:14px"><b><u>SCHEDULE OF FITTINGS AND FIXTURES</u></b></p><table class="fxt"><tr>${fx.map((x,i)=>`<td>${i+1}. ${esc(x)}</td>${(i+1)%3===0&&i+1<fx.length?'</tr><tr>':''}`).join('')}</tr></table></div>`);
+ out.push(`<div class="sigblock"><p><b>IN WITNESS WHEREOF</b> the parties have signed this agreement on the day, month and year first written above, in the presence of the following witnesses.</p>
+ <div class="sig"><div><span class="ln"></span><b>LANDLORD</b><br>${esc(L)||'&nbsp;'}</div><div><span class="ln"></span><b>TENANT${tc>1?'S':''}</b><br>${esc(T)||'&nbsp;'}${tc>1?' and others':''}</div></div>
+ <div class="wit"><b>WITNESSES:</b><div class="sig"><div><span class="ln"></span>1. Name and address</div><div><span class="ln"></span>2. Name and address</div></div></div></div>`);
+ return out;
+}
+const PAGE_H=1123,PAGE_W=794;
+function draft(){
+ const host=$('#paper');host.innerHTML='';
+ const mk=n=>{const pg=document.createElement('div');pg.className='pg'+(n===1?' first':'');pg.innerHTML=`<div class="pgb"></div><div class="pgf"><span>Draft for review · BharatScheme</span><span>Page ${n}</span></div>`;host.appendChild(pg);return pg.querySelector('.pgb');};
+ let n=1,body=mk(1);
+ for(const html of blocks()){
+  const t=document.createElement('template');t.innerHTML=html.trim();const el=t.content.firstElementChild;body.appendChild(el);
+  if(body.scrollHeight>body.clientHeight+1&&body.children.length>1){body.removeChild(el);n++;body=mk(n);body.appendChild(el);}
+ }
+ $$('.pg .pgf span:last-child').forEach(x=>x.textContent+=` of ${n}`);
+ fit();
  save();
 }
+function fit(){const w=$('#pgwrap').clientWidth,sc=Math.min(1,(w-2)/PAGE_W),h=$('#paper').scrollHeight;$('#paper').style.transform=`scale(${sc})`;$('#pgwrap').style.height=(h*sc)+'px';}
+addEventListener('resize',fit);
 
 let step=1;const N=4;
 const err=(m)=>{$('#rbout').innerHTML=m?`<span class="err">${m}</span>`:'';};
@@ -252,7 +296,7 @@ $('#rb').addEventListener('submit',e=>{e.preventDefault();for(let i=1;i<=N;i++){
 });
 $('#rprint').addEventListener('click',()=>{document.body.classList.add('printing');window.print();setTimeout(()=>document.body.classList.remove('printing'),500);});
 // --- save progress on this device ---
-const KEY='bs_rent_v2',fields=()=>$$('#rb input,#rb select,#rb textarea');
+const KEY='bs_rent_v3',fields=()=>$$('#rb input,#rb select,#rb textarea');
 function save(){try{const d={};fields().forEach(f=>{const k=f.id||(f.dataset.term?'term:'+f.dataset.term:(f.name?f.name+':'+f.value:'fx:'+f.value));if(!k)return;d[k]=(f.type==='checkbox'||f.type==='radio')?f.checked:f.value;});localStorage.setItem(KEY,JSON.stringify(d));}catch(_){}}
 function restore(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;fields().forEach(f=>{const k=f.id||(f.dataset.term?'term:'+f.dataset.term:(f.name?f.name+':'+f.value:'fx:'+f.value));if(!(k in d))return;if(f.type==='checkbox'||f.type==='radio')f.checked=d[k];else f.value=d[k];});}catch(_){}}
 $('#rreset').addEventListener('click',()=>{try{localStorage.removeItem(KEY);}catch(_){}location.reload();});
