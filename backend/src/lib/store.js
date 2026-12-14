@@ -39,6 +39,7 @@ async function migrate(p) {
 }
 
 function connect() {
+  started = true;
   connecting = attempt().finally(() => { connecting = null; });
   return connecting;
 }
@@ -67,6 +68,7 @@ async function attempt() {
 }
 
 async function init() {
+  started = true;
   if (!config.db) {
     fs.mkdirSync(path.dirname(FILE), { recursive: true });
     console.warn('[store] DB_HOST not set: saving leads to data/leads.jsonl (development only).');
@@ -76,8 +78,11 @@ async function init() {
 }
 
 // Hosting platforms often start the app on the first request, so wait briefly for a connection in progress.
+let started = false;
 async function waitReady(ms = 20000) {
-  if (!config.db || pool || !connecting) return;
+  if (!config.db || pool) return;
+  if (!connecting && !started) connect(); // safety net: start the connection on first use if init() never ran
+  if (!connecting) return;
   await Promise.race([connecting, new Promise(r => setTimeout(r, ms))]);
 }
 async function status() { await waitReady(); return dbStatus; }
