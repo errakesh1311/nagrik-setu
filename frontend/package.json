@@ -1,0 +1,15 @@
+{
+  "name": "bharatscheme-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Serves the BharatScheme static site (public/) with Express",
+  "main": "src/server.js",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "compression": "^1.7.5",
+    "express": "^4.21.2"
+  }
+}

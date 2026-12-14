@@ -2,6 +2,23 @@
 
 ## 1. Website (frontend)
 
+### Option A: Hostinger Node.js app from GitHub (auto-deploy on every push)
+
+Use these build settings in hPanel:
+
+| Setting | Value |
+|---|---|
+| Framework | Express |
+| Root directory | `frontend` |
+| Entry file | `src/server.js` |
+| Node version | 18 or newer |
+| Package manager | npm |
+
+`frontend/src/server.js` serves the pre-built pages in `frontend/public/`. There's no build step on the server. Run `./build.sh` locally after changing content, then commit and push.
+
+### Option B: plain file upload
+
+
 1. Run `cd frontend && ./build.sh`.
 2. In Hostinger hPanel, open **File Manager** for your domain and go to `public_html`.
 3. Upload everything inside `frontend/public/` (not the folder itself).
