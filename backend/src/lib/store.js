@@ -1,27 +1,55 @@
-// Saves leads to MySQL when DB_* is configured, otherwise to a local JSON-lines file (for development only).
+// Lead storage. All times are stored in UTC; the dashboard shows them in IST.
+// MySQL when DB_* is set, otherwise a local JSON-lines file (development only).
 // The server starts even if MySQL is down, so /api/health can report what's wrong.
 const fs = require('fs');
 const path = require('path');
 const config = require('../config');
 
+const STATUSES = ['new', 'contacted', 'in_progress', 'done', 'closed'];
 let pool = null;
 let dbStatus = config.db ? 'connecting' : 'not configured (saving to local file)';
 const FILE = path.join(__dirname, '..', '..', 'data', 'leads.jsonl');
 
+// Creates the table, and adds columns added in later versions, so nobody has to run SQL by hand.
+async function migrate(p) {
+  await p.query(`CREATE TABLE IF NOT EXISTS leads (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(80) NOT NULL,
+    phone CHAR(10) NOT NULL,
+    state VARCHAR(40) NOT NULL,
+    service VARCHAR(120) NOT NULL,
+    lang CHAR(2) NOT NULL DEFAULT 'en',
+    page VARCHAR(200) NULL,
+    details VARCHAR(500) NULL,
+    notes VARCHAR(1000) NULL,
+    status ENUM('new','contacted','in_progress','done','closed') NOT NULL DEFAULT 'new',
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NULL,
+    INDEX idx_created (created_at),
+    INDEX idx_phone (phone),
+    INDEX idx_status (status)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  const [cols] = await p.query(
+    'SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', ['leads']);
+  const have = new Set(cols.map(c => c.COLUMN_NAME));
+  const add = { details: 'VARCHAR(500) NULL', notes: 'VARCHAR(1000) NULL', updated_at: 'DATETIME NULL' };
+  for (const [c, def] of Object.entries(add)) if (!have.has(c)) await p.query(`ALTER TABLE leads ADD COLUMN ${c} ${def}`);
+}
+
 async function connect() {
   const mysql = require('mysql2/promise');
-  const p = mysql.createPool({ ...config.db, waitForConnections: true, connectionLimit: 5, connectTimeout: 10000 });
+  const p = mysql.createPool({ ...config.db, waitForConnections: true, connectionLimit: 5, connectTimeout: 10000, dateStrings: true });
   try {
     await p.query('SELECT 1');
-    await p.query('SELECT 1 FROM leads LIMIT 1').catch(e => { throw Object.assign(e, { hint: 'Table "leads" missing: run schema.sql in phpMyAdmin' }); });
+    await migrate(p);
     pool = p;
     dbStatus = 'connected';
-    console.log('[store] Connected to MySQL.');
+    console.log('[store] Connected to MySQL, table ready.');
   } catch (e) {
     p.end().catch(() => {});
-    dbStatus = `error: ${e.code || 'UNKNOWN'}${e.hint ? ' (' + e.hint + ')' : ''}`;
-    console.error('[store] MySQL connection failed:', e.code, e.message);
-    setTimeout(connect, 30000); // retry every 30s
+    dbStatus = `error: ${e.code || 'UNKNOWN'}`;
+    console.error('[store] MySQL setup failed:', e.code, e.message);
+    setTimeout(connect, 30000);
   }
 }
 
@@ -34,31 +62,89 @@ async function init() {
   await connect();
 }
 
-function status() { return dbStatus; }
+const status = () => dbStatus;
+const need = () => { if (config.db && !pool) throw Object.assign(new Error('Database not connected'), { status: 503 }); };
+
+// ---- file store helpers (development) ----
+const readAll = () => fs.existsSync(FILE) ? fs.readFileSync(FILE, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
+const writeAll = rows => fs.writeFileSync(FILE, rows.map(r => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : ''));
+const now = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
 
 async function saveLead(lead) {
-  if (config.db) {
-    if (!pool) throw Object.assign(new Error('Database not connected'), { status: 503 });
+  need();
+  if (pool) {
     const [r] = await pool.execute(
-      'INSERT INTO leads (name, phone, state, service, lang, page, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())',
-      [lead.name, lead.phone, lead.state, lead.service, lead.lang, lead.page]
-    );
+      'INSERT INTO leads (name, phone, state, service, lang, page, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())',
+      [lead.name, lead.phone, lead.state, lead.service, lead.lang, lead.page, lead.details || null]);
     return r.insertId;
   }
-  const id = Date.now();
-  fs.appendFileSync(FILE, JSON.stringify({ id, ...lead, created_at: new Date().toISOString() }) + '\n');
+  const rows = readAll();
+  const id = (rows.at(-1)?.id || 0) + 1;
+  fs.appendFileSync(FILE, JSON.stringify({ id, ...lead, status: 'new', notes: null, created_at: now(), updated_at: null }) + '\n');
   return id;
 }
 
-async function listLeads(limit = 100) {
-  const n = Math.min(Math.max(Number(limit) || 100, 1), 500);
-  if (config.db) {
-    if (!pool) throw Object.assign(new Error('Database not connected'), { status: 503 });
-    const [rows] = await pool.query('SELECT id, name, phone, state, service, lang, page, status, created_at FROM leads ORDER BY id DESC LIMIT ?', [n]);
+async function listLeads({ limit = 200, status: st, q } = {}) {
+  need();
+  const n = Math.min(Math.max(Number(limit) || 200, 1), 1000);
+  const term = (q || '').trim().slice(0, 60);
+  if (pool) {
+    const where = [], args = [];
+    if (STATUSES.includes(st)) { where.push('status = ?'); args.push(st); }
+    if (term) { where.push('(name LIKE ? OR phone LIKE ? OR service LIKE ? OR details LIKE ?)'); const like = `%${term}%`; args.push(like, like, like, like); }
+    const [rows] = await pool.query(
+      `SELECT id, name, phone, state, service, lang, page, details, notes, status, created_at, updated_at FROM leads
+       ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY id DESC LIMIT ?`, [...args, n]);
     return rows;
   }
-  if (!fs.existsSync(FILE)) return [];
-  return fs.readFileSync(FILE, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)).reverse().slice(0, n);
+  const t = term.toLowerCase();
+  return readAll().reverse()
+    .filter(r => !STATUSES.includes(st) || r.status === st)
+    .filter(r => !t || [r.name, r.phone, r.service, r.details].join(' ').toLowerCase().includes(t))
+    .slice(0, n);
 }
 
-module.exports = { init, status, saveLead, listLeads };
+async function updateLead(id, { status: st, notes }) {
+  need();
+  const sets = {};
+  if (st !== undefined) { if (!STATUSES.includes(st)) throw Object.assign(new Error('Invalid status'), { status: 400 }); sets.status = st; }
+  if (notes !== undefined) sets.notes = String(notes).slice(0, 1000);
+  if (!Object.keys(sets).length) throw Object.assign(new Error('Nothing to update'), { status: 400 });
+  if (pool) {
+    const keys = Object.keys(sets);
+    const [r] = await pool.execute(`UPDATE leads SET ${keys.map(k => `${k} = ?`).join(', ')}, updated_at = UTC_TIMESTAMP() WHERE id = ?`, [...keys.map(k => sets[k]), Number(id)]);
+    return r.affectedRows > 0;
+  }
+  const rows = readAll(); const row = rows.find(r => r.id === Number(id));
+  if (!row) return false;
+  Object.assign(row, sets, { updated_at: now() }); writeAll(rows); return true;
+}
+
+async function stats() {
+  need();
+  if (pool) {
+    const [[r]] = await pool.query(`SELECT COUNT(*) total,
+      SUM(DATE(created_at + INTERVAL 330 MINUTE) = DATE(UTC_TIMESTAMP() + INTERVAL 330 MINUTE)) today,
+      SUM(created_at >= UTC_TIMESTAMP() - INTERVAL 7 DAY) week,
+      SUM(status = 'new') new_count,
+      SUM(status IN ('contacted','in_progress')) working,
+      SUM(status = 'done') done FROM leads`);
+    const [top] = await pool.query(`SELECT service, COUNT(*) n FROM leads WHERE created_at >= UTC_TIMESTAMP() - INTERVAL 30 DAY GROUP BY service ORDER BY n DESC LIMIT 5`);
+    const out = {}; for (const k in r) out[k] = Number(r[k]) || 0;
+    return { ...out, top: top.map(t => ({ service: t.service, n: Number(t.n) })) };
+  }
+  const ist = t => new Date(new Date(t.replace(' ', 'T') + 'Z').getTime() + 330 * 60000).toISOString().slice(0, 10);
+  const rows = readAll(), today = ist(now()), weekAgo = Date.now() - 7 * 864e5;
+  const by = {}; rows.forEach(r => { by[r.service] = (by[r.service] || 0) + 1; });
+  return {
+    total: rows.length,
+    today: rows.filter(r => ist(r.created_at) === today).length,
+    week: rows.filter(r => new Date(r.created_at.replace(' ', 'T') + 'Z') >= weekAgo).length,
+    new_count: rows.filter(r => r.status === 'new').length,
+    working: rows.filter(r => ['contacted', 'in_progress'].includes(r.status)).length,
+    done: rows.filter(r => r.status === 'done').length,
+    top: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([service, n]) => ({ service, n }))
+  };
+}
+
+module.exports = { init, status, saveLead, listLeads, updateLead, stats, STATUSES };

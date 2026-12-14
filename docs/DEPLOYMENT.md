@@ -26,12 +26,13 @@ Use these build settings in hPanel:
 
 ## 2. Lead API (backend), optional
 
-1. In hPanel, create a **MySQL database** and user. Open phpMyAdmin and run `backend/schema.sql`.
+1. In hPanel, create a **MySQL database** and user. The `leads` table is created automatically when the API starts.
 2. Create a **Node.js app** (for example on `api.bharatscheme.com`) and deploy the `backend/` folder.
 3. Set environment variables from `.env.example` in the Node.js app settings:
    `ALLOWED_ORIGINS`, `ADMIN_TOKEN`, `DB_HOST=127.0.0.1`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`.
-4. Open `https://api.bharatscheme.com/api/health`; it should show `{"ok":true}`.
-5. In `frontend/assets/site.js`, set `api: 'https://api.bharatscheme.com'`, rebuild and re-upload the website.
+4. Open `https://api.bharatscheme.com/api/health`; it should show `"db":"connected"`. If it shows an error code, the database settings are wrong.
+5. Open `https://api.bharatscheme.com/admin` and log in with your `ADMIN_TOKEN` to see leads.
+6. In `frontend/assets/site.js`, set `api: 'https://api.bharatscheme.com'`, rebuild and re-upload the website.
 
 ## 3. Before running ads
 

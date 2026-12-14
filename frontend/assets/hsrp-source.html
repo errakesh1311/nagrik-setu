@@ -991,8 +991,14 @@ $('#hback').onclick=()=>hstep(1);
 $('#hform').addEventListener('submit',e=>{e.preventDefault();
  const v2=()=>{const m=M();return hv()||(!/^[A-Za-z0-9*\/-]{5}$/.test($('#hchs').value.trim())?m.chs:!/^[A-Za-z0-9*\/-]{5}$/.test($('#heng').value.trim())?m.eng:!/^\d{6}$/.test($('#hpin').value.trim())?m.pin:!$('#hagree').checked?m.agree:'');};
  if(v2()){showErr(()=>v2());return;}
- const reg=esc($('#hreg').value.replace(/\s/g,'').toUpperCase()),ph=esc($('#hphone').value.trim());
- lastOut=()=>{$('#hOut').innerHTML=`<div class="ok">${M().ok(reg,ph)} <span class="note">${M().demo}</span></div>`;};lastOut();});
+ const regRaw=$('#hreg').value.replace(/\s/g,'').toUpperCase(),reg=esc(regRaw),ph=esc($('#hphone').value.trim());
+ const C=window.BS_CFG||{},txt=id=>$(id).selectedOptions[0].textContent.trim();
+ const lead={name:$('#hname').value.trim(),phone:$('#hphone').value,state:$('#hstate').value,service:'HSRP number plate',lang:document.documentElement.lang==='hi'?'hi':'en',page:location.pathname,consent:true,
+  details:{vehicle:regRaw,type:txt('#htype'),request:txt('#hkind'),pin:$('#hpin').value.trim(),chassis_last5:$('#hchs').value.trim().toUpperCase(),engine_last5:$('#heng').value.trim().toUpperCase(),email:$('#hmail').value.trim()}};
+ if(C.api)fetch(C.api.replace(/\/$/,'')+'/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(lead)}).catch(()=>{});
+ const waOk=/^\d{10,15}$/.test(C.whatsapp||'');
+ const waMsg=`Hi BharatScheme, I want to book HSRP.\nName: ${lead.name}\nMobile: ${lead.phone}\nState: ${lead.state}\nVehicle: ${regRaw} (${lead.details.type})\nRequest: ${lead.details.request}\nPIN: ${lead.details.pin}`;
+ lastOut=()=>{$('#hOut').innerHTML=`<div class="ok">${M().ok(reg,ph)}${waOk?`<br><a class="btn" style="margin-top:10px;background:#25d366;color:#fff" target="_blank" rel="noopener" href="https://wa.me/${C.whatsapp}?text=${encodeURIComponent(waMsg)}">WhatsApp</a>`:(C.api?'':` <span class="note">${M().demo}</span>`)}</div>`;};lastOut();});
 let start='en';
 try{const q=new URLSearchParams(location.search).get('lang');start=q==='hi'||q==='en'?q:(localStorage.getItem('ns-lang')||'en');}catch(_){}
 setLang(start==='hi'?'hi':'en');

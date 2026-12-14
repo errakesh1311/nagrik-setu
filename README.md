@@ -119,12 +119,24 @@ Then run `./build.sh` again and upload the contents of `frontend/public/`.
 ## Backend API
 
 ```
-GET  /api/health
-POST /api/leads    { name, phone, state, service, lang, page, consent: true }
-GET  /api/leads    needs Authorization: Bearer <ADMIN_TOKEN>
+GET   /api/health               shows if the database is connected
+POST  /api/leads                { name, phone, state, service, lang, page, consent: true, details? }
+GET   /api/leads                ?status=new&q=search   (admin)
+GET   /api/leads/stats          counts for the dashboard (admin)
+PATCH /api/leads/:id            { status, notes }      (admin)
+GET   /api/leads/export.csv     (admin)
+GET   /admin                    the leads dashboard
 ```
 
-POST is limited to 10 requests per 15 minutes per IP. CORS only allows the domains in `ALLOWED_ORIGINS`. All settings come from `.env`, see `.env.example`. Don't commit `.env`.
+Admin calls need `Authorization: Bearer <ADMIN_TOKEN>`. POST is limited to 10 requests per 15 minutes per IP, and wrong admin tokens are limited too. CORS only allows the domains in `ALLOWED_ORIGINS`. All settings come from `.env`, see `.env.example`. Don't commit `.env`.
+
+The `leads` table is created automatically on first start, so `schema.sql` is only there for reference.
+
+### Leads dashboard
+
+Open `https://api.bharatscheme.com/admin` and log in with the `ADMIN_TOKEN`. It shows today's and this week's leads, lets you call or WhatsApp a person in one tap, change the status (new, contacted, in progress, done, closed), keep notes, search, and download everything as CSV. It refreshes every minute.
+
+Every enquiry form on the site sends leads here, including the HSRP booking form (vehicle number, type, PIN and so on go into `details`).
 
 Hostinger setup (MySQL + Node app) is written up in `docs/DEPLOYMENT.md`.
 

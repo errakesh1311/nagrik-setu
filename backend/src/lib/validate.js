@@ -2,6 +2,15 @@ const STATES = new Set(['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Ch
 
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max);
 
+// Optional extra fields (e.g. vehicle number for HSRP) -> "key: value; key: value", max 500 chars
+function cleanDetails(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return '';
+  return Object.entries(d).slice(0, 12)
+    .map(([k, v]) => [clean(k, 30), clean(v, 80)])
+    .filter(([k, v]) => k && v)
+    .map(([k, v]) => `${k}: ${v}`).join('; ').slice(0, 500);
+}
+
 // Returns { lead } or { error }
 function validateLead(body) {
   const b = body || {};
@@ -11,12 +20,12 @@ function validateLead(body) {
   const service = clean(b.service, 120);
   const lang = b.lang === 'hi' ? 'hi' : 'en';
   const page = clean(b.page, 200);
+  if (b.website) return { error: 'Invalid request.' }; // honeypot: real users never fill it
   if (name.length < 2) return { error: 'Please enter your name.' };
   if (!/^[6-9]\d{9}$/.test(phone)) return { error: 'Please enter a valid 10-digit mobile number.' };
   if (!STATES.has(state)) return { error: 'Please select your state.' };
   if (b.consent !== true) return { error: 'Consent is required.' };
-  if (b.website) return { error: 'Invalid request.' }; // honeypot field: real users never fill it
-  return { lead: { name, phone, state, service: service || 'General enquiry', lang, page } };
+  return { lead: { name, phone, state, service: service || 'General enquiry', lang, page, details: cleanDetails(b.details) } };
 }
 
-module.exports = { validateLead };
+module.exports = { validateLead, cleanDetails };

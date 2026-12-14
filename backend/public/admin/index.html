@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Leads · BharatScheme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@600;700;800&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<section id="login" class="login" hidden>
+  <form id="loginForm" class="lcard" autocomplete="off">
+    <div class="brand"><span class="mark"></span><span>Bharat<i>Scheme</i></span></div>
+    <h1>Leads dashboard</h1>
+    <p>Enter your admin token. It's the <code>ADMIN_TOKEN</code> value from your Hostinger environment variables.</p>
+    <label for="tok">Admin token</label>
+    <input id="tok" type="password" autocomplete="current-password" required>
+    <label class="chk"><input type="checkbox" id="remember"> Remember on this device</label>
+    <button class="btn y" type="submit">Open dashboard</button>
+    <p id="lerr" class="err" aria-live="polite"></p>
+  </form>
+</section>
+
+<section id="app" hidden>
+  <header class="top">
+    <div class="brand"><span class="mark"></span><span>Bharat<i>Scheme</i></span><small>Leads</small></div>
+    <div class="tact">
+      <span id="updated" class="muted"></span>
+      <button id="refresh" class="btn gh" type="button" title="Refresh">↻ <span class="hide-s">Refresh</span></button>
+      <button id="export" class="btn gh" type="button">⤓ <span class="hide-s">CSV</span></button>
+      <button id="logout" class="btn gh" type="button">Log out</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="dberr" class="banner" hidden></div>
+    <div class="stats" id="stats"></div>
+    <div class="top5" id="top5"></div>
+
+    <div class="bar">
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <input id="q" type="search" placeholder="Search name, phone, service, vehicle no.">
+    </div>
+
+    <div id="list" class="list" aria-live="polite"></div>
+    <p id="empty" class="empty" hidden>No leads here yet.</p>
+  </main>
+</section>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="admin.js"></script>
+</body>
+</html>

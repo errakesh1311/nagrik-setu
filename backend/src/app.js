@@ -1,6 +1,7 @@
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
+const path = require('path');
 const config = require('./config');
 
 const app = express();
@@ -9,7 +10,7 @@ app.use(helmet());
 app.use(express.json({ limit: '10kb' }));
 app.use(cors({
   origin: (origin, cb) => cb(null, !origin || config.allowedOrigins.includes(origin)),
-  methods: ['GET', 'POST'],
+  methods: ['GET', 'POST', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
@@ -19,6 +20,9 @@ app.get('/api/health', (req, res) => {
 });
 app.get('/', (req, res) => res.json({ ok: true, service: 'BharatScheme API' }));
 app.use('/api/leads', require('./routes/leads'));
+
+// Lead dashboard: https://api.bharatscheme.com/admin
+app.use('/admin', express.static(path.join(__dirname, '..', 'public', 'admin'), { index: 'index.html' }));
 app.use((req, res) => res.status(404).json({ ok: false, error: 'Not found' }));
 
 module.exports = app;

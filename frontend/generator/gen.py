@@ -431,6 +431,10 @@ def patch_hsrp():
     for k,v in {'#home':'index.html','#about':'about.html','#schemes':'schemes.html','#tools':'tools.html','#services':'services.html','#blogs':'blog.html'}.items():
         t=t.replace(f'href="{k}"',f'href="{v}"')
     t=t.replace('<a href="#hsrp" class="on">','<a href="#hsrp">')
+    # pass the WhatsApp number and API URL from site.js to the HSRP page
+    js=open(os.path.join(here,'..','assets','site.js')).read()
+    wa=(re.search(r"whatsapp:\s*'([^']*)'",js) or [None,''])[1]; api=(re.search(r"api:\s*'([^']*)'",js) or [None,''])[1]
+    t=t.replace('</head>',f'<script>window.BS_CFG={json.dumps({"whatsapp":wa,"api":api})};</script>\n</head>',1)
     write('hsrp.html',t)
 
 here = os.path.dirname(__file__)
