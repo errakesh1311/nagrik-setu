@@ -1,0 +1,23 @@
+# Deployment (Hostinger)
+
+## 1. Website (frontend)
+
+1. Run `cd frontend && ./build.sh`.
+2. In Hostinger hPanel, open **File Manager** for your domain and go to `public_html`.
+3. Upload everything inside `frontend/public/` (not the folder itself).
+4. Visit your domain and check the home page, a service page, a guide and the Hindi version.
+
+## 2. Lead API (backend), optional
+
+1. In hPanel, create a **MySQL database** and user. Open phpMyAdmin and run `backend/schema.sql`.
+2. Create a **Node.js app** (for example on `api.yourdomain.in`) and deploy the `backend/` folder.
+3. Set environment variables from `.env.example` in the Node.js app settings:
+   `ALLOWED_ORIGINS`, `ADMIN_TOKEN`, `DB_HOST=127.0.0.1`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`.
+4. Open `https://api.yourdomain.in/api/health`; it should show `{"ok":true}`.
+5. In `frontend/assets/site.js`, set `api: 'https://api.yourdomain.in'`, rebuild and re-upload the website.
+
+## 3. Before running ads
+
+- Fill in real business name, address, contact details and grievance officer.
+- Publish final privacy, terms and refund policies reviewed by a lawyer.
+- Complete Google Ads advertiser verification. See the internal `ads-guide.html` page for per-service policy notes.
