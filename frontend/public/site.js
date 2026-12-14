@@ -2,7 +2,7 @@
 const CFG = {
   whatsapp: '91XXXXXXXXXX',   // your WhatsApp number with country code, digits only, e.g. 919876543210
   business: 'BharatScheme',
-  api: ''                     // optional: backend URL to save leads, e.g. https://api.bharatscheme.com (leave empty to skip)
+  api: 'https://api.bharatscheme.com'   // backend that saves leads (leave '' to turn off)
 };
 /* ==================================================== */
 {
