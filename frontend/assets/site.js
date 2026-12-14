@@ -1,8 +1,8 @@
 /* ====== Edit these two lines before going live ====== */
 const CFG = {
   whatsapp: '91XXXXXXXXXX',   // your WhatsApp number with country code, digits only, e.g. 919876543210
-  business: 'Nagrik Setu',
-  api: ''                     // optional: backend URL to save leads, e.g. https://api.yourdomain.in (leave empty to skip)
+  business: 'BharatScheme',
+  api: ''                     // optional: backend URL to save leads, e.g. https://api.bharatscheme.com (leave empty to skip)
 };
 /* ==================================================== */
 {

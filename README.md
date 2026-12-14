@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="Nagrik Setu" width="100%">
+  <img src="docs/images/banner.png" alt="BharatScheme" width="100%">
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/python-3-2f5bd8?style=flat-square" alt="Python 3">
 </p>
 
-Website for a citizen services helpdesk. People come here to understand how to get a passport, PAN, Aadhaar update, driving licence, HSRP plate, GST registration and so on, and if they want, they can ask us to help them with it.
+Website for BharatScheme ([bharatscheme.com](https://bharatscheme.com)), a citizen services helpdesk. People come here to understand how to get a passport, PAN, Aadhaar update, driving licence, HSRP plate, GST registration and so on, and if they want, they can ask us to help them with it.
 
 The site is in English and Hindi. It is a private service, not a government site, and it says so on every page.
 
@@ -109,7 +109,8 @@ npm start
 ## Things to change before going live
 
 - `frontend/assets/site.js`: put the real WhatsApp number in `CFG.whatsapp`. If the backend is deployed, also set `CFG.api`.
-- `frontend/generator/gen.py`: set `DOMAIN`.
+- `DOMAIN` in `frontend/generator/gen.py` is already `https://bharatscheme.com/`. Change it only if the domain changes.
+- Create the `help@bharatscheme.com` mailbox, or change the email in the generator.
 - Company name, address, contact details and grievance officer are still placeholders in the footer, about page and legal pages.
 - Privacy policy and terms are templates. Get them checked by a lawyer.
 

@@ -4,7 +4,7 @@ from services_data import S, CATS
 from articles_data import A
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public')
-DOMAIN = 'https://yourdomain.in/'
+DOMAIN = 'https://bharatscheme.com/'
 os.makedirs(OUT, exist_ok=True)
 e = html.escape
 BY = {s['slug']: s for s in S}
@@ -65,7 +65,7 @@ def head(title, desc, canon, extra='', noindex=False, active=''):
 <body{' class="has-sticky"' if canon.startswith('service-') else ''}>
 <div class="ann"><b>NEW</b>Talk to an expert on WhatsApp, in Hindi or English</div>
 <header><div class="wrap hd">
- <a class="logo" href="index.html" aria-label="Nagrik Setu home">{LOGO}<span>Nagrik<i>Setu</i></span></a>
+ <a class="logo" href="index.html" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
  <nav class="main" id="nav"><a href="index.html"{on('index')}>Home</a><div class="dd"><button type="button" aria-expanded="false" aria-controls="mega"{on('services')}>Services <svg width="12" height="12" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none"/></svg></button></div><a class="mob" href="services.html">Services</a><a href="schemes.html"{on('schemes')}>Schemes</a><a href="tools.html"{on('tools')}>Tools</a><a href="blog.html"{on('blog')}>Guides</a><a href="about.html"{on('about')}>About</a></nav>
  <button class="sbtn" type="button" data-search aria-label="Search services">{SEARCH_SVG}</button>
  <a class="btn y" href="#" data-wa="">WhatsApp us</a>
@@ -80,11 +80,11 @@ def foot():
     return f"""<footer><div class="wrap">
  <div class="fcols">{cols}</div>
  <div class="fg">
-  <div><a class="logo" href="index.html">{LOGO}<span>Nagrik<i>Setu</i></span></a><p style="margin-top:14px;max-width:34ch;font-size:15px">Your one-stop helpdesk for government applications and citizen services.</p></div>
+  <div><a class="logo" href="index.html">{LOGO}<span>Bharat<i>Scheme</i></span></a><p style="margin-top:14px;max-width:34ch;font-size:15px">Your one-stop helpdesk for government applications and citizen services.</p></div>
   <div><h4>Company</h4><ul class="fl"><li><a href="index.html">Home</a></li><li><a href="services.html">All services</a></li><li><a href="schemes.html">Schemes</a></li><li><a href="tools.html">Free tools</a></li><li><a href="blog.html">Guides</a></li><li><a href="about.html">About and contact</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms and refunds</a></li></ul></div>
-  <div><h4>Contact</h4><p style="font-size:15px">help@yourdomain.in<br>+91 00000 00000<br>Your office address, City – PIN</p><p class="note" style="color:#7f95b0">Placeholder contact details: replace with your own.</p></div>
+  <div><h4>Contact</h4><p style="font-size:15px">help@bharatscheme.com<br>+91 00000 00000<br>Your office address, City – PIN</p><p class="note" style="color:#7f95b0">Placeholder contact details: replace with your own.</p></div>
  </div>
- <div class="disc"><p><b style="color:#fff">Disclaimer:</b> Nagrik Setu is a private organisation offering assistance with documentation and access to government services. We are not affiliated with any government body. All official services are available directly on the respective government portals, usually free or for the official fee only. Our charges are for assistance only.</p><p style="margin:0">© <span id="yr"></span> Nagrik Setu. All rights reserved.</p></div>
+ <div class="disc"><p><b style="color:#fff">Disclaimer:</b> BharatScheme is a private organisation offering assistance with documentation and access to government services. We are not affiliated with any government body. All official services are available directly on the respective government portals, usually free or for the official fee only. Our charges are for assistance only.</p><p style="margin:0">© <span id="yr"></span> BharatScheme. All rights reserved.</p></div>
 </div></footer>
 <script src="data.js"></script>
 <script src="site.js"></script>
@@ -97,7 +97,7 @@ def write(name, content):
     with open(os.path.join(OUT, name), 'w') as f: f.write(content)
 
 GEN_FAQ = lambda s: [
- ("Is this a government website?", "No. Nagrik Setu is a private assistance service and is not affiliated with any government body. " + (f"The official service is available on {s['portal'][0]}." if s['cat'] != 'Legal' else "")),
+ ("Is this a government website?", "No. BharatScheme is a private assistance service and is not affiliated with any government body. " + (f"The official service is available on {s['portal'][0]}." if s['cat'] != 'Legal' else "")),
  ("Can I do this myself without paying you?", "Yes. " + ("You can buy stamp paper and get the document notarised yourself." if s['cat']=='Legal' else f"You can apply directly on {s['portal'][0]} and pay only the official fee, if any.")),
  ("Will you ask for my OTP or password?", "No. You enter OTPs and passwords on the official portal yourself. We never ask you to share them."),
 ]
@@ -108,7 +108,7 @@ def service_page(s):
     ld = {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in faqs]}
     rel = [x for x in S if x['cat']==s['cat'] and x['slug']!=s['slug']][:3]
     arts = [a for a in A if a['svc']==s['slug']]
-    title = f"{s['name']}: apply online with expert help | Nagrik Setu"
+    title = f"{s['name']}: apply online with expert help | BharatScheme"
     h = head(title, s['summary'] + ' Private assistance service, not a government website.', f"service-{s['slug']}.html",
              f'<script type="application/ld+json">{json.dumps(ld)}</script>')
     portal_line = '' if legal else f'<span>Apply free yourself on <a href="{e(s["portal"][1])}">{e(s["portal"][0])} ↗</a>.</span>'
@@ -154,7 +154,7 @@ def service_page(s):
 <section class="wrap sec"><div class="ctr" style="margin-bottom:28px"><span class="kick">Clear pricing</span><h2 class="bar">What it costs, and who you pay</h2></div>
  <div class="fee">
   <div><h3>{'Stamp duty and notary' if legal else 'Official fee'}</h3><b>{'As per your state' if legal else 'As shown on the official portal'}</b><p class="sub" style="font-size:15px">{'Depends on your state and the document. Told to you before you pay.' if legal else 'Some services are free. Any official fee is paid directly on the official portal.'}</p></div>
-  <div><h3>Nagrik Setu service fee</h3><b>₹ — set your fee</b><p style="font-size:15px;margin:0">For our assistance only. You're told the amount before you pay anything.</p></div>
+  <div><h3>BharatScheme service fee</h3><b>₹ — set your fee</b><p style="font-size:15px;margin:0">For our assistance only. You're told the amount before you pay anything.</p></div>
  </div>
 </section>
 
@@ -165,24 +165,24 @@ def service_page(s):
 </div></section>
 
 <section class="cta"><div class="wrap"><div><h2>Need help with {e(s['name'])}? <em>Talk to an expert.</em></h2><p>Free first call. No OTP, no password, no confusion.</p></div><a class="btn y" href="#lead">Request a call back →</a></div></section>
-<div class="sticky"><a class="btn y" href="#lead">Get help</a><a class="btn wa" href="#" data-wa="Hi Nagrik Setu, I need help with {e(s['name'])}.">WhatsApp</a></div>
+<div class="sticky"><a class="btn y" href="#lead">Get help</a><a class="btn wa" href="#" data-wa="Hi BharatScheme, I need help with {e(s['name'])}.">WhatsApp</a></div>
 '''
     write(f"service-{s['slug']}.html", h + foot())
 
 def catalog():
-    h = head('All services | Nagrik Setu', 'Expert help with passport, PAN, Aadhaar, driving licence, GST, Udyam, FSSAI, affidavits, rent agreements and government schemes.', 'services.html')
+    h = head('All services | BharatScheme', 'Expert help with passport, PAN, Aadhaar, driving licence, GST, Udyam, FSSAI, affidavits, rent agreements and government schemes.', 'services.html')
     h += f'''<div class="ph"><div class="wrap"><span class="kick">Services</span><h1>All services</h1><p>Pick a service to see who needs it, the documents, how to apply yourself, and how we can help. {len(S)} services and growing.</p></div></div>
 <section class="wrap sec" style="padding-top:24px">
  <div style="max-width:520px"><label for="cq">Search services</label><input id="cq" type="search" placeholder="e.g. PAN, licence, GST, affidavit"></div>
  <div class="filt" id="cfilt" role="group" aria-label="Filter by category"><button type="button" data-c="All" aria-pressed="true">All</button>{''.join(f'<button type="button" data-c="{c}" aria-pressed="false">{c}</button>' for c in CATS)}</div>
  <div class="cards" id="catalog">{''.join(f'<a class="card" href="{href(s)}" data-cat="{s["cat"]}" data-k="{e((s["name"]+" "+s["hi"]+" "+s["summary"]+" "+s["cat"]).lower())}"><span class="ic">{icon(s["cat"])}</span><h3>{e(s["name"])}</h3><span class="hi" lang="hi">{e(s["hi"])}</span><p>{e(s["summary"])}</p><span class="go">View service →</span></a>' for s in S)}</div>
 </section>
-<section class="cta"><div class="wrap"><div><h2>Can't find your service? <em>Ask us.</em></h2><p>We help with many more government processes.</p></div><a class="btn y" href="#" data-wa="Hi Nagrik Setu, I need help with a service I couldn't find on your site.">WhatsApp us</a></div></section>
+<section class="cta"><div class="wrap"><div><h2>Can't find your service? <em>Ask us.</em></h2><p>We help with many more government processes.</p></div><a class="btn y" href="#" data-wa="Hi BharatScheme, I need help with a service I couldn't find on your site.">WhatsApp us</a></div></section>
 '''
     write('services.html', h + foot())
 
 def blog_index():
-    h = head('Guides and updates | Nagrik Setu', 'Plain-language guides to government services: documents, processes, fees and common mistakes.', 'blog.html')
+    h = head('Guides and updates | BharatScheme', 'Plain-language guides to government services: documents, processes, fees and common mistakes.', 'blog.html')
     h += f'''<div class="ph"><div class="wrap"><span class="kick">Guides</span><h1>Guides and updates</h1><p>Step-by-step guides to government services and documents, written in plain language.</p></div></div>
 <section class="wrap sec"><div class="cards">{''.join(f'<a class="card" href="blog-{a["slug"]}.html"><span class="meta">{e(a["cat"])} · {a["date"]}</span><h3>{e(a["title"])}</h3><p>{e(a["desc"])}</p><span class="go">Read guide →</span></a>' for a in sorted(A,key=lambda x:x["date"],reverse=True))}</div></section>
 '''
@@ -190,8 +190,8 @@ def blog_index():
 
 def article(a):
     s = BY[a['svc']]
-    ld = {"@context":"https://schema.org","@type":"Article","headline":a['title'],"description":a['desc'],"datePublished":a['date'],"author":{"@type":"Organization","name":"Nagrik Setu"}}
-    h = head(f"{a['title']} | Nagrik Setu", a['desc'], f"blog-{a['slug']}.html", f'<script type="application/ld+json">{json.dumps(ld)}</script>')
+    ld = {"@context":"https://schema.org","@type":"Article","headline":a['title'],"description":a['desc'],"datePublished":a['date'],"author":{"@type":"Organization","name":"BharatScheme"}}
+    h = head(f"{a['title']} | BharatScheme", a['desc'], f"blog-{a['slug']}.html", f'<script type="application/ld+json">{json.dumps(ld)}</script>')
     body = a['body'].strip()
     parts = body.split('<h2>', 2)
     box = f'<div class="svcbox"><div><b>Need help with {e(s["name"])}?</b><span>Our experts guide you start to finish, in Hindi or English.</span></div><a class="btn y" href="{href(s)}">See how we help →</a></div>'
@@ -205,34 +205,34 @@ def article(a):
     write(f"blog-{a['slug']}.html", h + foot())
 
 def legal_pages():
-    p = head('Privacy policy | Nagrik Setu', 'How Nagrik Setu collects, uses and protects your personal data.', 'privacy.html')
+    p = head('Privacy policy | BharatScheme', 'How BharatScheme collects, uses and protects your personal data.', 'privacy.html')
     p += '''<div class="ph"><div class="wrap"><span class="kick">Legal</span><h1>Privacy policy</h1><p>Last updated: add date. This is a starting template: have a lawyer review it for your business before publishing.</p></div></div>
 <section class="wrap sec"><div class="legal">
-<h2>Who we are</h2><p>Nagrik Setu ("we") is a private organisation that helps people with documentation and access to government services. We are not a government body. Contact: help@yourdomain.in, Your office address.</p>
+<h2>Who we are</h2><p>BharatScheme ("we") is a private organisation that helps people with documentation and access to government services. We are not a government body. Contact: help@bharatscheme.com, Your office address.</p>
 <h2>What we collect</h2><ul><li>Details you give us in forms or on WhatsApp: name, mobile number, email, state, PIN code.</li><li>Service details you choose to share, such as vehicle number, or the last characters of chassis and engine numbers.</li><li>Documents you send us to check, only when needed for your request.</li><li>Basic website usage data, such as pages visited and device type.</li></ul>
 <h2>What we never ask for</h2><p>We never ask for OTPs, passwords, UPI PINs or full bank card details.</p>
 <h2>How we use your data</h2><ul><li>To contact you and provide the service you asked for</li><li>To send updates about your request on WhatsApp, call or SMS</li><li>To keep records required by law and to resolve complaints</li></ul>
-<h2>Consent and your rights</h2><p>We process your personal data with your consent, in line with the Digital Personal Data Protection Act, 2023. You can ask us to access, correct or delete your data, or withdraw consent, by writing to help@yourdomain.in.</p>
+<h2>Consent and your rights</h2><p>We process your personal data with your consent, in line with the Digital Personal Data Protection Act, 2023. You can ask us to access, correct or delete your data, or withdraw consent, by writing to help@bharatscheme.com.</p>
 <h2>Sharing</h2><p>We don't sell your data. We share it only with service providers who help us run our business (for example messaging and hosting), under confidentiality, or when required by law.</p>
 <h2>Retention</h2><p>We keep your data only as long as needed for your request and legal obligations, then delete it.</p>
 <h2>Security</h2><p>We use reasonable safeguards to protect your data. No online system is fully secure, so please share only what's needed.</p>
 <h2>Grievance officer</h2><p>Name: add name · Email: add email · Address: add address. We aim to respond within the time required by law.</p>
 </div></section>'''
     write('privacy.html', p + foot())
-    t = head('Terms and refund policy | Nagrik Setu', 'Terms of service, fees and refund policy for Nagrik Setu assistance services.', 'terms.html')
+    t = head('Terms and refund policy | BharatScheme', 'Terms of service, fees and refund policy for BharatScheme assistance services.', 'terms.html')
     t += '''<div class="ph"><div class="wrap"><span class="kick">Legal</span><h1>Terms and refund policy</h1><p>Last updated: add date. This is a starting template: have a lawyer review it for your business before publishing.</p></div></div>
 <section class="wrap sec"><div class="legal">
-<h2>Our service</h2><p>Nagrik Setu provides private assistance with documentation and government processes. We are not a government body and not an authorised agency of any department. Every government service we help with is available directly on the official portal, usually free or for the official fee only.</p>
+<h2>Our service</h2><p>BharatScheme provides private assistance with documentation and government processes. We are not a government body and not an authorised agency of any department. Every government service we help with is available directly on the official portal, usually free or for the official fee only.</p>
 <h2>Fees</h2><ul><li>Our service fee is for assistance only, and is shown to you before you pay.</li><li>Official fees, stamp duty and charges are separate and are paid on the official portal or to the relevant authority.</li></ul>
 <h2>No guarantee of approval</h2><p>Decisions are made by the issuing authority. We help you submit a complete and correct application, but we cannot guarantee approval or timelines.</p>
 <h2>Your responsibilities</h2><ul><li>Give true and complete information and genuine documents.</li><li>Enter OTPs and passwords yourself on official portals. Never share them with anyone, including us.</li></ul>
 <h2>Cancellation and refunds</h2><p>Add your policy here, for example: full refund of our service fee if you cancel before we start work; partial or no refund after work has started. Official fees paid to government portals are refunded only as per that portal's rules.</p>
-<h2>Contact</h2><p>help@yourdomain.in · +91 00000 00000</p>
+<h2>Contact</h2><p>help@bharatscheme.com · +91 00000 00000</p>
 </div></section>'''
     write('terms.html', t + foot())
 
 def ads_guide():
-    h = head('Google Ads guide (internal) | Nagrik Setu', 'Internal: which service pages can run Google Ads.', 'ads-guide.html', noindex=True)
+    h = head('Google Ads guide (internal) | BharatScheme', 'Internal: which service pages can run Google Ads.', 'ads-guide.html', noindex=True)
     rows = ''.join(f'<tr><td><a href="{href(s)}">{e(s["name"])}</a></td><td>{e(GCAT.get(s["slug"],""))}</td><td><span class="tag {ADS[s["ads"]][1]}">{ADS[s["ads"]][0]}</span></td></tr>' for s in sorted(S,key=lambda x:['ok','excl','check','cert'].index(x['ads'])))
     counts = {k: sum(1 for s in S if s['ads']==k) for k in ADS}
     h += f'''<div class="ph"><div class="wrap"><span class="kick">Internal · not linked on the site</span><h1>Google Ads guide</h1><p>Our reading of Google's "Government documents and services" policy for each landing page. Policies change: confirm in the Google Ads certification form before running ads.</p></div></div>
@@ -277,7 +277,7 @@ LIFE = [
 ]
 
 GEN_FAQS = [
- ("Is Nagrik Setu a government website?","No. We are a private assistance service and are not affiliated with any government body. Every service we help with is also available directly on the official government portal."),
+ ("Is BharatScheme a government website?","No. We are a private assistance service and are not affiliated with any government body. Every service we help with is also available directly on the official government portal."),
  ("Why should I pay for help if I can apply myself?","You don't have to. Many people choose us to avoid mistakes, find the right portal and documents, and get follow-up on WhatsApp. Our fee is shown before you pay."),
  ("Do you ask for OTPs or passwords?","Never. You enter OTPs and passwords on the official portal yourself."),
  ("Which languages do you support?","Hindi and English, on call and WhatsApp."),
@@ -294,7 +294,7 @@ def data_js():
     write('data.js','window.SITE_IDX='+json.dumps(idx,ensure_ascii=False)+';\n')
 
 def home():
-    h = head('Nagrik Setu: expert help with government services', 'Private helpdesk for passport, PAN, Aadhaar, driving licence, GST, Udyam, affidavits, rent agreements and schemes. Expert guidance in Hindi and English.', 'index.html', '<meta name="claude:search" content="A complete multi-page website for a private Indian citizen-services helpdesk, in the style of Indian legal and compliance service platforms. Visitors search services, browse an app-style icon grid, explore services by life event, read guides, use calculators and open service landing pages with lead forms. Navy header with a mega menu, yellow accents, light cards and a large footer listing every service.">', active='index')
+    h = head('BharatScheme: expert help with government services', 'Private helpdesk for passport, PAN, Aadhaar, driving licence, GST, Udyam, affidavits, rent agreements and schemes. Expert guidance in Hindi and English.', 'index.html', '<meta name="claude:search" content="A complete multi-page website for a private Indian citizen-services helpdesk, in the style of Indian legal and compliance service platforms. Visitors search services, browse an app-style icon grid, explore services by life event, read guides, use calculators and open service landing pages with lead forms. Navy header with a mega menu, yellow accents, light cards and a large footer listing every service.">', active='index')
     words='|'.join(['passport renewal','PAN card','GST registration','driving licence','rent agreement','Aadhaar address update','FSSAI licence'])
     h += f"""<div class="hd1"><div class="wrap"><span><b>Private assistance service, not a government website.</b></span><span>Every service is also available directly on its official government portal.</span></div></div>
 <section class="hx home-hero"><div class="wrap">
@@ -345,7 +345,7 @@ def home():
 </section>
 
 <section class="sec" style="background:var(--sky)"><div class="wrap two" style="align-items:start">
- <div><span class="kick" style="background:#fff">FAQs</span><h2>Questions people ask us</h2><p class="sub" style="font-size:16px;margin-bottom:18px">Still unsure? Message us on WhatsApp. It's free to ask.</p><a class="btn wa" href="#" data-wa="Hi Nagrik Setu, I have a question.">Ask on WhatsApp</a></div>
+ <div><span class="kick" style="background:#fff">FAQs</span><h2>Questions people ask us</h2><p class="sub" style="font-size:16px;margin-bottom:18px">Still unsure? Message us on WhatsApp. It's free to ask.</p><a class="btn wa" href="#" data-wa="Hi BharatScheme, I have a question.">Ask on WhatsApp</a></div>
  <div>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q,a in GEN_FAQS)}</div>
 </div></section>
 <section class="cta"><div class="wrap"><div><h2>Stuck with paperwork? <em>Talk to an expert.</em></h2><p>Free first call. No OTP, no password, no confusion.</p></div><a class="btn y" href="services.html">Find your service →</a></div></section>
@@ -363,17 +363,17 @@ SCHEMES=[
  ('PM Mudra Yojana','Small and micro businesses','Collateral-free business loans','Shishu, Kishore, Tarun and Tarun Plus loan categories through banks and NBFCs.','https://www.mudra.org.in/',None),
 ]
 def schemes():
-    h=head('Government schemes explained | Nagrik Setu','Plain-language summaries of PM-KISAN, Ayushman Bharat, Atal Pension Yojana, e-Shram and more, with links to official portals.','schemes.html')
+    h=head('Government schemes explained | BharatScheme','Plain-language summaries of PM-KISAN, Ayushman Bharat, Atal Pension Yojana, e-Shram and more, with links to official portals.','schemes.html')
     h+=f"""<div class="ph"><div class="wrap"><span class="kick">Schemes</span><h1>Government schemes</h1><p>Simple summaries of major central schemes. Benefits and rules can change, so always confirm eligibility on the official portal linked on each card.</p></div></div>
 <section class="wrap sec"><div class="sch">{''.join(f'<div><span class="who">{e(w)}</span><h3 style="font-size:20px;margin:0">{e(n)}</h3><div class="ben">{e(b)}</div><p>{e(d)}</p><div class="row"><a class="btn gh" href="{u}">Official portal ↗</a>{f"<a class=\"btn y\" href=\"service-{sl}.html\">Get help</a>" if sl else ""}</div></div>' for n,w,b,d,u,sl in SCHEMES)}</div></section>
-<section class="cta"><div class="wrap"><div><h2>Not sure what you qualify for? <em>Ask us.</em></h2><p>Tell us about your family and we'll point you to the right schemes.</p></div><a class="btn y" href="#" data-wa="Hi Nagrik Setu, which government schemes can I apply for?">Ask on WhatsApp</a></div></section>
+<section class="cta"><div class="wrap"><div><h2>Not sure what you qualify for? <em>Ask us.</em></h2><p>Tell us about your family and we'll point you to the right schemes.</p></div><a class="btn y" href="#" data-wa="Hi BharatScheme, which government schemes can I apply for?">Ask on WhatsApp</a></div></section>
 """
     write('schemes.html',h+foot())
 
 def tools():
     opts=''.join(f'<option value="{x["slug"]}">{e(x["name"])}</option>' for x in S if x['docs'])
     docs={x['slug']:[x['name'],x['docs']] for x in S if x['docs']}
-    h=head('Free tools: age, GST and document checklist | Nagrik Setu','Free calculators for exam age eligibility and GST, plus document checklists for common government services.','tools.html')
+    h=head('Free tools: age, GST and document checklist | BharatScheme','Free calculators for exam age eligibility and GST, plus document checklists for common government services.','tools.html')
     h+=f"""<div class="ph"><div class="wrap"><span class="kick">Tools</span><h1>Free tools</h1><p>Quick calculators and checklists people use before filling government forms.</p></div></div>
 <section class="wrap sec"><div class="tools3">
  <div class="tool"><h3 style="font-size:20px">Age on a cut-off date</h3><p class="note">For exam and job eligibility.</p>
@@ -403,7 +403,7 @@ $('#copyDocs').addEventListener('click',async e=>{{const[n,l]=D[$('#docSvc').val
     write('tools.html',h+foot())
 
 def about():
-    h=head('About and contact | Nagrik Setu','Who we are, how we work, and how to reach Nagrik Setu for help with government services.','about.html')
+    h=head('About and contact | BharatScheme','Who we are, how we work, and how to reach BharatScheme for help with government services.','about.html')
     h+=f"""<div class="ph"><div class="wrap"><span class="kick">About us</span><h1>Making government paperwork simple</h1><p>Applications get rejected for small reasons: a mismatched name, the wrong address proof, a missed appointment. We help citizens and small businesses get it right the first time.</p></div></div>
 <section class="wrap sec"><div class="two" style="align-items:start">
  <div><h2>How we work</h2><ul class="list"><li>We tell you exactly which documents you need</li><li>We check them before you apply</li><li>We guide you on the official portal, step by step</li><li>We follow up on WhatsApp till your work is done</li></ul>
@@ -416,7 +416,7 @@ def about():
   <label class="chk"><input type="checkbox" id="lagree"><span>I understand this is a private service.</span></label>
   <button class="btn y big" type="submit" style="margin-top:8px">Request a call back →</button>
   <div id="lout" aria-live="polite" style="margin-top:10px"></div>
-  <p class="note" style="margin-top:14px">Email: help@yourdomain.in · Phone: +91 00000 00000 · Office: your address. Placeholder details: replace with your own.</p>
+  <p class="note" style="margin-top:14px">Email: help@bharatscheme.com · Phone: +91 00000 00000 · Office: your address. Placeholder details: replace with your own.</p>
  </form>
 </div></section>
 """

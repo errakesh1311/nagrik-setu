@@ -1,8 +1,8 @@
 {
-  "name": "nagrik-setu-backend",
+  "name": "bharatscheme-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "Lead capture API for the Nagrik Setu website",
+  "description": "Lead capture API for the BharatScheme website",
   "main": "src/server.js",
   "type": "commonjs",
   "engines": { "node": ">=18" },

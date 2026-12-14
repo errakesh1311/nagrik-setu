@@ -18,7 +18,7 @@ T = {
    ann='Talk to an expert on WhatsApp, in Hindi or English',priv='Private assistance service, not a government website.',
    allp='Every service is also available directly on its official government portal.',switch='हिंदी',
    viewall='View all {n} services →',company='Company',contact='Contact',tagline='Your one-stop helpdesk for government applications and citizen services.',
-   disc='<b style="color:#fff">Disclaimer:</b> Nagrik Setu is a private organisation offering assistance with documentation and access to government services. We are not affiliated with any government body. All official services are available directly on the respective government portals, usually free or for the official fee only. Our charges are for assistance only.',
+   disc='<b style="color:#fff">Disclaimer:</b> BharatScheme is a private organisation offering assistance with documentation and access to government services. We are not affiliated with any government body. All official services are available directly on the respective government portals, usually free or for the official fee only. Our charges are for assistance only.',
    placeholder='Placeholder contact details: replace with your own.',
    free='Apply free yourself on', feesep='Our fee is separate from any official fee.', withhelp='with expert help', madeeasy='made easy',
    ticks=['Document checklist','Guidance on the official portal','WhatsApp updates','Hindi and English support'], ticksL=['Document checklist','Drafted by experts','WhatsApp updates','Hindi and English support'],
@@ -35,18 +35,18 @@ T = {
    wenotL=["We are not a law firm and don't give legal advice",'We never ask for your OTP or passwords'],
    gethelp2='Get expert help', clear='Clear pricing', costs='What it costs, and who you pay', offfee='Official fee', asportal='As shown on the official portal',
    offsub='Some services are free. Any official fee is paid directly on the official portal.', stamp='Stamp duty and notary', asstate='As per your state', stampsub='Depends on your state and the document. Told to you before you pay.',
-   ourfee='Nagrik Setu service fee', setyour='₹ — set your fee', oursub="For our assistance only. You're told the amount before you pay anything.",
+   ourfee='BharatScheme service fee', setyour='₹ — set your fee', oursub="For our assistance only. You're told the amount before you pay anything.",
    faq='Frequently asked questions', relg='Related guides', rels='Related services', readg='Read guide →', views='View service →',
    needhelp='Need help with {x}?', talk='Talk to an expert.', free1='Free first call. No OTP, no password, no confusion.', gh='Get help', docsn='{n} documents', stepsn='{n} simple steps', lang2='Hindi and English help',
    allsvc='All services', allsub='Pick a service to see who needs it, the documents, how to apply yourself, and how we can help. {n} services and growing.', searchsvc='Search services', searchph='e.g. PAN, licence, GST, affidavit', all='All',
    cant="Can't find your service?", ask='Ask us.', more='We help with many more government processes.',
-   gfaq=[("Is this a government website?","No. Nagrik Setu is a private assistance service and is not affiliated with any government body."),("Can I do this myself without paying you?","Yes. {diy}"),("Will you ask for my OTP or password?","No. You enter OTPs and passwords on the official portal yourself. We never ask you to share them.")],
+   gfaq=[("Is this a government website?","No. BharatScheme is a private assistance service and is not affiliated with any government body."),("Can I do this myself without paying you?","Yes. {diy}"),("Will you ask for my OTP or password?","No. You enter OTPs and passwords on the official portal yourself. We never ask you to share them.")],
    diyL='You can buy stamp paper and get the document notarised yourself.', diyP='You can apply directly on {p} and pay only the official fee, if any.'),
  'hi': dict(home='होम',services='सेवाएं',schemes='योजनाएं',tools='टूल्स',guides='गाइड',about='हमारे बारे में',wa='WhatsApp करें',search='सेवाएं और गाइड खोजें',
    ann='एक्सपर्ट से WhatsApp पर बात करें, हिंदी या अंग्रेज़ी में',priv='यह एक प्राइवेट सहायता सेवा है, सरकारी वेबसाइट नहीं।',
    allp='हर सेवा उसके आधिकारिक सरकारी पोर्टल पर भी सीधे उपलब्ध है।',switch='English',
    viewall='सभी {n} सेवाएं देखें →',company='कंपनी',contact='संपर्क',tagline='सरकारी आवेदन और नागरिक सेवाओं के लिए आपका वन-स्टॉप हेल्पडेस्क।',
-   disc='<b style="color:#fff">अस्वीकरण:</b> नागरिक सेतु एक प्राइवेट संस्था है जो दस्तावेज़ों और सरकारी सेवाओं में सहायता देती है। हम किसी सरकारी संस्था से जुड़े नहीं हैं। सभी आधिकारिक सेवाएं संबंधित सरकारी पोर्टल पर सीधे उपलब्ध हैं, आम तौर पर मुफ्त या सिर्फ आधिकारिक शुल्क पर। हमारी फीस सिर्फ सहायता के लिए है।',
+   disc='<b style="color:#fff">अस्वीकरण:</b> भारत स्कीम एक प्राइवेट संस्था है जो दस्तावेज़ों और सरकारी सेवाओं में सहायता देती है। हम किसी सरकारी संस्था से जुड़े नहीं हैं। सभी आधिकारिक सेवाएं संबंधित सरकारी पोर्टल पर सीधे उपलब्ध हैं, आम तौर पर मुफ्त या सिर्फ आधिकारिक शुल्क पर। हमारी फीस सिर्फ सहायता के लिए है।',
    placeholder='ये संपर्क विवरण नमूना हैं: अपने असली विवरण डालें।',
    free='खुद मुफ्त में आवेदन करें:', feesep='हमारी फीस किसी भी आधिकारिक शुल्क से अलग है।', withhelp='एक्सपर्ट की मदद से', madeeasy='आसान तरीके से',
    ticks=['दस्तावेज़ों की चेकलिस्ट','आधिकारिक पोर्टल पर मार्गदर्शन','WhatsApp पर अपडेट','हिंदी और अंग्रेज़ी में मदद'], ticksL=['दस्तावेज़ों की चेकलिस्ट','एक्सपर्ट द्वारा ड्राफ्ट','WhatsApp पर अपडेट','हिंदी और अंग्रेज़ी में मदद'],
@@ -63,12 +63,12 @@ T = {
    wenotL=['हम लॉ फर्म नहीं हैं और कानूनी सलाह नहीं देते','हम कभी आपका OTP या पासवर्ड नहीं मांगते'],
    gethelp2='एक्सपर्ट की मदद लें', clear='साफ कीमत', costs='कितना लगेगा और किसे देना है', offfee='आधिकारिक शुल्क', asportal='जितना आधिकारिक पोर्टल पर दिखे',
    offsub='कुछ सेवाएं मुफ्त हैं। कोई भी आधिकारिक शुल्क सीधे आधिकारिक पोर्टल पर भरा जाता है।', stamp='स्टांप ड्यूटी और नोटरी', asstate='आपके राज्य के अनुसार', stampsub='राज्य और दस्तावेज़ पर निर्भर। भुगतान से पहले बताया जाता है।',
-   ourfee='नागरिक सेतु सर्विस फीस', setyour='₹ — अपनी फीस लिखें', oursub='सिर्फ हमारी सहायता के लिए। कुछ भी भरने से पहले राशि बताई जाती है।',
+   ourfee='भारत स्कीम सर्विस फीस', setyour='₹ — अपनी फीस लिखें', oursub='सिर्फ हमारी सहायता के लिए। कुछ भी भरने से पहले राशि बताई जाती है।',
    faq='अक्सर पूछे जाने वाले सवाल', relg='संबंधित गाइड', rels='संबंधित सेवाएं', readg='गाइड पढ़ें →', views='सेवा देखें →',
    needhelp='{x} में मदद चाहिए?', talk='एक्सपर्ट से बात करें।', free1='पहली कॉल मुफ्त। न OTP, न पासवर्ड, न उलझन।', gh='मदद पाएं', docsn='{n} दस्तावेज़', stepsn='{n} आसान कदम', lang2='हिंदी और अंग्रेज़ी में मदद',
    allsvc='सभी सेवाएं', allsub='कोई सेवा चुनें और देखें किसे चाहिए, कौन से दस्तावेज़, खुद कैसे आवेदन करें, और हम कैसे मदद करते हैं। {n} सेवाएं, और बढ़ रही हैं।', searchsvc='सेवाएं खोजें', searchph='जैसे पैन, लाइसेंस, GST, एफिडेविट', all='सभी',
    cant='आपकी सेवा नहीं मिली?', ask='हमसे पूछें।', more='हम कई और सरकारी कामों में मदद करते हैं।',
-   gfaq=[("क्या यह सरकारी वेबसाइट है?","नहीं। नागरिक सेतु एक प्राइवेट सहायता सेवा है और किसी सरकारी संस्था से जुड़ी नहीं है।"),("क्या मैं बिना पैसे दिए खुद कर सकता हूं?","हां। {diy}"),("क्या आप मेरा OTP या पासवर्ड मांगेंगे?","नहीं। OTP और पासवर्ड आप आधिकारिक पोर्टल पर खुद डालते हैं। हम कभी इन्हें शेयर करने को नहीं कहते।")],
+   gfaq=[("क्या यह सरकारी वेबसाइट है?","नहीं। भारत स्कीम एक प्राइवेट सहायता सेवा है और किसी सरकारी संस्था से जुड़ी नहीं है।"),("क्या मैं बिना पैसे दिए खुद कर सकता हूं?","हां। {diy}"),("क्या आप मेरा OTP या पासवर्ड मांगेंगे?","नहीं। OTP और पासवर्ड आप आधिकारिक पोर्टल पर खुद डालते हैं। हम कभी इन्हें शेयर करने को नहीं कहते।")],
    diyL='आप खुद स्टांप पेपर खरीदकर दस्तावेज़ नोटरी करा सकते हैं।', diyP='आप सीधे {p} पर आवेदन कर सकते हैं और सिर्फ आधिकारिक शुल्क, अगर हो, भरेंगे।'),
 }
 def fn(base, L): return base if L == 'en' else 'hi-' + base
@@ -122,7 +122,7 @@ def head(title, desc, canon, extra='', noindex=False, active='', L='en'):
 <body{' class="has-sticky"' if canon.startswith('service-') else ''}>
 <div class="ann"><b>NEW</b>{t['ann']}</div>
 <header><div class="wrap hd">
- <a class="logo" href="{fn('index.html',L)}" aria-label="Nagrik Setu home">{LOGO}<span>Nagrik<i>Setu</i></span></a>
+ <a class="logo" href="{fn('index.html',L)}" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
  <nav class="main" id="nav"><a href="{fn('index.html',L)}"{on('index')}>{t['home']}</a><div class="dd"><button type="button" aria-expanded="false" aria-controls="mega"{on('services')}>{t['services']} <svg width="12" height="12" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none"/></svg></button></div><a class="mob" href="{fn('services.html',L)}">{t['services']}</a><a href="{navx('schemes')}"{on('schemes')}>{t['schemes']}</a><a href="{navx('tools')}"{on('tools')}>{t['tools']}</a><a href="{navx('blog')}"{on('blog')}>{t['guides']}</a><a href="{navx('about')}"{on('about')}>{t['about']}</a></nav>
  {toggle}
  <button class="sbtn" type="button" data-search aria-label="{t['search']}">{SEARCH_SVG}</button>
@@ -139,11 +139,11 @@ def foot(L='en'):
     return f"""<footer><div class="wrap">
  <div class="fcols">{cols}</div>
  <div class="fg">
-  <div><a class="logo" href="{fn('index.html',L)}">{LOGO}<span>Nagrik<i>Setu</i></span></a><p style="margin-top:14px;max-width:34ch;font-size:15px">{t['tagline']}</p></div>
+  <div><a class="logo" href="{fn('index.html',L)}">{LOGO}<span>Bharat<i>Scheme</i></span></a><p style="margin-top:14px;max-width:34ch;font-size:15px">{t['tagline']}</p></div>
   <div><h4>{t['company']}</h4><ul class="fl"><li><a href="{fn('index.html',L)}">{t['home']}</a></li><li><a href="{fn('services.html',L)}">{t['services']}</a></li><li><a href="schemes.html">{t['schemes']}</a></li><li><a href="tools.html">{t['tools']}</a></li><li><a href="blog.html">{t['guides']}</a></li><li><a href="about.html">{t['about']}</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms and refunds</a></li></ul></div>
-  <div><h4>{t['contact']}</h4><p style="font-size:15px">help@yourdomain.in<br>+91 00000 00000<br>Your office address, City – PIN</p><p class="note" style="color:#7f95b0">{t['placeholder']}</p></div>
+  <div><h4>{t['contact']}</h4><p style="font-size:15px">help@bharatscheme.com<br>+91 00000 00000<br>Your office address, City – PIN</p><p class="note" style="color:#7f95b0">{t['placeholder']}</p></div>
  </div>
- <div class="disc"><p>{t['disc']}</p><p style="margin:0">© <span id="yr"></span> Nagrik Setu. All rights reserved.</p></div>
+ <div class="disc"><p>{t['disc']}</p><p style="margin:0">© <span id="yr"></span> BharatScheme. All rights reserved.</p></div>
 </div></footer>
 <script src="data.js"></script>
 <script src="site.js"></script>
@@ -159,7 +159,7 @@ def service_page(s, L='en'):
     ld = {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in faqs]}
     rel = [x for x in S if x['cat']==s['cat'] and x['slug']!=s['slug']][:3]
     arts = [a for a in A if a['svc']==s['slug']] if L=='en' else []
-    title = (f"{s['name']}: apply online with expert help | Nagrik Setu" if L=='en' else f"{s['hi']} – एक्सपर्ट की मदद से ऑनलाइन आवेदन | नागरिक सेतु")
+    title = (f"{s['name']}: apply online with expert help | BharatScheme" if L=='en' else f"{s['hi']} – एक्सपर्ट की मदद से ऑनलाइन आवेदन | भारत स्कीम")
     desc = SX(s,L,'s') + (' Private assistance service, not a government website.' if L=='en' else ' प्राइवेट सहायता सेवा, सरकारी वेबसाइट नहीं।')
     h = head(title, desc, f"service-{s['slug']}.html", f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>', L=L)
     portal_line = '' if legal else f'<span>{t["free"]} <a href="{e(P[1])}">{e(P[0])} ↗</a></span>'
@@ -220,20 +220,20 @@ def service_page(s, L='en'):
 </div></section>
 
 <section class="cta"><div class="wrap"><div><h2>{t['needhelp'].format(x=e(nm))} <em>{t['talk']}</em></h2><p>{t['free1']}</p></div><a class="btn y" href="#lead">{t['callback']}</a></div></section>
-<div class="sticky"><a class="btn y" href="#lead">{t['gh']}</a><a class="btn wa" href="#" data-wa="Hi Nagrik Setu, I need help with {e(s['name'])}.">WhatsApp</a></div>
+<div class="sticky"><a class="btn y" href="#lead">{t['gh']}</a><a class="btn wa" href="#" data-wa="Hi BharatScheme, I need help with {e(s['name'])}.">WhatsApp</a></div>
 '''
     write(fn(f"service-{s['slug']}.html", L), h + foot(L))
 
 def catalog(L='en'):
     t = T[L]
-    h = head(('All services | Nagrik Setu' if L=='en' else 'सभी सेवाएं | नागरिक सेतु'), ('Expert help with passport, PAN, Aadhaar, driving licence, GST, Udyam, FSSAI, affidavits, rent agreements and government schemes.' if L=='en' else 'पासपोर्ट, पैन, आधार, ड्राइविंग लाइसेंस, GST, उद्यम, FSSAI, एफिडेविट, रेंट एग्रीमेंट और सरकारी योजनाओं में एक्सपर्ट मदद।'), 'services.html', L=L)
+    h = head(('All services | BharatScheme' if L=='en' else 'सभी सेवाएं | भारत स्कीम'), ('Expert help with passport, PAN, Aadhaar, driving licence, GST, Udyam, FSSAI, affidavits, rent agreements and government schemes.' if L=='en' else 'पासपोर्ट, पैन, आधार, ड्राइविंग लाइसेंस, GST, उद्यम, FSSAI, एफिडेविट, रेंट एग्रीमेंट और सरकारी योजनाओं में एक्सपर्ट मदद।'), 'services.html', L=L)
     h += f'''<div class="ph"><div class="wrap"><span class="kick">{t['services']}</span><h1>{t['allsvc']}</h1><p>{t['allsub'].format(n=len(S))}</p></div></div>
 <section class="wrap sec" style="padding-top:24px">
  <div style="max-width:520px"><label for="cq">{t['searchsvc']}</label><input id="cq" type="search" placeholder="{t['searchph']}"></div>
  <div class="filt" id="cfilt" role="group"><button type="button" data-c="All" aria-pressed="true">{t['all']}</button>{''.join(f'<button type="button" data-c="{c}" aria-pressed="false">{cname(c,L)}</button>' for c in CATS)}</div>
  <div class="cards" id="catalog">{''.join(f'<a class="card" href="{hrefL(s,L)}" data-cat="{s["cat"]}" data-k="{e((s["name"]+" "+s["hi"]+" "+SX(s,L,"s")+" "+s["cat"]+" "+CAT_HI[s["cat"]]).lower())}"><span class="ic">{icon(s["cat"])}</span><h3>{e(sname(s,L))}</h3><span class="hi">{e(s["hi"] if L=="en" else s["name"])}</span><p>{e(SX(s,L,"s"))}</p><span class="go">{t["views"]}</span></a>' for s in S)}</div>
 </section>
-<section class="cta"><div class="wrap"><div><h2>{t['cant']} <em>{t['ask']}</em></h2><p>{t['more']}</p></div><a class="btn y" href="#" data-wa="Hi Nagrik Setu, I need help with a service I couldn't find on your site.">{t['wa']}</a></div></section>
+<section class="cta"><div class="wrap"><div><h2>{t['cant']} <em>{t['ask']}</em></h2><p>{t['more']}</p></div><a class="btn y" href="#" data-wa="Hi BharatScheme, I need help with a service I couldn't find on your site.">{t['wa']}</a></div></section>
 '''
     write(fn('services.html', L), h + foot(L))
 
@@ -247,13 +247,13 @@ HOME_HI = dict(
  how=[('बताएं क्या चाहिए','सेवा चुनें और जानकारी दें, या सीधे WhatsApp करें।'),('चेकलिस्ट पाएं','एक्सपर्ट बताते हैं कौन से दस्तावेज़ चाहिए और उन्हें जांचते हैं।'),('आवेदन और ट्रैक','आधिकारिक पोर्टल पर मार्गदर्शन और हर अगले कदम की याद।')],
  cat_k='ब्राउज़ करें', cat_h='श्रेणी के अनुसार सेवाएं', nsvc='{n} सेवाएं',
  faq_k='सवाल-जवाब', faq_h='लोग हमसे क्या पूछते हैं', faq_s='अब भी कोई सवाल? WhatsApp करें, पूछना मुफ्त है।', askwa='WhatsApp पर पूछें',
- faqs=[("क्या नागरिक सेतु सरकारी वेबसाइट है?","नहीं। हम एक प्राइवेट सहायता सेवा हैं और किसी सरकारी संस्था से जुड़े नहीं हैं। हर सेवा उसके आधिकारिक सरकारी पोर्टल पर भी सीधे उपलब्ध है।"),("जब खुद कर सकते हैं तो आपको पैसे क्यों दें?","ज़रूरी नहीं। कई लोग गलतियों से बचने, सही पोर्टल और दस्तावेज़ जानने, और WhatsApp पर फॉलो-अप के लिए हमें चुनते हैं। हमारी फीस पहले बताई जाती है।"),("क्या आप OTP या पासवर्ड मांगते हैं?","कभी नहीं। OTP और पासवर्ड आप आधिकारिक पोर्टल पर खुद डालते हैं।"),("कौन सी भाषाओं में मदद मिलती है?","हिंदी और अंग्रेज़ी में, कॉल और WhatsApp पर।"),("आपसे संपर्क कैसे करें?","किसी भी पेज पर WhatsApp बटन दबाएं, या सेवा पेज पर फॉर्म भरें, हम एक कार्यदिवस में कॉल करेंगे।")],
+ faqs=[("क्या भारत स्कीम सरकारी वेबसाइट है?","नहीं। हम एक प्राइवेट सहायता सेवा हैं और किसी सरकारी संस्था से जुड़े नहीं हैं। हर सेवा उसके आधिकारिक सरकारी पोर्टल पर भी सीधे उपलब्ध है।"),("जब खुद कर सकते हैं तो आपको पैसे क्यों दें?","ज़रूरी नहीं। कई लोग गलतियों से बचने, सही पोर्टल और दस्तावेज़ जानने, और WhatsApp पर फॉलो-अप के लिए हमें चुनते हैं। हमारी फीस पहले बताई जाती है।"),("क्या आप OTP या पासवर्ड मांगते हैं?","कभी नहीं। OTP और पासवर्ड आप आधिकारिक पोर्टल पर खुद डालते हैं।"),("कौन सी भाषाओं में मदद मिलती है?","हिंदी और अंग्रेज़ी में, कॉल और WhatsApp पर।"),("आपसे संपर्क कैसे करें?","किसी भी पेज पर WhatsApp बटन दबाएं, या सेवा पेज पर फॉर्म भरें, हम एक कार्यदिवस में कॉल करेंगे।")],
  cta_h='कागज़ी काम में अटके हैं? <em>एक्सपर्ट से बात करें।</em>', find='अपनी सेवा खोजें →', guides='ताज़ा गाइड (अंग्रेज़ी में)', allg='सभी गाइड →')
 
 def home(L='en'):
     t = T[L]; hh = HOME_HI
     words = '|'.join(['passport renewal','PAN card','GST registration','driving licence','rent agreement','Aadhaar address update','FSSAI licence']) if L=='en' else hh['words']
-    title = 'Nagrik Setu: expert help with government services' if L=='en' else 'नागरिक सेतु: सरकारी सेवाओं में एक्सपर्ट मदद'
+    title = 'BharatScheme: expert help with government services' if L=='en' else 'भारत स्कीम: सरकारी सेवाओं में एक्सपर्ट मदद'
     desc = 'Private helpdesk for passport, PAN, Aadhaar, driving licence, GST, Udyam, affidavits, rent agreements and schemes. Expert guidance in Hindi and English.' if L=='en' else 'पासपोर्ट, पैन, आधार, ड्राइविंग लाइसेंस, GST, उद्यम, एफिडेविट, रेंट एग्रीमेंट और योजनाओं के लिए प्राइवेट हेल्पडेस्क। हिंदी और अंग्रेज़ी में एक्सपर्ट मार्गदर्शन।'
     meta = '<meta name="claude:search" content="A complete bilingual (English and Hindi) website for a private Indian citizen-services helpdesk, in the style of Indian legal and compliance service platforms. Visitors search services, browse an app-style icon grid, explore services by life event, read guides, use calculators and open service landing pages with lead forms. Navy header with a mega menu and language switch, yellow accents, light cards and a large footer listing every service.">'
     h = head(title, desc, 'index.html', meta, active='index', L=L)
@@ -307,7 +307,7 @@ def home(L='en'):
 </section>
 
 <section class="sec" style="background:var(--sky)"><div class="wrap two" style="align-items:start">
- <div><span class="kick" style="background:#fff">{X('FAQs', hh['faq_k'])}</span><h2>{X('Questions people ask us', hh['faq_h'])}</h2><p class="sub" style="font-size:16px;margin-bottom:18px">{X("Still unsure? Message us on WhatsApp. It's free to ask.", hh['faq_s'])}</p><a class="btn wa" href="#" data-wa="Hi Nagrik Setu, I have a question.">{X('Ask on WhatsApp', hh['askwa'])}</a></div>
+ <div><span class="kick" style="background:#fff">{X('FAQs', hh['faq_k'])}</span><h2>{X('Questions people ask us', hh['faq_h'])}</h2><p class="sub" style="font-size:16px;margin-bottom:18px">{X("Still unsure? Message us on WhatsApp. It's free to ask.", hh['faq_s'])}</p><a class="btn wa" href="#" data-wa="Hi BharatScheme, I have a question.">{X('Ask on WhatsApp', hh['askwa'])}</a></div>
  <div>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q,a in faqs)}</div>
 </div></section>
 <section class="cta"><div class="wrap"><div><h2>{X('Stuck with paperwork? <em>Talk to an expert.</em>', hh['cta_h'])}</h2><p>{t['free1']}</p></div><a class="btn y" href="{fn('services.html',L)}">{X('Find your service →', hh['find'])}</a></div></section>
@@ -331,7 +331,7 @@ def data_js():
     write('data.js', 'window.SITE_IDX_ALL=' + json.dumps(out, ensure_ascii=False) + ';window.SITE_IDX=window.SITE_IDX_ALL[document.documentElement.lang==="hi"?"hi":"en"];\n')
 
 def ads_guide():
-    h = head('Google Ads guide (internal) | Nagrik Setu', 'Internal: which service pages can run Google Ads.', 'ads-guide.html', noindex=True)
+    h = head('Google Ads guide (internal) | BharatScheme', 'Internal: which service pages can run Google Ads.', 'ads-guide.html', noindex=True)
     order = ['ok','excl','check','cert']
     rows = ''.join(f'<tr><td><a href="{href(s)}">{e(s["name"])}</a></td><td>{e(s.get("gcat",""))}</td><td><span class="tag {ADS[s["ads"]][1]}">{ADS[s["ads"]][0]}</span></td></tr>' for s in sorted(S,key=lambda x:order.index(x['ads'])))
     counts = {k: sum(1 for s in S if s['ads']==k) for k in ADS}
@@ -365,7 +365,7 @@ def og_image():
             try: return ImageFont.truetype(p, sz)
             except Exception: pass
         return ImageFont.load_default()
-    d.text((210, 98), 'Nagrik', font=font(64), fill='white'); d.text((210 + d.textlength('Nagrik', font=font(64)), 98), 'Setu', font=font(64), fill='#fcd209')
+    d.text((210, 98), 'Bharat', font=font(64), fill='white'); d.text((210 + d.textlength('Bharat', font=font(64)), 98), 'Scheme', font=font(64), fill='#fcd209')
     d.text((80, 260), 'Every government service,', font=font(60), fill='white')
     d.text((80, 340), 'sorted.', font=font(60), fill='#fcd209')
     d.text((80, 450), 'Passport · PAN · Aadhaar · Licence · GST · Affidavits', font=font(30, False), fill='#c9d6e6')

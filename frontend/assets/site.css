@@ -371,3 +371,6 @@ html[lang=hi] .hx h1{line-height:1.25}html[lang=hi] h1,html[lang=hi] h2,html[lan
 .rel{padding-top:10px}
 @media(max-width:980px){.agrid{grid-template-columns:repeat(2,minmax(0,1fr))}.feat{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.agrid{grid-template-columns:minmax(0,1fr)}.mini{grid-template-columns:96px 1fr}.share{margin-left:0}}
+header .wrap{min-width:0}@media(max-width:430px){header .logo{font-size:18px;gap:8px}header .logo svg{width:32px;height:32px}header .sbtn{width:40px;height:40px}header .lng{padding:0 10px;min-height:40px;height:40px}#menuBtn{width:38px}}
+#menuBtn{flex:none}header .lng,header .sbtn{flex:none}@media(max-width:380px){header .logo{font-size:16px;gap:6px}header .logo svg{width:28px;height:28px}header .lng{padding:0 8px;font-size:13px}header .wrap{gap:6px}}
+@media(max-width:340px){header .lng{padding:0 6px;font-size:12px}header .logo{font-size:15px}}

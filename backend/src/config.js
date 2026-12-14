@@ -4,7 +4,7 @@ const list = v => (v || '').split(',').map(s => s.trim()).filter(Boolean);
 
 module.exports = {
   port: Number(process.env.PORT) || 3000,
-  // Comma-separated list of site origins allowed to call the API, e.g. https://nagriksetu.in,https://www.nagriksetu.in
+  // Comma-separated list of site origins allowed to call the API, e.g. https://bharatscheme.com,https://www.bharatscheme.com
   allowedOrigins: list(process.env.ALLOWED_ORIGINS),
   // Token for reading leads (GET /api/leads). Leave empty to disable that endpoint.
   adminToken: process.env.ADMIN_TOKEN || '',

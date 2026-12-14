@@ -10,11 +10,11 @@
 ## 2. Lead API (backend), optional
 
 1. In hPanel, create a **MySQL database** and user. Open phpMyAdmin and run `backend/schema.sql`.
-2. Create a **Node.js app** (for example on `api.yourdomain.in`) and deploy the `backend/` folder.
+2. Create a **Node.js app** (for example on `api.bharatscheme.com`) and deploy the `backend/` folder.
 3. Set environment variables from `.env.example` in the Node.js app settings:
    `ALLOWED_ORIGINS`, `ADMIN_TOKEN`, `DB_HOST=127.0.0.1`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`.
-4. Open `https://api.yourdomain.in/api/health`; it should show `{"ok":true}`.
-5. In `frontend/assets/site.js`, set `api: 'https://api.yourdomain.in'`, rebuild and re-upload the website.
+4. Open `https://api.bharatscheme.com/api/health`; it should show `{"ok":true}`.
+5. In `frontend/assets/site.js`, set `api: 'https://api.bharatscheme.com'`, rebuild and re-upload the website.
 
 ## 3. Before running ads
 

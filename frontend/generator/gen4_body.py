@@ -27,12 +27,12 @@ const out=h=>{const o=$('#res');o.innerHTML=h;};
 
 def tool_page(t):
     others = [x for x in TOOLS if x['slug'] != t['slug']][:3]
-    h = head(f"{t['name']} | Free tool | Nagrik Setu", t['short'], f"tool-{t['slug']}.html", active='tools')
+    h = head(f"{t['name']} | Free tool | BharatScheme", t['short'], f"tool-{t['slug']}.html", active='tools')
     h += f'''<div class="ph"><div class="wrap"><nav class="crumb"><a href="index.html">Home</a> › <a href="tools.html">Tools</a> › <span>{e(t['name'])}</span></nav><div class="hrow"><span class="hic">{_ico(t['cat'],30)}</span><span class="kick" style="margin:0">Free tool · no sign-up</span></div><h1>{e(t['name'])}</h1><p>{e(t['short'])}</p></div></div>
 <section class="wrap sec"><div class="tlay">
  <form class="tform" id="tf" onsubmit="return false">{t['form']}<p class="note" style="margin-top:14px">{e(t['note'])}</p></form>
  <div class="tres"><div class="res" id="res" aria-live="polite"></div>
-  <div class="tcta"><b>Want an expert to handle it?</b><span>We check your documents and guide you on the official portal.</span><a class="btn y" href="#" data-wa="Hi Nagrik Setu, I used the {e(t['name'])} and need help.">Ask on WhatsApp</a></div></div>
+  <div class="tcta"><b>Want an expert to handle it?</b><span>We check your documents and guide you on the official portal.</span><a class="btn y" href="#" data-wa="Hi BharatScheme, I used the {e(t['name'])} and need help.">Ask on WhatsApp</a></div></div>
 </div></section>
 <section class="wrap sec" style="padding-top:0"><h2>More free tools</h2><div class="tgrid">{''.join(tool_card(x) for x in others)}</div></section>
 <script>{{{TOOL_JS_HEAD}const APY={json.dumps(APY)};
@@ -61,8 +61,8 @@ def schemes():
     for n, c, tg, a0, a1, b, d, u, sl in SCH:
         k = (n + ' ' + c + ' ' + b + ' ' + d + ' ' + ' '.join(TAGN[x] for x in tg)).lower()
         age = 'Any age' if a0 == 0 and a1 >= 120 else (f'Age {a0}+' if a1 >= 120 else f'Age {a0}–{a1}')
-        cards += f'''<div class="scard" data-tags="{' '.join(tg)}" data-a0="{a0}" data-a1="{a1}" data-cat="{e(c)}" data-k="{e(k)}"><div class="stop"><span class="who">{e(c)}</span><span class="age">{age}</span></div><h3>{e(n)}</h3><div class="ben">{e(b)}</div><p>{e(d)}</p><div class="stg">{''.join(f'<span>{e(TAGN[x])}</span>' for x in tg if x!='all')}</div><div class="row"><a class="btn gh" href="{u}" rel="noopener" target="_blank">Official portal ↗</a>{f'<a class="btn y" href="service-{sl}.html">Get help</a>' if sl else f'<a class="btn y" href="#" data-wa="Hi Nagrik Setu, I need help with {e(n)}.">Get help</a>'}</div></div>'''
-    h = head('Scheme finder: central government schemes for you | Nagrik Setu', f'Find {len(SCH)} central government schemes by age and situation: farmers, women, students, workers, seniors, businesses and more. Plain-language summaries with official links.', 'schemes.html', active='schemes')
+        cards += f'''<div class="scard" data-tags="{' '.join(tg)}" data-a0="{a0}" data-a1="{a1}" data-cat="{e(c)}" data-k="{e(k)}"><div class="stop"><span class="who">{e(c)}</span><span class="age">{age}</span></div><h3>{e(n)}</h3><div class="ben">{e(b)}</div><p>{e(d)}</p><div class="stg">{''.join(f'<span>{e(TAGN[x])}</span>' for x in tg if x!='all')}</div><div class="row"><a class="btn gh" href="{u}" rel="noopener" target="_blank">Official portal ↗</a>{f'<a class="btn y" href="service-{sl}.html">Get help</a>' if sl else f'<a class="btn y" href="#" data-wa="Hi BharatScheme, I need help with {e(n)}.">Get help</a>'}</div></div>'''
+    h = head('Scheme finder: central government schemes for you | BharatScheme', f'Find {len(SCH)} central government schemes by age and situation: farmers, women, students, workers, seniors, businesses and more. Plain-language summaries with official links.', 'schemes.html', active='schemes')
     h += f'''<div class="ph"><div class="wrap"><span class="kick">Scheme finder</span><h1>Find schemes for you</h1><p>{len(SCH)} major central government schemes in plain language. Pick who you are and enter your age to see what you may qualify for. Final eligibility is decided by the department, so always confirm on the official portal.</p></div></div>
 <section class="wrap sec"><div class="sfil">
  <div class="sfrow"><div class="fld" style="flex:1 1 260px;margin:0"><label for="sfq">Search</label><input id="sfq" type="search" placeholder="e.g. pension, loan, scholarship, house"></div>
@@ -75,7 +75,7 @@ def schemes():
 <p class="sempty" id="sempty" hidden>No schemes match. Try removing a filter.</p>
 <p class="note" style="margin-top:22px">Summaries are simplified and based on official scheme pages. Amounts, interest rates and rules change, and many schemes also have income or category conditions not shown here. State governments run many more schemes. This is a private information service, not a government website.</p>
 </section>
-<section class="cta"><div class="wrap"><div><h2>Not sure what you qualify for? <em>Ask us.</em></h2><p>Tell us about your family and we'll point you to the right schemes.</p></div><a class="btn y" href="#" data-wa="Hi Nagrik Setu, which government schemes can I apply for?">Ask on WhatsApp</a></div></section>
+<section class="cta"><div class="wrap"><div><h2>Not sure what you qualify for? <em>Ask us.</em></h2><p>Tell us about your family and we'll point you to the right schemes.</p></div><a class="btn y" href="#" data-wa="Hi BharatScheme, which government schemes can I apply for?">Ask on WhatsApp</a></div></section>
 <script>{{const $=s=>document.querySelector(s),C=[...document.querySelectorAll('.scard')],F=[...document.querySelectorAll('.sfch')];
 const run=()=>{{const q=$('#sfq').value.trim().toLowerCase(),a=$('#sage').value===''?null:+$('#sage').value,c=$('#scat').value,tg=F.filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.tag);let n=0;
 C.forEach(el=>{{const ts=el.dataset.tags.split(' ');let ok=(!q||q.split(/\\s+/).every(w=>el.dataset.k.includes(w)))&&(!c||el.dataset.cat===c)&&(a===null||(a>=+el.dataset.a0&&a<=+el.dataset.a1))&&(!tg.length||ts.includes('all')||tg.some(t=>ts.includes(t)));el.hidden=!ok;el.style.order=tg.length&&!tg.some(t=>ts.includes(t))?1:0;if(ok)n++;}});
