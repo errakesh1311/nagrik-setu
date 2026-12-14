@@ -20,7 +20,7 @@ async function migrate(p) {
     service VARCHAR(120) NOT NULL,
     lang CHAR(2) NOT NULL DEFAULT 'en',
     page VARCHAR(200) NULL,
-    details VARCHAR(500) NULL,
+    details VARCHAR(1000) NULL,
     notes VARCHAR(1000) NULL,
     status ENUM('new','contacted','in_progress','done','closed') NOT NULL DEFAULT 'new',
     created_at DATETIME NOT NULL,
@@ -30,10 +30,11 @@ async function migrate(p) {
     INDEX idx_status (status)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
   const [cols] = await p.query(
-    'SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', ['leads']);
-  const have = new Set(cols.map(c => c.COLUMN_NAME));
-  const add = { details: 'VARCHAR(500) NULL', notes: 'VARCHAR(1000) NULL', updated_at: 'DATETIME NULL' };
+    'SELECT COLUMN_NAME, CHARACTER_MAXIMUM_LENGTH len FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', ['leads']);
+  const have = new Map(cols.map(c => [c.COLUMN_NAME, Number(c.len) || 0]));
+  const add = { details: 'VARCHAR(1000) NULL', notes: 'VARCHAR(1000) NULL', updated_at: 'DATETIME NULL' };
   for (const [c, def] of Object.entries(add)) if (!have.has(c)) await p.query(`ALTER TABLE leads ADD COLUMN ${c} ${def}`);
+  if (have.get('details') && have.get('details') < 1000) await p.query('ALTER TABLE leads MODIFY details VARCHAR(1000) NULL');
 }
 
 async function connect() {

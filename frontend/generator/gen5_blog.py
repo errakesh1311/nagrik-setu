@@ -105,3 +105,5 @@ B.forEach(b=>b.addEventListener('click',()=>set(b.dataset.c)));document.querySel
 $('#bq').addEventListener('input',run);const h=decodeURIComponent(location.hash.slice(1));if(h&&B.some(b=>b.dataset.c===h))set(h);}}</script>
 '''
     write('blog.html', h + foot())
+
+exec(compile(open(os.path.join(here,'gen6_rent.py')).read(),'gen6_rent.py','exec'))

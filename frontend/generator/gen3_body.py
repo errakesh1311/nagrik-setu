@@ -73,7 +73,7 @@ T = {
 }
 def fn(base, L): return base if L == 'en' else 'hi-' + base
 def hrefL(s, L):
-    if s.get('link'): return s['link'] + ('?lang=hi' if L == 'hi' else '')
+    if s.get('link') and not (L == 'hi' and s.get('keep_pages')): return s['link'] + ('?lang=hi' if L == 'hi' else '')
     return fn(f"service-{s['slug']}.html", L)
 def sname(s, L): return s['name'] if L == 'en' else s['hi']
 def cname(c, L): return c if L == 'en' else CAT_HI[c]
@@ -376,9 +376,9 @@ exec(compile(open(os.path.join(here,'gen4_body.py')).read(),'gen4_body.py','exec
 # ---------- build ----------
 shutil.copy(os.path.join(here, '..', 'assets', 'site.css'), OUT); shutil.copy(os.path.join(here, '..', 'assets', 'site.js'), OUT)
 for s in S:
-    if not s.get('link'):
+    if not s.get('link') or s.get('keep_pages'):
         service_page(s, 'en'); service_page(s, 'hi')
 catalog('en'); catalog('hi'); blog_index()
 for a in A: article(a)
-legal_pages(); ads_guide(); data_js(); home('en'); home('hi'); schemes(); tools(); tool_pages(); about(); patch_hsrp(); sitemap(); og_image()
+legal_pages(); ads_guide(); data_js(); home('en'); home('hi'); schemes(); tools(); tool_pages(); rent_page(); about(); patch_hsrp(); sitemap(); og_image()
 print('pages:', len([f for f in os.listdir(OUT) if f.endswith('.html')]), 'services:', len(S), 'articles:', len(A))

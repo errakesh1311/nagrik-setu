@@ -105,7 +105,7 @@ _sitemap_v3 = sitemap
 def sitemap():
     _sitemap_v3()
     p = os.path.join(OUT, 'sitemap.xml'); t = open(p).read()
-    add = ''.join(f'<url><loc>{DOMAIN}tool-{x["slug"]}.html</loc></url>\n' for x in TOOLS)
+    add = ''.join(f'<url><loc>{DOMAIN}tool-{x["slug"]}.html</loc></url>\n' for x in TOOLS) + f'<url><loc>{DOMAIN}rent-agreement.html</loc></url>\n'
     open(p, 'w').write(t.replace('</urlset>', add + '</urlset>'))
 
 def tool_pages():
