@@ -19,7 +19,18 @@ app.use((req, res, next) => {
   next();
 });
 
-// /about -> about.html, and drop trailing ".html" duplicates are left as-is so old links keep working
+// Clean URLs: /about.html -> /about (301), /about/ -> /about, /index -> /
+app.use((req, res, next) => {
+  const [p, q] = [req.path, req.originalUrl.slice(req.path.length)];
+  let to = null;
+  if (/\.html$/i.test(p)) to = p.replace(/\.html$/i, '');
+  else if (p.length > 1 && p.endsWith('/')) to = p.replace(/\/+$/, '');
+  if (to !== null) { if (to === '/index' || to === '') to = '/'; return res.redirect(301, to + q); }
+  if (p === '/index') return res.redirect(301, '/' + q);
+  next();
+});
+
+// /about -> about.html
 app.use(express.static(PUBLIC, {
   extensions: ['html'],
   setHeaders(res, file) {

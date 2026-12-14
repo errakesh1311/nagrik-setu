@@ -5,6 +5,7 @@ const path = require('path');
 const config = require('./config');
 
 const app = express();
+const STARTED = new Date().toISOString();
 app.set('trust proxy', 1);
 app.use(helmet());
 app.use(express.json({ limit: '10kb' }));
@@ -16,7 +17,7 @@ app.use(cors({
 
 app.get('/api/health', async (req, res) => {
   const db = await require('./lib/store').status();
-  res.set('Cache-Control', 'no-store').json({ ok: true, db });
+  res.set('Cache-Control', 'no-store').json({ ok: true, db, version: require('../package.json').version, started: STARTED });
 });
 app.get('/', (req, res) => res.json({ ok: true, service: 'BharatScheme API' }));
 app.use('/api/leads', require('./routes/leads'));

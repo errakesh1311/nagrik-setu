@@ -109,6 +109,7 @@ npm start
 ## Things to change before going live
 
 - `frontend/assets/site.js`: put the real WhatsApp number in `CFG.whatsapp`. If the backend is deployed, also set `CFG.api`.
+- Links have no `.html` (`/rent-agreement`, `/about`). `frontend/src/server.js` serves them and redirects old `.html` links. If you ever upload `public/` as plain files instead, the included `.htaccess` does the same on Apache. For previewing files straight from disk, build with `CLEAN_URLS=0 ./build.sh`.
 - `DOMAIN` in `frontend/generator/gen.py` is already `https://bharatscheme.com/`. Change it only if the domain changes.
 - Create the `help@bharatscheme.com` mailbox, or change the email in the generator.
 - Company name, address, contact details and grievance officer are still placeholders in the footer, about page and legal pages.
