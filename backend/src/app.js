@@ -16,8 +16,9 @@ app.use(cors({
 }));
 
 app.get('/api/health', async (req, res) => {
-  const db = await require('./lib/store').status();
-  res.set('Cache-Control', 'no-store').json({ ok: true, db, version: require('../package.json').version, started: STARTED });
+  const store = require('./lib/store');
+  const db = await store.status();
+  res.set('Cache-Control', 'no-store').json({ ok: true, db, config: store.info(), version: require('../package.json').version, started: STARTED });
 });
 app.get('/', (req, res) => res.json({ ok: true, service: 'BharatScheme API' }));
 app.use('/api/leads', require('./routes/leads'));

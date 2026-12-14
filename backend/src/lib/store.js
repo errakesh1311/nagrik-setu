@@ -43,17 +43,23 @@ function connect() {
   return connecting;
 }
 
+const withTimeout = (p, ms, stage) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error(`timed out during ${stage}`), { code: 'TIMEOUT_' + stage.toUpperCase().replace(/\s+/g, '_') })), ms))]);
+
 async function attempt() {
   const mysql = require('mysql2/promise');
-  const p = mysql.createPool({ ...config.db, waitForConnections: true, connectionLimit: 5, connectTimeout: 10000, dateStrings: true });
+  let conn = null;
   try {
-    await p.query('SELECT 1');
-    await migrate(p);
-    pool = p;
+    dbStatus = 'connecting: opening connection';
+    // One plain connection first, with a hard time limit, so a wrong host can't hang forever
+    conn = await withTimeout(mysql.createConnection({ ...config.db, connectTimeout: 10000 }), 15000, 'connect');
+    dbStatus = 'connecting: creating table';
+    await withTimeout(migrate(conn), 15000, 'table setup');
+    await conn.end().catch(() => {}); conn = null;
+    pool = mysql.createPool({ ...config.db, waitForConnections: true, connectionLimit: 5, connectTimeout: 10000, dateStrings: true });
     dbStatus = 'connected';
     console.log('[store] Connected to MySQL, table ready.');
   } catch (e) {
-    p.end().catch(() => {});
+    if (conn) conn.destroy();
     dbStatus = `error: ${e.code || 'UNKNOWN'}`;
     console.error('[store] MySQL setup failed:', e.code, e.message);
     setTimeout(connect, 30000);
@@ -70,7 +76,7 @@ async function init() {
 }
 
 // Hosting platforms often start the app on the first request, so wait briefly for a connection in progress.
-async function waitReady(ms = 12000) {
+async function waitReady(ms = 20000) {
   if (!config.db || pool || !connecting) return;
   await Promise.race([connecting, new Promise(r => setTimeout(r, ms))]);
 }
@@ -162,4 +168,7 @@ async function stats() {
   };
 }
 
-module.exports = { init, status, saveLead, listLeads, updateLead, stats, STATUSES };
+// Safe to show publicly: no user names or passwords
+const info = () => config.db ? { host: config.db.host, port: config.db.port, user_set: !!config.db.user, password_set: !!config.db.password, database_set: !!config.db.database } : null;
+
+module.exports = { init, status, info, saveLead, listLeads, updateLead, stats, STATUSES };

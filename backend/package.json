@@ -1,6 +1,6 @@
 {
   "name": "bharatscheme-backend",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Lead capture API for the BharatScheme website",
   "main": "src/server.js",
