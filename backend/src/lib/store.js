@@ -7,6 +7,7 @@ const config = require('../config');
 
 const STATUSES = ['new', 'contacted', 'in_progress', 'done', 'closed'];
 let pool = null;
+let connecting = null; // promise of the current connection attempt
 let dbStatus = config.db ? 'connecting' : 'not configured (saving to local file)';
 const FILE = path.join(__dirname, '..', '..', 'data', 'leads.jsonl');
 
@@ -37,7 +38,12 @@ async function migrate(p) {
   if (have.get('details') && have.get('details') < 1000) await p.query('ALTER TABLE leads MODIFY details VARCHAR(1000) NULL');
 }
 
-async function connect() {
+function connect() {
+  connecting = attempt().finally(() => { connecting = null; });
+  return connecting;
+}
+
+async function attempt() {
   const mysql = require('mysql2/promise');
   const p = mysql.createPool({ ...config.db, waitForConnections: true, connectionLimit: 5, connectTimeout: 10000, dateStrings: true });
   try {
@@ -63,8 +69,16 @@ async function init() {
   await connect();
 }
 
-const status = () => dbStatus;
-const need = () => { if (config.db && !pool) throw Object.assign(new Error('Database not connected'), { status: 503 }); };
+// Hosting platforms often start the app on the first request, so wait briefly for a connection in progress.
+async function waitReady(ms = 12000) {
+  if (!config.db || pool || !connecting) return;
+  await Promise.race([connecting, new Promise(r => setTimeout(r, ms))]);
+}
+async function status() { await waitReady(); return dbStatus; }
+async function need() {
+  await waitReady();
+  if (config.db && !pool) throw Object.assign(new Error('Database not connected'), { status: 503 });
+}
 
 // ---- file store helpers (development) ----
 const readAll = () => fs.existsSync(FILE) ? fs.readFileSync(FILE, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
@@ -72,7 +86,7 @@ const writeAll = rows => fs.writeFileSync(FILE, rows.map(r => JSON.stringify(r))
 const now = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
 
 async function saveLead(lead) {
-  need();
+  await need();
   if (pool) {
     const [r] = await pool.execute(
       'INSERT INTO leads (name, phone, state, service, lang, page, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())',
@@ -86,7 +100,7 @@ async function saveLead(lead) {
 }
 
 async function listLeads({ limit = 200, status: st, q } = {}) {
-  need();
+  await need();
   const n = Math.min(Math.max(Number(limit) || 200, 1), 1000);
   const term = (q || '').trim().slice(0, 60);
   if (pool) {
@@ -106,7 +120,7 @@ async function listLeads({ limit = 200, status: st, q } = {}) {
 }
 
 async function updateLead(id, { status: st, notes }) {
-  need();
+  await need();
   const sets = {};
   if (st !== undefined) { if (!STATUSES.includes(st)) throw Object.assign(new Error('Invalid status'), { status: 400 }); sets.status = st; }
   if (notes !== undefined) sets.notes = String(notes).slice(0, 1000);
@@ -122,7 +136,7 @@ async function updateLead(id, { status: st, notes }) {
 }
 
 async function stats() {
-  need();
+  await need();
   if (pool) {
     const [[r]] = await pool.query(`SELECT COUNT(*) total,
       SUM(DATE(created_at + INTERVAL 330 MINUTE) = DATE(UTC_TIMESTAMP() + INTERVAL 330 MINUTE)) today,

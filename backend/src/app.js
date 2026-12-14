@@ -14,9 +14,9 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-app.get('/api/health', (req, res) => {
-  const db = require('./lib/store').status();
-  res.json({ ok: true, db });
+app.get('/api/health', async (req, res) => {
+  const db = await require('./lib/store').status();
+  res.set('Cache-Control', 'no-store').json({ ok: true, db });
 });
 app.get('/', (req, res) => res.json({ ok: true, service: 'BharatScheme API' }));
 app.use('/api/leads', require('./routes/leads'));

@@ -74,7 +74,14 @@
       $('#updated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
     } catch (e) {
       if (e.message === '401') return;
-      if (e.status === 503) { $('#dberr').hidden = false; $('#dberr').textContent = 'Database is not connected. Open /api/health to see the error.'; }
+      if (e.status === 503) {
+        let db = ''; try { db = (await (await fetch('/api/health', { cache: 'no-store' })).json()).db || ''; } catch (_) {}
+        const hint = /ACCESS_DENIED/.test(db) ? 'Wrong DB_USER or DB_PASSWORD, or the user is not added to the database in hPanel.'
+          : /BAD_DB/.test(db) ? 'Wrong DB_NAME.'
+          : /ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EHOSTUNREACH/.test(db) ? 'Wrong DB_HOST. Use 127.0.0.1 and DB_PORT 3306.'
+          : /connecting/.test(db) ? 'Still connecting. Refresh in a few seconds.' : 'Check the DB_* settings in Hostinger and redeploy.';
+        $('#dberr').hidden = false; $('#dberr').textContent = `Database is not connected (${db || 'unknown'}). ${hint}`;
+      }
       else if (!quiet) toast('Could not load leads');
     }
   }
