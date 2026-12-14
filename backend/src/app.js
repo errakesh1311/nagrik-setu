@@ -13,7 +13,11 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-app.get('/api/health', (req, res) => res.json({ ok: true }));
+app.get('/api/health', (req, res) => {
+  const db = require('./lib/store').status();
+  res.json({ ok: true, db });
+});
+app.get('/', (req, res) => res.json({ ok: true, service: 'BharatScheme API' }));
 app.use('/api/leads', require('./routes/leads'));
 app.use((req, res) => res.status(404).json({ ok: false, error: 'Not found' }));
 

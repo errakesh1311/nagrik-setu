@@ -18,7 +18,7 @@ router.post('/', submitLimiter, async (req, res) => {
     res.status(201).json({ ok: true, id });
   } catch (e) {
     console.error('[leads] save failed:', e.message);
-    res.status(500).json({ ok: false, error: 'Could not save your request. Please try WhatsApp.' });
+    res.status(e.status || 500).json({ ok: false, error: 'Could not save your request. Please try WhatsApp.' });
   }
 });
 
