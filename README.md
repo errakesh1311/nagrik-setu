@@ -1,8 +1,51 @@
-# Nagrik Setu
+<p align="center">
+  <img src="docs/images/banner.png" alt="Nagrik Setu" width="100%">
+</p>
+
+<p align="center">
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#running-it">Run locally</a> ·
+  <a href="#things-to-change-before-going-live">Go live</a> ·
+  <a href="#backend-api">API</a> ·
+  <a href="docs/DEPLOYMENT.md">Deploy on Hostinger</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/pages-179-022b50?style=flat-square" alt="179 pages">
+  <img src="https://img.shields.io/badge/services-60-022b50?style=flat-square" alt="60 services">
+  <img src="https://img.shields.io/badge/guides-41-022b50?style=flat-square" alt="41 guides">
+  <img src="https://img.shields.io/badge/हिंदी-✓-fcd209?style=flat-square&labelColor=022b50" alt="Hindi">
+  <img src="https://img.shields.io/badge/node-18%2B-2f5bd8?style=flat-square" alt="Node 18+">
+  <img src="https://img.shields.io/badge/python-3-2f5bd8?style=flat-square" alt="Python 3">
+</p>
 
 Website for a citizen services helpdesk. People come here to understand how to get a passport, PAN, Aadhaar update, driving licence, HSRP plate, GST registration and so on, and if they want, they can ask us to help them with it.
 
 The site is in English and Hindi. It is a private service, not a government site, and it says so on every page.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/home.jpg" alt="Home page"><p align="center"><sub>Home</sub></p></td>
+    <td width="50%"><img src="docs/images/service.jpg" alt="Service page"><p align="center"><sub>Service page with enquiry form</sub></p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/guides.jpg" alt="Guides"><p align="center"><sub>Guides</sub></p></td>
+    <td><img src="docs/images/article.jpg" alt="Article"><p align="center"><sub>Article layout</sub></p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/schemes.jpg" alt="Scheme finder"><p align="center"><sub>Scheme finder</sub></p></td>
+    <td><img src="docs/images/tool.jpg" alt="Tax regime calculator"><p align="center"><sub>Tax regime calculator</sub></p></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/images/m-home.jpg" width="24%" alt="Mobile home">&nbsp;
+  <img src="docs/images/m-article.jpg" width="24%" alt="Mobile article">&nbsp;
+  <img src="docs/images/m-hsrp.jpg" width="24%" alt="Mobile HSRP page">
+  <br><sub>On mobile</sub>
+</p>
 
 ## What's in the repo
 
