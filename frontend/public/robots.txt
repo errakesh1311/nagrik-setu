@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /ads-guide.html
+Sitemap: https://yourdomain.in/sitemap.xml

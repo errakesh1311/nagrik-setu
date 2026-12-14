@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+# Secrets
+.env
+.env.*
+!.env.example
+# Local data and caches
+backend/data/
+__pycache__/
+*.pyc
+.DS_Store
+*.zip
