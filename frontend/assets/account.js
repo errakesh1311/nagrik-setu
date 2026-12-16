@@ -14,7 +14,7 @@ async function api(path, { method = 'GET', body } = {}) {
   const j = await r.json().catch(() => ({}));
   return { status: r.status, ...j, ok: r.ok && j.ok !== false };
 }
-const safeNext = n => (n && /^\/(?!\/)[\w\-/?=&%.]*$/.test(n)) ? n : '/';
+const safeNext = n => (n && /^\/(?!\/)[\w\-/?=&%.]*$/.test(n)) ? n : '/my-orders';
 const nextUrl = () => safeNext(new URLSearchParams(location.search).get('next'));
 const waLink = text => /^\d{10,15}$/.test(C.whatsapp || '') ? `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(text)}` : '';
 function loadScript(src) { return new Promise((ok, no) => { if ($(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('load ' + src)); document.head.appendChild(s); }); }
@@ -208,5 +208,130 @@ if (OS) {
     try { await payWithCashfree(r.payment); } catch (_) { b.disabled = false; b.textContent = 'Try again'; }
   }));
   if (!id) show('missing', {}); else load();
+}
+
+/* ============ ACCOUNT AREA (dashboard, my orders, order details) ============ */
+const APP = $('.appb');
+if (APP) {
+  const STAT = { paid: ['Paid', 'ok'], pending: ['Payment pending', 'warn'], created: ['Saved', 'info'], failed: ['Payment failed', 'bad'], cancelled: ['Cancelled', 'bad'] };
+  const badge = st => { const [t, c] = STAT[st] || [st, 'info']; return `<span class="appst ${c}">${t}</span>`; };
+  const fmtD = t => { if (!t) return ''; const d = new Date(String(t).replace(' ', 'T') + (String(t).includes('Z') ? '' : 'Z')); return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  const ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+  const IDX = ((window.SITE_IDX_ALL || {}).en || window.SITE_IDX || []).filter(x => x && x.t && x.u);
+  const svcUrl = x => /rent/i.test(x.t) && x.y === 'Service' ? '/rent-agreement-create' : x.u;
+  let me = null;
+
+  // who is logged in
+  (async () => {
+    const r = await api('/api/auth/me');
+    if (r.status === 401) { location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search)); return; }
+    me = r.user || {};
+    const label = me.name || (me.phone ? '+91 ' + me.phone : me.email) || 'My account';
+    $('#appname').textContent = label;
+    $('#appsub').textContent = me.name ? (me.phone ? '+91 ' + me.phone : me.email || '') : (me.email || '');
+    $('#appav').textContent = (me.name || label).replace(/[^A-Za-z0-9 ]/g, '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'Me';
+    document.dispatchEvent(new Event('bs:me'));
+  })();
+
+  // sidebar, user menu, modals
+  $('#appburger').addEventListener('click', () => document.body.classList.toggle('navopen'));
+  APP.addEventListener('click', e => { if (document.body.classList.contains('navopen') && !e.target.closest('.appside,.appburger')) document.body.classList.remove('navopen'); });
+  $('#appuserbtn').addEventListener('click', e => { e.stopPropagation(); $('#appmenu').hidden = !$('#appmenu').hidden; });
+  document.addEventListener('click', e => { if (!e.target.closest('#appuser')) $('#appmenu').hidden = true; });
+  $('#applogout').addEventListener('click', async () => { await api('/api/auth/logout', { method: 'POST' }); location.replace('/login'); });
+  const open = m => { m.hidden = false; const f = m.querySelector('input:not([readonly])'); f && setTimeout(() => f.focus(), 30); };
+  $$('.appmodal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.hidden = true; }));
+  addEventListener('keydown', e => { if (e.key === 'Escape') $$('.appmodal').forEach(m => { m.hidden = true; }); });
+
+  // "Create document" search over our services
+  const item = x => `<a href="${esc(svcUrl(x))}"><i>${x.y === 'Tool' ? '🧮' : x.y === 'Scheme' ? '🏛️' : x.y === 'Guide' ? '📘' : '📄'}</i><span><b>${esc(x.t)}</b>${x.d ? `<small>${esc(x.d.slice(0, 90))}</small>` : ''}</span></a>`;
+  const popular = () => { const p = IDX.filter(x => x.y === 'Service' && x.p); return (p.length ? p : IDX.filter(x => x.y === 'Service')).slice(0, 10); };
+  const search = q => { q = q.trim().toLowerCase(); return q ? IDX.filter(x => (x.k || (x.t + ' ' + x.d).toLowerCase()).includes(q) || x.t.toLowerCase().includes(q)).slice(0, 12) : popular(); };
+  const fillCreate = () => { const q = $('#createq').value; const list = search(q); $('#createlbl').textContent = q.trim() ? `${list.length} result${list.length === 1 ? '' : 's'}` : 'Popular services'; $('#createlist').innerHTML = list.map(item).join('') || '<p class="appnone">Nothing found. Try another word, or ask us on WhatsApp.</p>'; };
+  $('#createq').addEventListener('input', fillCreate);
+  APP.addEventListener('click', e => { if (e.target.closest('[data-create]')) { fillCreate(); open($('#createmodal')); } });
+
+  // profile
+  $('#appprof').addEventListener('click', () => { $('#appmenu').hidden = true; $('#pname').value = me?.name || ''; $('#pphone').value = me?.phone ? '+91 ' + me.phone : 'Not added (logged in with Google)'; $('#pemail').value = me?.email || ''; $('#perr').textContent = ''; open($('#profmodal')); });
+  $('#profform').addEventListener('submit', async e => {
+    e.preventDefault();
+    const r = await api('/api/auth/me', { method: 'PATCH', body: { name: $('#pname').value, email: $('#pemail').value } });
+    if (!r.ok) { $('#perr').textContent = r.error || 'Could not save.'; return; }
+    location.reload();
+  });
+
+  // local draft (the builder saves it on this device)
+  const draft = (() => { try { return JSON.parse(localStorage.getItem('bs_rent_builder_v2') || 'null'); } catch (_) { return null; } })();
+  const hasDraft = draft && (draft.address || draft.city || draft.rent || (draft.landlords || []).some(p => p.name));
+
+  const orderRow = o => `<a class="approw" href="/my-order?id=${encodeURIComponent(o.id)}"><span class="appdoc"><i></i><span><b>${esc(o.title)}${o.state ? ` · ${esc(o.state)}` : ''}</b><small>#${esc(o.id)} · ₹${Number(o.amount).toLocaleString('en-IN')}</small></span></span><span class="appdate">${fmtD(o.created_at)}</span><span>${badge(o.status)}</span><span class="appgo">${o.status === 'pending' || o.status === 'failed' ? 'Pay' : 'View'} →</span></a>`;
+
+  // ---- dashboard home ----
+  if ($('#apphome')) {
+    $('#homepop').innerHTML = popular().slice(0, 8).map(x => `<a href="${esc(svcUrl(x))}"><i>📄</i>${esc(x.t)}</a>`).join('');
+    $('#homeq').addEventListener('input', e => { const q = e.target.value.trim(); $('#homedef').hidden = !!q; $('#homeres').hidden = !q; if (q) { const l = search(q); $('#homeres').innerHTML = l.map(item).join('') || '<p class="appnone">Nothing found. Try another word.</p>'; } });
+    document.addEventListener('bs:me', async () => { const r = await api('/api/orders/mine'); if (r.ok && r.orders.length) { $('#homeorders').hidden = false; $('#homeolist').innerHTML = r.orders.slice(0, 3).map(orderRow).join(''); } });
+  }
+
+  // ---- my orders ----
+  if ($('#apporders')) {
+    try { if (localStorage.getItem('bs_banner_x')) $('#appbanner').hidden = true; } catch (_) { }
+    $('#bannerx').addEventListener('click', () => { $('#appbanner').hidden = true; try { localStorage.setItem('bs_banner_x', '1'); } catch (_) { } });
+    if (hasDraft) {
+      $('#drafts').hidden = false;
+      $('#draftlist').innerHTML = `<a class="approw drow" href="/rent-agreement-create"><span class="appdoc"><i></i><span><b>${esc((draft.kind || 'Residential') + ' Rent Agreement')}</b><small>${esc([draft.city, draft.state].filter(Boolean).join(', ') || 'Not finished')}${draft._ts ? ' · last edited ' + ago(draft._ts) : ''}</small></span></span><span class="appgo">Resume →</span></a>`;
+    }
+    let all = [];
+    const draw = () => {
+      const q = $('#oq').value.trim().toLowerCase(), t = $('#otype').value, st = $('#ostat').value, so = $('#osort').value;
+      let l = all.filter(o => (!q || (o.title + ' ' + o.id + ' ' + (o.state || '')).toLowerCase().includes(q)) && (!t || o.title === t) && (!st || o.status === st));
+      if (so === 'old') l = l.slice().reverse();
+      $('#ocount').textContent = `${l.length} order${l.length === 1 ? '' : 's'}`;
+      $('#olist').innerHTML = l.map(orderRow).join('');
+      $('#oempty').hidden = all.length > 0;
+      if (all.length && !l.length) $('#olist').innerHTML = '<p class="appnone">No orders match these filters.</p>';
+    };
+    ['#oq', '#otype', '#ostat', '#osort'].forEach(s2 => $(s2).addEventListener('input', draw));
+    document.addEventListener('bs:me', async () => {
+      const r = await api('/api/orders/mine');
+      if (!r.ok) { $('#ocount').textContent = r.error || 'Could not load orders.'; return; }
+      all = r.orders;
+      [...new Set(all.map(o => o.title))].forEach(t => { const o = document.createElement('option'); o.value = o.textContent = t; $('#otype').appendChild(o); });
+      draw();
+    });
+  }
+
+  // ---- order details ----
+  if ($('#apporder')) {
+    const id = new URLSearchParams(location.search).get('id') || '';
+    document.addEventListener('bs:me', async () => {
+      const r = await api('/api/orders/' + encodeURIComponent(id));
+      $('#odload').hidden = true;
+      if (!r.ok) { $('#odmissing').hidden = false; return; }
+      const o = r.order; $('#odwrap').hidden = false;
+      $('#odtitle').textContent = o.title; $('#odid').textContent = '#' + o.id; $('#oddate').textContent = fmtD(o.created_at);
+      $('#odstat').outerHTML = badge(o.status).replace('class="appst', 'id="odstat" class="appst stbig');
+      const paid = o.status === 'paid';
+      const steps = [['Order placed', fmtD(o.created_at), true], ['Payment', paid ? `Paid ${fmtD(o.paid_at)}` : (STAT[o.status] || [o.status])[0], paid],
+        ['Draft check and stamp duty', paid ? 'Our team is on it. We\'ll WhatsApp you if anything needs a change.' : 'Starts after payment', false], ['Ready to sign', 'PDF on WhatsApp and email, or delivered to your door', false]];
+      const cur = steps.findIndex(x => !x[2]);
+      $('#odtl').innerHTML = steps.map(([t, sub, done], i) => `<li class="${done ? 'done' : i === cur ? 'now' : ''}"><i></i><b>${t}</b><small>${esc(sub)}</small></li>`).join('');
+      $('#oditems').innerHTML = (o.items || []).map(l => `<div><span>${esc(l.label)}</span><b>₹${Number(l.amount).toLocaleString('en-IN')}</b></div>`).join('');
+      $('#odamt').textContent = '₹' + Number(o.amount).toLocaleString('en-IN');
+      const c = o.contact || {};
+      $('#odcontact').innerHTML = [['Name', c.name], ['Mobile', c.phone && '+91 ' + c.phone], ['Email', c.email], ['Delivery address', o.delivery_address]].filter(x => x[1]).map(([k, v]) => `<div><small>${k}</small><span>${esc(v)}</span></div>`).join('');
+      const w = waLink(`Hi BharatScheme, about my order ${o.id}.`); $$('[data-owa]').forEach(a => { if (w) a.href = w; else a.hidden = true; });
+      if (r.canPay && !paid) {
+        const b = $('#odpay'); b.hidden = false; b.textContent = `Pay ₹${Number(o.amount).toLocaleString('en-IN')} now`;
+        b.addEventListener('click', async () => { b.disabled = true; const p = await api(`/api/orders/${encodeURIComponent(o.id)}/pay`, { method: 'POST' }); if (p.paid) return location.reload(); if (!p.ok) { b.disabled = false; $('#oderr').textContent = p.error || 'Could not open payment.'; return; } try { await payWithCashfree(p.payment); } catch (_) { b.disabled = false; } });
+      }
+      if (o.draft && window.BSRent) {
+        const host = $('#odpages'), wrap = $('#odpw');
+        window.BSRent.render(host, o.draft, `Order ${o.id}`);
+        const fit = () => window.BSRent.scaleTo(wrap, host); fit(); addEventListener('resize', fit);
+        $('#odpdf').addEventListener('click', () => { document.body.classList.add('printing'); host.style.transform = 'none'; window.print(); setTimeout(() => { document.body.classList.remove('printing'); fit(); }, 600); });
+      } else $('#odpdf').hidden = true;
+    });
+  }
 }
 })();

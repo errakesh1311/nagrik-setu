@@ -142,3 +142,14 @@ test('logout ends the session', async () => {
   await req('/api/auth/logout', { method: 'POST' });
   assert.equal((await req('/api/auth/me')).status, 401);
 });
+
+test('profile: update name and email', async () => {
+  cookie = '';
+  await req('/api/auth/otp/send', { method: 'POST', body: { phone: '9000000002' } });
+  await req('/api/auth/otp/verify', { method: 'POST', body: { phone: '9000000002', code: sms.devCodes.get('9000000002') } });
+  assert.equal((await req('/api/auth/me', { method: 'PATCH', body: { email: 'bad' } })).status, 400);
+  const r = await req('/api/auth/me', { method: 'PATCH', body: { name: 'Asha Rao', email: 'asha@example.com' } });
+  assert.equal(r.body.user.name, 'Asha Rao'); assert.equal(r.body.user.email, 'asha@example.com');
+  const list = await req('/api/orders/mine');
+  assert.deepEqual(list.body.orders, []);
+});

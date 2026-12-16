@@ -18,6 +18,7 @@ def account_pages():
  <div class="lcard2">
   <a class="llogo" href="index.html" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
   <h1>Log in to BharatScheme</h1>
+  <p class="lnew">New here? Your account is created when you verify your number.</p>
   <p class="lnote" id="lnote" hidden>Please log in to continue.</p>
   <p class="lload" id="lload">Loading…</p>
   <div id="lotp" hidden>
@@ -98,7 +99,7 @@ def account_pages():
  <div class="oscard" data-os="paid" hidden><div class="osic ok">{ic['check']}</div><h1>Payment received</h1><p>Thank you. Your order <b data-oid></b> for <b data-otitle></b> is confirmed.</p>
   <div class="ositems" id="ositems"></div>
   <div class="osnext"><h3>What happens next</h3><ol><li>We check your draft and confirm the stamp duty for your state.</li><li>We call or WhatsApp you if anything needs a change.</li><li>You get the stamped agreement as a PDF, or printed at your door if you chose delivery.</li></ol></div>
-  <div class="osact"><a class="btn y" data-owa href="#" target="_blank" rel="noopener">Message us on WhatsApp</a><a class="btn gh" href="index.html">Back to home</a></div></div>
+  <div class="osact"><a class="btn y" href="/my-orders">View in My Orders</a><a class="btn gh" data-owa href="#" target="_blank" rel="noopener">Message us on WhatsApp</a></div></div>
  <div class="oscard" data-os="checking" hidden><div class="osic spin"></div><h1>Confirming your payment…</h1><p>This usually takes a few seconds. Please don't close this page.</p></div>
  <div class="oscard" data-os="unpaid" hidden><div class="osic warn">!</div><h1>Payment not completed</h1><p>Your order <b data-oid></b> (<b data-oamt></b>) is saved, but we haven't received the payment yet. If money left your account, it will be updated here automatically, so please don't pay twice.</p>
   <p class="coerr" id="oserr"></p><div class="osact"><button class="btn y" data-retry type="button">Try again</button><a class="btn gh" data-owa href="#" target="_blank" rel="noopener">Ask on WhatsApp</a></div></div>
@@ -110,3 +111,4 @@ def account_pages():
   <div class="osact"><a class="btn y" href="/login?next=/rent-agreement-checkout">Log in</a><a class="btn gh" href="index.html">Back to home</a></div></div>
 </div></main>'''
     _app_page('rent-agreement-order.html', 'Your order | BharatScheme', os_, scripts=('data.js', 'site.js', 'account.js'))
+    app_pages()

@@ -81,6 +81,21 @@ router.get('/me', async (req, res) => {
   } catch (e) { fail(res, e, 'me'); }
 });
 
+// Update name / email from the account page
+router.patch('/me', verifyLimiter, async (req, res) => {
+  try {
+    const u = await session.loadUser(req);
+    if (!u) return res.status(401).json({ ok: false, error: 'Not logged in' });
+    const name = req.body?.name !== undefined ? String(req.body.name).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 80) : undefined;
+    const email = req.body?.email !== undefined ? String(req.body.email).trim().toLowerCase().slice(0, 160) : undefined;
+    if (name !== undefined && name.length < 2) return res.status(400).json({ ok: false, error: 'Please enter your name.' });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, error: 'Please enter a valid email.' });
+    if (email && email !== u.email) { const other = await users.findUser('email', email); if (other && Number(other.id) !== Number(u.id)) return res.status(409).json({ ok: false, error: 'This email is already used by another account.' }); }
+    await users.updateUser(u.id, { name, email: email === '' ? null : email });
+    res.json({ ok: true, user: users.pub(await users.findUser('id', u.id)) });
+  } catch (e) { fail(res, e, 'update me'); }
+});
+
 router.post('/logout', async (req, res) => {
   try { await users.endSession(session.readToken(req)); } catch (_) { }
   session.clearCookie(res); res.json({ ok: true });

@@ -196,6 +196,7 @@ const tried = new Set();
 
 const kindName = () => `${D.kind} Rent Agreement`;
 function saveLocal(flash) {
+  D._ts = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (_) { }
   if (flash) $$('[data-save]').forEach(b => { b.textContent = 'Saved ✓'; b.classList.add('ok'); setTimeout(() => { b.textContent = 'Save draft'; b.classList.remove('ok'); }, 1600); });
 }
