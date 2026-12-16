@@ -113,3 +113,38 @@ if (hq) {
     ann.querySelector('button').addEventListener('click', () => { sessionStorage.setItem('bs_resume_x', '1'); location.reload(); });
   } catch (_) { }
 })();
+
+// Header: show the account button instead of "Log in" when the visitor is logged in
+(() => {
+  const btn = document.querySelector('.hlogin'); if (!btn || !CFG.api) return;
+  let API = CFG.api.replace(/\/$/, '');
+  try { if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem('bs_api_override')) API = localStorage.getItem('bs_api_override'); } catch (_) { }
+  const hi = document.documentElement.lang === 'hi';
+  const ml = [...document.querySelectorAll('#nav .mlogin')], sign = document.querySelector('.hsign');
+  const orig = { html: btn.innerHTML, label: btn.getAttribute('aria-label'), m0: ml[0] && ml[0].textContent };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const paint = u => {
+    const first = (u.name || '').trim().split(/\s+/)[0];
+    const label = first || (hi ? 'मेरा अकाउंट' : 'My account');
+    const ini = (first || (u.email || '')[0] || '').slice(0, 1).toUpperCase();
+    btn.classList.add('in'); btn.href = '/dashboard';
+    btn.setAttribute('aria-label', hi ? 'मेरा अकाउंट' : 'My account');
+    btn.innerHTML = (ini ? `<i class="hav" aria-hidden="true">${esc(ini)}</i>` : orig.html.replace(/<span>.*<\/span>/, '')) + `<span>${esc(label)}</span>`;
+    if (sign) sign.hidden = true;
+    if (ml[0]) ml[0].textContent = hi ? 'मेरा अकाउंट / ऑर्डर' : 'My account / orders';
+    if (ml[1]) ml[1].hidden = true;
+  };
+  const unpaint = () => {
+    btn.classList.remove('in'); btn.innerHTML = orig.html; btn.setAttribute('aria-label', orig.label);
+    if (sign) sign.hidden = false; if (ml[0]) ml[0].textContent = orig.m0; if (ml[1]) ml[1].hidden = false;
+  };
+  let hint = null, checked = null;
+  try { hint = JSON.parse(localStorage.getItem('bs_me') || 'null'); checked = sessionStorage.getItem('bs_me_chk'); } catch (_) { }
+  if (hint) paint(hint);
+  if (!hint && checked) return; // checked this visit already: not logged in
+  fetch(API + '/api/auth/me', { credentials: 'include' }).then(r => r.json().then(j => [r.status, j])).then(([st, j]) => {
+    try { sessionStorage.setItem('bs_me_chk', '1'); } catch (_) { }
+    if (j && j.ok && j.user) { try { localStorage.setItem('bs_me', JSON.stringify({ name: j.user.name, email: j.user.email })); } catch (_) { } paint(j.user); }
+    else if (st === 401) { try { localStorage.removeItem('bs_me'); } catch (_) { } if (hint) unpaint(); }
+  }).catch(() => { });
+})();

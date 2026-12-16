@@ -1200,3 +1200,11 @@ body.appb .fwa{display:none}
 .lsfoot{text-align:left}
 .lside .lsperks{margin:0 0 24px}
 .lside .lsfoot{text-align:left;margin:0}
+
+/* header: logged-in account button */
+.hlogin.in{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3);padding:6px 14px 6px 6px}
+.hav{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--y);color:var(--n);font:800 14px var(--hd);font-style:normal}
+.hlogin.in span{max-width:120px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1320px){.hlogin.in{padding:5px}}
+.hsign[hidden],#nav .mlogin[hidden]{display:none!important}
+.hlogin.in,.hlogin.in span{flex:none}

@@ -12,6 +12,12 @@ async function api(path, { method = 'GET', body } = {}) {
   try { r = await fetch(API + path, { method, credentials: 'include', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); }
   catch (_) { return { status: 0, ok: false, error: 'Could not reach our server. Check your internet and try again.' }; }
   const j = await r.json().catch(() => ({}));
+  // remember who is logged in so the site header can show "My account" (see site.js)
+  try {
+    if (/\/api\/auth\/me$/.test(path) && r.ok && j.user) localStorage.setItem('bs_me', JSON.stringify({ name: j.user.name, email: j.user.email }));
+    if ((/\/api\/auth\/me$/.test(path) && r.status === 401) || /\/api\/auth\/logout$/.test(path)) localStorage.removeItem('bs_me');
+    if (/\/api\/auth\/(me|logout)$/.test(path)) sessionStorage.removeItem('bs_me_chk');
+  } catch (_) { }
   return { status: r.status, ...j, ok: r.ok && j.ok !== false };
 }
 const safeNext = n => (n && /^\/(?!\/)[\w\-/?=&%.]*$/.test(n)) ? n : '/dashboard';
