@@ -14,7 +14,26 @@ def account_pages():
     ic = RI  # icons from gen6_rent
 
     # ---------------- login ----------------
-    login = f'''<main class="lwrap2" id="login">
+    _perks = [
+        (_SV('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'), 'One account for everything', 'Rent agreements, PAN, passport, certificates and more: 60 services in all.'),
+        (_SV('<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'), 'Fee shown before you pay', 'You see the full amount upfront. No surprise charges later.'),
+        (_SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), 'Track every order', 'See the status of each request, any time, from your phone.'),
+        (_SV('<path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 21l2.2-5.2A8.4 8.4 0 1 1 21 11.5z"/>'), 'Real people to help', 'Stuck anywhere? Message us on WhatsApp and we reply.'),
+    ]
+    perks = ''.join(f'<li><i>{ic_}</i><div><b>{t}</b><span>{d}</span></div></li>' for ic_, t, d in _perks)
+    login = f'''<main class="lwrap3" id="login">
+ <aside class="lside">
+  <a class="lslogo" href="index.html" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
+  <div class="lsbody">
+   <p class="lseye"><span></span>Online citizen-services helpdesk</p>
+   <h2>Your paperwork, <em>sorted</em> from your phone.</h2>
+   <p class="lslead">Log in once and handle every application, payment and update in one place.</p>
+   <ul class="lsperks">{perks}</ul>
+   <ol class="lshow"><li><b>1</b>Get a login code</li><li><b>2</b>Fill your details</li><li><b>3</b>Pay and relax</li></ol>
+  </div>
+  <p class="lsfoot">BharatScheme is a private service, not a government website.</p>
+ </aside>
+ <section class="lmain">
  <div class="lcard2">
   <a class="llogo" href="index.html" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
   <ol class="lsteps" id="lsteps" hidden><li class="done"><i>✓</i><span id="lstep1lbl">Draft</span></li><li class="now"><i>2</i><span>Login</span></li><li><i>3</i><span>Pay</span></li></ol>
@@ -24,36 +43,43 @@ def account_pages():
   <p class="lnote" id="lnote" hidden>Please log in to continue.</p>
   <p class="lload" id="lload">Loading…</p>
   <div id="lotp" hidden>
+   <div class="ltabs" id="ltabs" role="tablist" aria-label="Log in with">
+    <button type="button" role="tab" data-m="phone" aria-selected="true">{_SV('<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>')}Mobile</button>
+    <button type="button" role="tab" data-m="email" aria-selected="false">{_SV('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>')}Email</button>
+   </div>
    <form id="lstep1" novalidate>
-    <label for="lphone">Enter your number to continue</label>
-    <div class="lph"><span><b class="lflag" aria-hidden="true"></b>+91</span><input id="lphone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="Enter your number" maxlength="10" required></div>
-    <button class="btn lbtn" id="lsend" type="submit">Request OTP</button>
+    <label for="lphone">Mobile number</label>
+    <div class="lph"><span><b class="lflag" aria-hidden="true"></b>+91</span><input id="lphone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="10-digit mobile number" maxlength="10" required></div>
+    <small class="lhint">We send a 6-digit code to this number.</small>
+    <button class="btn lbtn" id="lsend" type="submit">Get OTP<span aria-hidden="true">→</span></button>
     <button type="button" class="lnk lswitch" id="touse_email" hidden>Use email instead</button>
    </form>
    <form id="lemailf" novalidate hidden>
-    <label for="lemail">Enter your email to continue</label>
+    <label for="lemail">Email address</label>
     <input id="lemail" class="lemail" type="email" autocomplete="email" placeholder="you@example.com" required>
     <small class="lhint">New or existing account, both work. We email you a 6-digit code.</small>
-    <button class="btn lbtn" id="lesend" type="submit">Email me a code</button>
+    <button class="btn lbtn" id="lesend" type="submit">Email me a code<span aria-hidden="true">→</span></button>
     <button type="button" class="lnk lswitch" id="touse_phone" hidden>Use mobile number instead</button>
    </form>
    <form id="lstep2" novalidate hidden>
+    <div class="lcodeic">{_SV('<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>')}</div>
     <p class="lsent" id="lsent"></p>
-    <button type="button" class="lnk ledit" id="lchange">Edit</button>
+    <button type="button" class="lnk ledit" id="lchange">Change</button>
     <p class="lhelp" id="lhelp"></p>
     <input class="otp1" id="lcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="6-digit code">
     <div class="lrow2"><span>Didn't get it?</span><button type="button" class="lnk" id="lresend" disabled>Resend</button></div>
-    <button class="btn lbtn" id="lverify" type="submit">Continue</button>
+    <button class="btn lbtn" id="lverify" type="submit">Verify and continue<span aria-hidden="true">→</span></button>
    </form>
   </div>
-  <div class="lor" id="lor" hidden><span>OR</span></div>
+  <div class="lor" id="lor" hidden><span>or</span></div>
   <div id="lgoogle" hidden><div id="gbtn" class="gbtn"></div></div>
   <div id="lnone" hidden class="lnone"><b>Login is being set up</b><p>You can still send us your agreement on WhatsApp and we'll take it from there.</p><a class="btn lbtn" id="lnonewa" href="#">Continue on WhatsApp</a></div>
   <p class="lmsg" id="lmsg" aria-live="polite"></p>
-  <p class="lsafe">{_SV('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>')}Your draft is saved · we never spam your number</p>
+  <p class="lsafe">{_SV('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>')}Secure login · we never share or spam your number</p>
   <p class="lfine">By continuing, you agree to our <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>
  </div>
- <p class="lbelow">BharatScheme is a private service, not a government website. We never ask for your OTP on a call.</p>
+ <p class="lbelow">We will never call you to ask for your OTP. Don't share it with anyone.</p>
+ </section>
 </main>'''
     _app_page('login.html', 'Log in | BharatScheme', login, scripts=('data.js', 'site.js', 'account.js'), header=False)
 

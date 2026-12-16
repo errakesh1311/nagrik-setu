@@ -30,7 +30,7 @@ if (L) {
   let target = '', mode = 'phone', timer = null, opts = {};
   const qs0 = new URLSearchParams(location.search);
   const msg = (t, ok) => { const m = $('#lmsg'); m.textContent = t || ''; m.className = 'lmsg' + (ok ? ' ok' : ''); };
-  const busy = (b, on, label) => { if (!b.dataset.l) b.dataset.l = b.textContent; b.disabled = on; b.textContent = on ? (label || b.dataset.l) : b.dataset.l; };
+  const busy = (b, on, label) => { if (b.dataset.h === undefined) b.dataset.h = b.innerHTML; b.disabled = on; if (on) { b.textContent = label || b.textContent; b.classList.add('isbusy'); } else { b.innerHTML = b.dataset.h; b.classList.remove('isbusy'); } };
   const nx = qs0.get('next') || '';
   if (/rent-agreement-checkout/.test(nx)) {
     let kind = 'Residential'; try { kind = (JSON.parse(localStorage.getItem('bs_rent_builder_v2') || '{}').kind) || kind; } catch (_) { }
@@ -44,11 +44,12 @@ if (L) {
     $('#lctx').hidden = false; $('#lctx').textContent = 'Log in to fill your details and complete your order';
   }
   if (qs0.get('signup')) { if ($('#lsteps').hidden) $('#ltitle').textContent = 'Create your free account'; $('#lnew').innerHTML = 'Already have an account? <a href="/login' + (qs0.get('next') ? '?next=' + encodeURIComponent(qs0.get('next')) : '') + '">Log in</a>. It works the same way.'; document.title = 'Create account | BharatScheme'; }
-  else if (qs0.get('next')) { if ($('#lsteps').hidden) $('#lnote').hidden = false; $('#lsignup').href = '/login?signup=1&next=' + encodeURIComponent(qs0.get('next')); }
+  else if (qs0.get('next')) { $('#lsignup').href = '/login?signup=1&next=' + encodeURIComponent(qs0.get('next')); }
   // which form shows: 'phone', 'email' or the code step
   const show = which => {
     $('#lstep1').hidden = which !== 'phone'; $('#lemailf').hidden = which !== 'email'; $('#lstep2').hidden = which !== 'code';
     $('#touse_email').hidden = false; $('#touse_phone').hidden = false;
+    const tabs = $('#ltabs'); if (tabs) { tabs.hidden = which === 'code'; tabs.querySelectorAll('[data-m]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.m === which))); }
     const code = which === 'code'; $('#lnew').hidden = code; if (opts.google !== undefined) { $('#lor').hidden = code; $('#lgoogle').hidden = code; }
     msg(''); if (code) $('#lcode').focus(); if (which === 'email') $('#lemail').focus();
   };
@@ -86,6 +87,7 @@ if (L) {
   $('#lphone').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
   $('#touse_email').addEventListener('click', () => { mode = 'email'; show('email'); });
   $('#touse_phone').addEventListener('click', () => { mode = 'phone'; show('phone'); $('#lphone').focus(); });
+  $('#ltabs')?.addEventListener('click', e => { const t = e.target.closest('[data-m]'); if (!t) return; mode = t.dataset.m; show(mode); if (mode === 'phone') $('#lphone').focus(); });
   async function send() {
     let path, body, label;
     if (mode === 'phone') {
