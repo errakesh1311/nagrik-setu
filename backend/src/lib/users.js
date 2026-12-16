@@ -12,38 +12,40 @@ async function db() { await store.need(); return store.getPool(); }
 const pub = u => u && ({ id: Number(u.id), phone: u.phone || null, email: u.email || null, name: u.name || null });
 
 // ---------- OTP ----------
-async function getOtp(phone) {
-  const p = await db();
-  if (p) { const [[r]] = await p.query('SELECT * FROM otps WHERE phone = ?', [phone]); return r || null; }
-  return fdb.find('otps', r => r.phone === phone);
+// Codes go to a phone (table otps, key column phone) or an email (table email_otps, key column email)
+const T = kind => kind === 'email' ? { table: 'email_otps', col: 'email' } : { table: 'otps', col: 'phone' };
+async function getOtp(key, kind) {
+  const { table, col } = T(kind), p = await db();
+  if (p) { const [[r]] = await p.query(`SELECT * FROM ${table} WHERE ${col} = ?`, [key]); return r || null; }
+  return fdb.find(table, r => r[col] === key);
 }
-async function putOtp(row) {
-  const p = await db();
+async function putOtp(key, kind, row) {
+  const { table, col } = T(kind), p = await db();
   const r = { ...row, expires_at: sql(row.expires_at), window_start: sql(row.window_start), last_sent: sql(row.last_sent) };
   if (p) {
-    await p.execute(`INSERT INTO otps (phone, code_hash, expires_at, attempts, sends, window_start, last_sent) VALUES (?, ?, ?, ?, ?, ?, ?)
+    await p.execute(`INSERT INTO ${table} (${col}, code_hash, expires_at, attempts, sends, window_start, last_sent) VALUES (?, ?, ?, ?, ?, ?, ?)
       ON DUPLICATE KEY UPDATE code_hash = VALUES(code_hash), expires_at = VALUES(expires_at), attempts = VALUES(attempts), sends = VALUES(sends), window_start = VALUES(window_start), last_sent = VALUES(last_sent)`,
-      [r.phone, r.code_hash, r.expires_at, r.attempts, r.sends, r.window_start, r.last_sent]);
+      [key, r.code_hash, r.expires_at, r.attempts, r.sends, r.window_start, r.last_sent]);
     return;
   }
-  fdb.remove('otps', x => x.phone === r.phone); fdb.insert('otps', r);
+  fdb.remove(table, x => x[col] === key); fdb.insert(table, { [col]: key, ...r });
 }
-async function bumpOtpAttempts(phone) {
-  const p = await db();
-  if (p) return p.execute('UPDATE otps SET attempts = attempts + 1 WHERE phone = ?', [phone]);
-  fdb.update('otps', r => r.phone === phone, r => ({ attempts: (r.attempts || 0) + 1 }));
+async function bumpOtpAttempts(key, kind) {
+  const { table, col } = T(kind), p = await db();
+  if (p) return p.execute(`UPDATE ${table} SET attempts = attempts + 1 WHERE ${col} = ?`, [key]);
+  fdb.update(table, r => r[col] === key, r => ({ attempts: (r.attempts || 0) + 1 }));
 }
-async function clearOtp(phone) {
-  const p = await db();
-  if (p) return p.execute('UPDATE otps SET code_hash = ?, expires_at = UTC_TIMESTAMP() WHERE phone = ?', ['0'.repeat(64), phone]);
-  fdb.update('otps', r => r.phone === phone, { code_hash: '0'.repeat(64), expires_at: sql(new Date()) });
+async function clearOtp(key, kind) {
+  const { table, col } = T(kind), p = await db();
+  if (p) return p.execute(`UPDATE ${table} SET code_hash = ?, expires_at = UTC_TIMESTAMP() WHERE ${col} = ?`, ['0'.repeat(64), key]);
+  fdb.update(table, r => r[col] === key, { code_hash: '0'.repeat(64), expires_at: sql(new Date()) });
 }
 
 // Limits: 30 s between sends, 5 sends per hour per number, 5 wrong tries per code, code valid 10 minutes.
 const OTP = { gapMs: 30e3, perHour: 5, tries: 5, ttlMs: 10 * 60e3 };
 
-async function issueOtp(phone) {
-  const now = new Date(), cur = await getOtp(phone);
+async function issueOtp(phone, kind = 'phone') {
+  const now = new Date(), cur = await getOtp(phone, kind);
   if (cur) {
     const wait = OTP.gapMs - (now - parse(cur.last_sent));
     if (wait > 0) return { error: `Please wait ${Math.ceil(wait / 1000)} seconds before asking for a new code.`, retryAfter: Math.ceil(wait / 1000) };
@@ -52,18 +54,18 @@ async function issueOtp(phone) {
   }
   const code = String(crypto.randomInt(100000, 1000000));
   const inWindow = cur && now - parse(cur.window_start) < 3600e3;
-  await putOtp({ phone, code_hash: hash('otp', phone, code), expires_at: new Date(+now + OTP.ttlMs), attempts: 0,
+  await putOtp(phone, kind, { code_hash: hash('otp', kind, phone, code), expires_at: new Date(+now + OTP.ttlMs), attempts: 0,
     sends: inWindow ? cur.sends + 1 : 1, window_start: inWindow ? parse(cur.window_start) : now, last_sent: now });
   return { code };
 }
 
-async function checkOtp(phone, code) {
-  const cur = await getOtp(phone);
+async function checkOtp(phone, code, kind = 'phone') {
+  const cur = await getOtp(phone, kind);
   if (!cur || parse(cur.expires_at) < new Date()) return { error: 'This code has expired. Please ask for a new one.' };
   if (cur.attempts >= OTP.tries) return { error: 'Too many wrong tries. Please ask for a new code.' };
-  const ok = crypto.timingSafeEqual(Buffer.from(cur.code_hash), Buffer.from(hash('otp', phone, String(code))));
-  if (!ok) { await bumpOtpAttempts(phone); const left = OTP.tries - cur.attempts - 1; return { error: left > 0 ? `Wrong code. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'Too many wrong tries. Please ask for a new code.' }; }
-  await clearOtp(phone);
+  const ok = crypto.timingSafeEqual(Buffer.from(cur.code_hash), Buffer.from(hash('otp', kind, phone, String(code))));
+  if (!ok) { await bumpOtpAttempts(phone, kind); const left = OTP.tries - cur.attempts - 1; return { error: left > 0 ? `Wrong code. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'Too many wrong tries. Please ask for a new code.' }; }
+  await clearOtp(phone, kind);
   return { ok: true };
 }
 

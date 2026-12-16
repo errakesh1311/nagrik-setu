@@ -48,6 +48,11 @@ async function migrate(p) {
     attempts TINYINT UNSIGNED NOT NULL DEFAULT 0, sends TINYINT UNSIGNED NOT NULL DEFAULT 0,
     window_start DATETIME NOT NULL, last_sent DATETIME NOT NULL
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await p.query(`CREATE TABLE IF NOT EXISTS email_otps (
+    email VARCHAR(160) PRIMARY KEY, code_hash CHAR(64) NOT NULL, expires_at DATETIME NOT NULL,
+    attempts TINYINT UNSIGNED NOT NULL DEFAULT 0, sends TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    window_start DATETIME NOT NULL, last_sent DATETIME NOT NULL
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
   await p.query(`CREATE TABLE IF NOT EXISTS sessions (
     token_hash CHAR(64) PRIMARY KEY, user_id INT UNSIGNED NOT NULL, created_at DATETIME NOT NULL, expires_at DATETIME NOT NULL,
     INDEX idx_user (user_id), INDEX idx_exp (expires_at)

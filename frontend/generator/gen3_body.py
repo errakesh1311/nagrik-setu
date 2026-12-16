@@ -123,10 +123,11 @@ def head(title, desc, canon, extra='', noindex=False, active='', L='en'):
 <div class="ann"><b>NEW</b>{t['ann']}</div>
 <header><div class="wrap hd">
  <a class="logo" href="{fn('index.html',L)}" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
- <nav class="main" id="nav"><a href="{fn('index.html',L)}"{on('index')}>{t['home']}</a><div class="dd"><button type="button" aria-expanded="false" aria-controls="mega"{on('services')}>{t['services']} <svg width="12" height="12" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none"/></svg></button></div><a class="mob" href="{fn('services.html',L)}">{t['services']}</a><a href="{navx('schemes')}"{on('schemes')}>{t['schemes']}</a><a href="{navx('tools')}"{on('tools')}>{t['tools']}</a><a href="{navx('blog')}"{on('blog')}>{t['guides']}</a><a href="{navx('about')}"{on('about')}>{t['about']}</a><a class="mlogin" href="/my-orders">{'लॉग इन / मेरे ऑर्डर' if L=='hi' else 'Log in / My orders'}</a></nav>
+ <nav class="main" id="nav"><a href="{fn('index.html',L)}"{on('index')}>{t['home']}</a><div class="dd"><button type="button" aria-expanded="false" aria-controls="mega"{on('services')}>{t['services']} <svg width="12" height="12" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none"/></svg></button></div><a class="mob" href="{fn('services.html',L)}">{t['services']}</a><a href="{navx('schemes')}"{on('schemes')}>{t['schemes']}</a><a href="{navx('tools')}"{on('tools')}>{t['tools']}</a><a href="{navx('blog')}"{on('blog')}>{t['guides']}</a><a href="{navx('about')}"{on('about')}>{t['about']}</a><a class="mlogin" href="/my-orders">{'लॉग इन / मेरे ऑर्डर' if L=='hi' else 'Log in / My orders'}</a><a class="mlogin" href="/login?signup=1">{'मुफ्त अकाउंट बनाएं' if L=='hi' else 'Create free account'}</a></nav>
  {toggle}
  <button class="sbtn" type="button" data-search aria-label="{t['search']}">{SEARCH_SVG}</button>
  <a class="hlogin" href="/my-orders" aria-label="{'लॉग इन' if L=='hi' else 'Log in'}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>{'लॉग इन' if L=='hi' else 'Log in'}</span></a>
+ <a class="hsign" href="/login?signup=1">{'मुफ्त अकाउंट बनाएं' if L=='hi' else 'Create free account'}</a>
  <a class="btn y" href="#" data-wa="">{t['wa']}</a>
  <button id="menuBtn" aria-label="Menu" aria-expanded="false"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 </div>{mega(L)}</header>
@@ -176,10 +177,11 @@ def service_page(s, L='en'):
   <p class="lede">{e(SX(s,L,'s'))}</p>
   <ul class="ticks">{''.join(f'<li>{x}</li>' for x in ticks)}</ul>
   <div class="chips">{''.join(f'<span>{x}</span>' for x in chips)}</div>
-  <div class="pricechip"><div><small>{t['fee']}</small><b>{t['setfee']}</b></div><span>{t['plusstamp'] if legal else t['plusoff']}</span></div>
+  <div class="pricechip"><div><small>{t['fee']}</small><b>{(('मुफ्त' if L=='hi' else 'Free') if svc_fee(s['slug'], s['cat'])==0 else '₹'+format(svc_fee(s['slug'], s['cat']),','))}</b></div><span>{t['plusstamp'] if legal else t['plusoff']}</span></div>
  </div>
  <form class="fcard" id="lead" data-svc="{e(s['name'])}" novalidate>
   <h2>{t['gethelp']} {e(nm)}</h2><p class="s2">{t['share']}</p>
+  {apply_block(s, L)}
   <div class="fld"><label for="lname">{t['name']}</label><input id="lname" autocomplete="name"></div>
   <div class="row2"><div class="fld"><label for="lphone">{t['mobile']}</label><input id="lphone" inputmode="tel" autocomplete="tel" placeholder="{t['mob10']}"></div><div class="fld"><label for="lstate">{t['state']}</label><select id="lstate" data-states></select></div></div>
   <label class="chk"><input type="checkbox" id="lagree"><span>{t['agreeL'] if legal else t['agree']}</span></label>
@@ -382,5 +384,5 @@ for s in S:
 catalog('en'); catalog('hi'); blog_index()
 for a in A: article(a)
 legal_pages(); ads_guide(); data_js(); home('en'); home('hi'); schemes(); tools(); tool_pages(); rent_page(); about(); patch_hsrp(); sitemap(); og_image()
-clean_urls(); bust_cache()
+_hsrp_apply_link(); clean_urls(); bust_cache()
 print('pages:', len([f for f in os.listdir(OUT) if f.endswith('.html')]), 'services:', len(S), 'articles:', len(A))

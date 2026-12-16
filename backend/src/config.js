@@ -34,6 +34,14 @@ module.exports = {
     twoFactorKey: process.env.TWOFACTOR_API_KEY || '',
     twoFactorTemplate: process.env.TWOFACTOR_TEMPLATE || ''
   },
+  // Email OTP (works with a Hostinger mailbox, e.g. no-reply@bharatscheme.com). Without SMTP_HOST, development prints the code.
+  smtp: {
+    host: process.env.SMTP_HOST || '',
+    port: Number(process.env.SMTP_PORT) || 465,
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || '',
+    from: process.env.MAIL_FROM || process.env.SMTP_USER || ''
+  },
   // Google sign-in: the OAuth "Web client" ID from Google Cloud Console
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
 

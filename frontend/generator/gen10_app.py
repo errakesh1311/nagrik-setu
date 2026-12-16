@@ -81,11 +81,12 @@ def app_pages():
    <div class="odg">
     <div>
      <div class="appcard"><b class="appct">Progress</b><ol class="odtl" id="odtl"></ol></div>
-     <div class="appcard"><b class="appct">Your draft</b><div class="oddoc"><div class="pgwrap" id="odpw"><div class="pages" id="odpages"></div></div></div>
+     <div class="appcard" id="odnotec" hidden><b class="appct">Your note</b><p class="odnotep" id="odnote"></p></div>
+     <div class="appcard" id="oddraftc"><b class="appct">Your draft</b><div class="oddoc"><div class="pgwrap" id="odpw"><div class="pages" id="odpages"></div></div></div>
       <div class="odact2"><button class="btn gh" type="button" id="odpdf">Download draft PDF</button><a class="btn gh" href="rent-agreement-create.html">Edit in builder</a></div></div>
     </div>
     <div>
-     <div class="appcard"><b class="appct">Payment</b><div class="cosum" id="oditems"></div><div class="cotot"><span>Total</span><b id="odamt"></b></div><p class="odnote">Stamp duty is confirmed by our team and collected separately at actual cost.</p>
+     <div class="appcard" id="odpaycard"><b class="appct">Payment</b><div class="cosum" id="oditems"></div><div class="cotot"><span>Total</span><b id="odamt"></b></div><p class="odnote" id="odgovnote">Stamp duty is confirmed by our team and collected separately at actual cost.</p>
       <button class="btn copay" type="button" id="odpay" hidden>Pay now</button><p class="coerr" id="oderr"></p></div>
      <div class="appcard"><b class="appct">Contact</b><div class="odkv" id="odcontact"></div></div>
      <a class="btn y odwa" data-owa href="#" target="_blank" rel="noopener">Ask about this order on WhatsApp</a>

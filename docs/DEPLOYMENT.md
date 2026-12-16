@@ -53,6 +53,11 @@ Everything below goes in the **api** app's environment variables on Hostinger (n
 - MSG91: create an OTP template on MSG91 (DLT-approved, with the OTP as a variable), then set `SMS_PROVIDER=msg91`, `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`.
 - 2Factor: set `SMS_PROVIDER=2factor`, `TWOFACTOR_API_KEY`, and `TWOFACTOR_TEMPLATE` if you made a template.
 
+**Email OTP (quickest to start, no DLT needed)**
+1. hPanel → Emails → create a mailbox, e.g. `no-reply@bharatscheme.com`.
+2. Set `SMTP_HOST=smtp.hostinger.com`, `SMTP_PORT=465`, `SMTP_USER=no-reply@bharatscheme.com`, `SMTP_PASS=` (that mailbox's password), `MAIL_FROM=no-reply@bharatscheme.com`.
+3. The login page then shows "Use email instead" (or email only, if SMS isn't set up yet).
+
 **Google sign-in**
 1. Google Cloud Console → APIs & Services → Credentials → Create credentials → OAuth client ID → *Web application*.
 2. Authorised JavaScript origins: `https://bharatscheme.com` and `https://www.bharatscheme.com`.
@@ -63,7 +68,7 @@ Everything below goes in the **api** app's environment variables on Hostinger (n
 2. Developers → Webhooks: add `https://api.bharatscheme.com/api/payments/cashfree/webhook` for payment events.
 3. For live money: whitelist `bharatscheme.com` in Cashfree, switch to the production keys and set `CASHFREE_ENV=production`.
 
-**Prices** live in `backend/src/lib/pricing.js`. The website reads them from the API, and the amount charged is always worked out on the server. Stamp duty is not charged online: the team confirms it and collects it at actual cost.
+**Prices:** rent agreement prices live in `backend/src/lib/pricing.js`. Every other service's fee is set in `frontend/generator/gen11_services.py` (by category, with per-service overrides); `./build.sh` copies it to `backend/src/lib/services.json`, so redeploy both apps after changing a price. Fee 0 means free help (no payment). The website reads them from the API, and the amount charged is always worked out on the server. Stamp duty is not charged online: the team confirms it and collects it at actual cost.
 
 **Check:** open `https://api.bharatscheme.com/api/health`. It shows `login.otp`, `login.google` and `payments`. Anything that says "not set up" is missing a variable. Orders also appear in the leads dashboard (`/admin`) as "Rent agreement (order)", and the note changes to PAID once Cashfree confirms.
 

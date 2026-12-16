@@ -32,4 +32,16 @@ function quote(service, addons = [], signers = 2) {
   return { lines, total: lines.reduce((s, l) => s + l.amount, 0) };
 }
 
-module.exports = { PRICES, quote };
+// Every other service: one service fee each, set in frontend/generator/gen11_services.py
+// and copied here as services.json by the site build. Government fees are paid at actual.
+let SERVICES = {};
+try { SERVICES = require('./services.json'); } catch (_) { console.warn('[pricing] services.json missing: only the rent agreement can be ordered'); }
+
+function quoteService(slug) {
+  const s = SERVICES[slug];
+  if (!s) throw Object.assign(new Error('Unknown service'), { status: 400 });
+  const lines = s.fee > 0 ? [{ key: 'service', label: `Service fee: ${s.title}`, amount: s.fee }] : [];
+  return { title: s.title, lines, total: lines.reduce((t, l) => t + l.amount, 0) };
+}
+
+module.exports = { PRICES, quote, SERVICES, quoteService };

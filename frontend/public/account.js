@@ -24,24 +24,31 @@ async function payWithCashfree(p) {
   return cf.checkout({ paymentSessionId: p.sessionId, redirectTarget: '_self' });
 }
 
-/* ============ LOGIN ============ */
+/* ============ LOGIN / CREATE ACCOUNT ============ */
 const L = $('#login');
 if (L) {
-  let phone = '', timer = null;
+  let target = '', mode = 'phone', timer = null, opts = {};
+  const qs0 = new URLSearchParams(location.search);
   const msg = (t, ok) => { const m = $('#lmsg'); m.textContent = t || ''; m.className = 'lmsg' + (ok ? ' ok' : ''); };
-  const step = n => { $('#lstep1').hidden = n !== 1; $('#lstep2').hidden = n !== 2; msg(''); if (n === 2) $$('.otp input')[0].focus(); };
   const busy = (b, on, label) => { if (!b.dataset.l) b.dataset.l = b.textContent; b.disabled = on; b.textContent = on ? (label || b.dataset.l) : b.dataset.l; };
+  if (qs0.get('signup')) { $('#ltitle').textContent = 'Create your free account'; $('#lnew').innerHTML = 'Already have an account? <a href="/login' + (qs0.get('next') ? '?next=' + encodeURIComponent(qs0.get('next')) : '') + '">Log in</a>. It works the same way.'; document.title = 'Create account | BharatScheme'; }
+  else if (qs0.get('next')) { $('#lnote').hidden = false; $('#lsignup').href = '/login?signup=1&next=' + encodeURIComponent(qs0.get('next')); }
+  // which form shows: 'phone', 'email' or the code step
+  const show = which => {
+    $('#lstep1').hidden = which !== 'phone'; $('#lemailf').hidden = which !== 'email'; $('#lstep2').hidden = which !== 'code';
+    $('#touse_email').hidden = !(opts.otp && opts.email); $('#touse_phone').hidden = !(opts.otp && opts.email);
+    msg(''); if (which === 'code') $$('.otp input')[0].focus(); if (which === 'email') $('#lemail').focus();
+  };
 
-  if (new URLSearchParams(location.search).get('next')) $('#lnote').hidden = false;
   (async () => {
     const me = await api('/api/auth/me');
     if (me.ok) { location.replace(nextUrl()); return; }
-    const o = await api('/api/auth/options');
+    const o = await api('/api/auth/options'); opts = o.ok ? o : {};
     $('#lload').hidden = true;
-    if (!o.ok || (!o.otp && !o.google)) { $('#lnone').hidden = false; const w = waLink('Hi BharatScheme, I want to make a rent agreement.'); if (w) $('#lnonewa').href = w; else $('#lnonewa').hidden = true; return; }
-    if (o.otp) $('#lotp').hidden = false;
+    if (!o.ok || (!o.otp && !o.email && !o.google)) { $('#lnone').hidden = false; const w = waLink('Hi BharatScheme, I want to create an account.'); if (w) $('#lnonewa').href = w; else $('#lnonewa').hidden = true; return; }
+    if (o.otp || o.email) { $('#lotp').hidden = false; mode = o.otp ? 'phone' : 'email'; show(mode); }
     if (o.google && o.googleClientId) {
-      $('#lgoogle').hidden = false; $('#lor').hidden = !o.otp;
+      $('#lgoogle').hidden = false; $('#lor').hidden = !(o.otp || o.email);
       try {
         await loadScript('https://accounts.google.com/gsi/client');
         google.accounts.id.initialize({ client_id: o.googleClientId, callback: async resp => {
@@ -49,39 +56,52 @@ if (L) {
           const r = await api('/api/auth/google', { method: 'POST', body: { credential: resp.credential } });
           if (r.ok) location.replace(nextUrl()); else msg(r.error || 'Google sign-in failed.');
         } });
-        google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', shape: 'rectangular', text: 'continue_with', logo_alignment: 'center', width: Math.min(400, $('#gbtn').clientWidth || 320) });
+        google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', shape: 'rectangular', text: qs0.get('signup') ? 'signup_with' : 'continue_with', logo_alignment: 'center', width: Math.min(400, $('#gbtn').clientWidth || 320) });
       } catch (_) { $('#lgoogle').hidden = true; $('#lor').hidden = true; }
     }
   })();
 
   $('#lphone').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
+  $('#touse_email').addEventListener('click', () => { mode = 'email'; show('email'); });
+  $('#touse_phone').addEventListener('click', () => { mode = 'phone'; show('phone'); $('#lphone').focus(); });
   async function send() {
-    const p = $('#lphone').value.replace(/\D/g, '');
-    if (!/^[6-9]\d{9}$/.test(p)) { msg('Please enter a valid 10-digit mobile number.'); $('#lphone').focus(); return; }
-    const b = $('#lsend'); busy(b, true, 'Sending…');
-    const r = await api('/api/auth/otp/send', { method: 'POST', body: { phone: p } });
+    let path, body, label;
+    if (mode === 'phone') {
+      const p = $('#lphone').value.replace(/\D/g, '');
+      if (!/^[6-9]\d{9}$/.test(p)) { msg('Please enter a valid 10-digit mobile number.'); $('#lphone').focus(); return; }
+      target = p; path = '/api/auth/otp/send'; body = { phone: p }; label = '+91 ' + p.replace(/(\d{5})(\d{5})/, '$1 $2');
+    } else {
+      const em = $('#lemail').value.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { msg('Please enter a valid email address.'); $('#lemail').focus(); return; }
+      target = em; path = '/api/auth/email/send'; body = { email: em }; label = em;
+    }
+    const b = mode === 'phone' ? $('#lsend') : $('#lesend'); busy(b, true, 'Sending…');
+    const r = await api(path, { method: 'POST', body });
     busy(b, false);
     if (!r.ok) { msg(r.error || 'Could not send the code.'); return; }
-    phone = p; $('#lto').textContent = '+91 ' + p.replace(/(\d{5})(\d{5})/, '$1 $2');
-    $$('.otp input').forEach(i => { i.value = ''; }); step(2); countdown(r.resendIn || 30);
+    $('#lto').textContent = label;
+    $$('.otp input').forEach(i => { i.value = ''; }); show('code'); countdown(r.resendIn || 30);
+    if (mode === 'email') msg('Check your inbox, and the spam folder too.', true);
   }
   function countdown(s) {
     clearInterval(timer); const b = $('#lresend'); b.disabled = true;
-    const tick = () => { b.textContent = s > 0 ? `Resend OTP in ${s}s` : 'Resend OTP'; if (s-- <= 0) { clearInterval(timer); b.disabled = false; } };
+    const tick = () => { b.textContent = s > 0 ? `Resend code in ${s}s` : 'Resend code'; if (s-- <= 0) { clearInterval(timer); b.disabled = false; } };
     tick(); timer = setInterval(tick, 1000);
   }
   async function verify() {
     const code = $$('.otp input').map(i => i.value).join('');
     if (code.length !== 6) { msg('Please enter all 6 digits.'); return; }
     const b = $('#lverify'); busy(b, true, 'Checking…');
-    const r = await api('/api/auth/otp/verify', { method: 'POST', body: { phone, code } });
-    if (r.ok) { msg('Logged in. Taking you back…', true); location.replace(nextUrl()); return; }
+    const r = mode === 'phone' ? await api('/api/auth/otp/verify', { method: 'POST', body: { phone: target, code } })
+      : await api('/api/auth/email/verify', { method: 'POST', body: { email: target, code } });
+    if (r.ok) { msg('Done. Taking you in…', true); location.replace(nextUrl()); return; }
     busy(b, false); msg(r.error || 'Wrong code.'); $$('.otp input').forEach(i => { i.value = ''; }); $$('.otp input')[0].focus();
   }
   $('#lstep1').addEventListener('submit', e => { e.preventDefault(); send(); });
+  $('#lemailf').addEventListener('submit', e => { e.preventDefault(); send(); });
   $('#lstep2').addEventListener('submit', e => { e.preventDefault(); verify(); });
-  $('#lresend').addEventListener('click', () => { $('#lphone').value = phone; send(); });
-  $('#lchange').addEventListener('click', () => { clearInterval(timer); step(1); $('#lphone').focus(); });
+  $('#lresend').addEventListener('click', () => send());
+  $('#lchange').addEventListener('click', () => { clearInterval(timer); show(mode); });
   const boxes = $$('.otp input');
   boxes.forEach((i, k) => {
     i.addEventListener('input', () => { i.value = i.value.replace(/\D/g, '').slice(-1); if (i.value && k < 5) boxes[k + 1].focus(); if (boxes.every(x => x.value)) verify(); });
@@ -195,6 +215,7 @@ if (OS) {
     $$('[data-os]').forEach(x => { x.hidden = x.dataset.os !== kind; });
     $$('[data-oid]').forEach(x => { x.textContent = o.id || id; });
     $$('[data-oamt]').forEach(x => { x.textContent = inr(o.amount); });
+    $$('[data-os=failed] a.btn.y').forEach(a => { a.href = o.service && o.service !== 'rent-agreement' ? '/apply?s=' + encodeURIComponent(o.service) : '/rent-agreement-checkout'; });
     $$('[data-otitle]').forEach(x => { x.textContent = o.title || 'Rent Agreement'; });
     if (o.items) $('#ositems').innerHTML = o.items.map(l => `<div><span>${esc(l.label)}</span><b>${inr(l.amount)}</b></div>`).join('') + `<div class="tot"><span>Total paid</span><b>${inr(o.amount)}</b></div>`;
     const w = waLink(`Hi BharatScheme, about my order ${o.id || id}.`);
@@ -208,6 +229,58 @@ if (OS) {
     try { await payWithCashfree(r.payment); } catch (_) { b.disabled = false; b.textContent = 'Try again'; }
   }));
   if (!id) show('missing', {}); else load();
+}
+
+/* ============ APPLY ONLINE (any service) ============ */
+const AP = $('#applyw');
+if (AP) {
+  const DATA = window.BS_SVC || { s: {}, d: {} };
+  const slug = new URLSearchParams(location.search).get('s') || '';
+  const svc = DATA.s[slug];
+  const ICON = { Identity: '🪪', Transport: '🚗', Passport: '🛂', Business: '🏢', Money: '💰', Legal: '⚖️', Certificates: '📜', Schemes: '🏛️', Safety: '🛡️' };
+  (async () => {
+    if (!svc) { $('#coload').hidden = true; $('#apmissing').hidden = false; return; }
+    if (slug === 'rent-agreement') { location.replace('/rent-agreement-create'); return; }
+    const me = await api('/api/auth/me');
+    if (me.status === 401) { location.replace('/login?next=' + encodeURIComponent('/apply?s=' + slug)); return; }
+    const user = me.user || {};
+    const pr = await api('/api/orders/prices');
+    const live = pr.ok && pr.services && pr.services[slug] ? pr.services[slug] : svc; // the server's price wins
+    const payReady = pr.ok && pr.payments;
+    const fee = Number(live.fee) || 0;
+    const svcUrl = slug === 'hsrp-number-plate' ? '/hsrp' : '/service-' + slug;
+    $('#coload').hidden = true; AP.hidden = false; $('#apbar').hidden = false;
+    document.title = `Apply for ${svc.title} | BharatScheme`;
+    $$('[data-st]').forEach(x => { x.textContent = svc.title; });
+    $('#apback').href = svcUrl; $('#aplink').href = svcUrl;
+    $('#apic').textContent = ICON[svc.cat] || '📄';
+    $$('[data-total]').forEach(x => { x.textContent = fee ? inr(fee) : 'Free'; });
+    const rows = (fee ? [[`Our service fee`, inr(fee)]] : [['Our help', 'Free']]).concat([['Government fee, if any', '<em>At actual, later</em>']]);
+    $('#apsum').innerHTML = rows.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('');
+    if (!fee) { $('#appaytxt').textContent = 'Submit request'; $('#appay2').textContent = 'Submit →'; $('#appm').textContent = 'No payment needed. We call you to help.'; $('#apgov').textContent = 'We help you file it, no charge'; }
+    else if (!payReady) $('#appm').textContent = 'Online payment is being set up. Place the order and we will call you to complete payment.';
+    const docs = DATA.d[slug] || [];
+    if (docs.length) { $('#apdocs').hidden = false; $('#apdoclist').innerHTML = docs.map(d => `<li>${esc(d)}</li>`).join(''); }
+    $('#apname').value = user.name || '';
+    if (user.phone) { $('#apphone').value = user.phone; $('#apphone').readOnly = true; $('#apphonev').hidden = false; }
+    $('#apemail').value = user.email || '';
+    $('#apwho').textContent = user.phone ? '+91 ' + user.phone : (user.email || '');
+  })();
+  async function go() {
+    const err = $('#aperr'); err.textContent = '';
+    const name = $('#apname').value.trim(), phone = $('#apphone').value.replace(/\D/g, '').slice(-10), state = $('#apstate').value, email = $('#apemail').value.trim();
+    if (name.length < 2) { err.textContent = 'Please enter your name.'; $('#apname').focus(); return; }
+    if (!/^[6-9]\d{9}$/.test(phone)) { err.textContent = 'Please enter a valid 10-digit mobile number.'; $('#apphone').focus(); return; }
+    if (!state) { err.textContent = 'Please select your state.'; $('#apstate').focus(); return; }
+    const b = $('#appay'); b.disabled = true; const old = b.innerHTML; b.textContent = 'Placing your order…';
+    const r = await api('/api/orders', { method: 'POST', body: { service: slug, state, note: $('#apnote').value, contact: { name, phone, email } } });
+    if (!r.ok) { b.disabled = false; b.innerHTML = old; err.textContent = r.error || 'Could not place the order.'; if (r.status === 401) location.replace('/login?next=' + encodeURIComponent('/apply?s=' + slug)); return; }
+    if (!r.payment) { location.href = '/my-order?id=' + encodeURIComponent(r.order.id) + '&new=1'; return; }
+    b.textContent = 'Opening secure payment…';
+    try { await payWithCashfree(r.payment); } catch (_) { location.href = '/rent-agreement-order?order_id=' + encodeURIComponent(r.order.id); }
+  }
+  $('#appay').addEventListener('click', go);
+  $('#appay2').addEventListener('click', () => { $('#appay').scrollIntoView({ block: 'center' }); go(); });
 }
 
 /* ============ ACCOUNT AREA (dashboard, my orders, order details) ============ */
@@ -264,7 +337,8 @@ if (APP) {
   const draft = (() => { try { return JSON.parse(localStorage.getItem('bs_rent_builder_v2') || 'null'); } catch (_) { return null; } })();
   const hasDraft = draft && (draft.address || draft.city || draft.rent || (draft.landlords || []).some(p => p.name));
 
-  const orderRow = o => `<a class="approw" href="/my-order?id=${encodeURIComponent(o.id)}"><span class="appdoc"><i></i><span><b>${esc(o.title)}${o.state ? ` · ${esc(o.state)}` : ''}</b><small>#${esc(o.id)} · ₹${Number(o.amount).toLocaleString('en-IN')}</small></span></span><span class="appdate">${fmtD(o.created_at)}</span><span>${badge(o.status)}</span><span class="appgo">${o.status === 'pending' || o.status === 'failed' ? 'Pay' : 'View'} →</span></a>`;
+  const stOf = o => !(Number(o.amount) > 0) && o.status === 'created' ? '<span class="appst info">Request received</span>' : badge(o.status);
+  const orderRow = o => `<a class="approw" href="/my-order?id=${encodeURIComponent(o.id)}"><span class="appdoc"><i></i><span><b>${esc(o.title)}${o.state ? ` · ${esc(o.state)}` : ''}</b><small>#${esc(o.id)} · ${Number(o.amount) > 0 ? '₹' + Number(o.amount).toLocaleString('en-IN') : 'Free'}</small></span></span><span class="appdate">${fmtD(o.created_at)}</span><span>${stOf(o)}</span><span class="appgo">${o.status === 'pending' || o.status === 'failed' ? 'Pay' : 'View'} →</span></a>`;
 
   // ---- dashboard home ----
   if ($('#apphome')) {
@@ -312,8 +386,12 @@ if (APP) {
       $('#odtitle').textContent = o.title; $('#odid').textContent = '#' + o.id; $('#oddate').textContent = fmtD(o.created_at);
       $('#odstat').outerHTML = badge(o.status).replace('class="appst', 'id="odstat" class="appst stbig');
       const paid = o.status === 'paid';
-      const steps = [['Order placed', fmtD(o.created_at), true], ['Payment', paid ? `Paid ${fmtD(o.paid_at)}` : (STAT[o.status] || [o.status])[0], paid],
-        ['Draft check and stamp duty', paid ? 'Our team is on it. We\'ll WhatsApp you if anything needs a change.' : 'Starts after payment', false], ['Ready to sign', 'PDF on WhatsApp and email, or delivered to your door', false]];
+      const rent = o.service === 'rent-agreement', free = !(Number(o.amount) > 0);
+      const steps = rent ? [['Order placed', fmtD(o.created_at), true], ['Payment', paid ? `Paid ${fmtD(o.paid_at)}` : (STAT[o.status] || [o.status])[0], paid],
+        ['Draft check and stamp duty', paid ? 'Our team is on it. We\'ll WhatsApp you if anything needs a change.' : 'Starts after payment', false], ['Ready to sign', 'PDF on WhatsApp and email, or delivered to your door', false]]
+        : [['Request placed', fmtD(o.created_at), true], ...(free ? [] : [['Payment', paid ? `Paid ${fmtD(o.paid_at)}` : (STAT[o.status] || [o.status])[0], paid]]),
+        ['We call you', (paid || free) ? 'Usually the same working day. We check your case and collect documents on WhatsApp.' : 'After payment', false],
+        ['Application filed', 'On the official portal, with you. Government fees are paid at actual.', false], ['Done', 'You get the receipt or document, and we close the order', false]];
       const cur = steps.findIndex(x => !x[2]);
       $('#odtl').innerHTML = steps.map(([t, sub, done], i) => `<li class="${done ? 'done' : i === cur ? 'now' : ''}"><i></i><b>${t}</b><small>${esc(sub)}</small></li>`).join('');
       $('#oditems').innerHTML = (o.items || []).map(l => `<div><span>${esc(l.label)}</span><b>₹${Number(l.amount).toLocaleString('en-IN')}</b></div>`).join('');
@@ -325,7 +403,11 @@ if (APP) {
         const b = $('#odpay'); b.hidden = false; b.textContent = `Pay ₹${Number(o.amount).toLocaleString('en-IN')} now`;
         b.addEventListener('click', async () => { b.disabled = true; const p = await api(`/api/orders/${encodeURIComponent(o.id)}/pay`, { method: 'POST' }); if (p.paid) return location.reload(); if (!p.ok) { b.disabled = false; $('#oderr').textContent = p.error || 'Could not open payment.'; return; } try { await payWithCashfree(p.payment); } catch (_) { b.disabled = false; } });
       }
-      if (o.draft && window.BSRent) {
+      if (!rent) $('#odgovnote').textContent = 'Government fee, if any, is paid at actual on the official portal.';
+      if (free) $('#odpaycard').hidden = true;
+      if (!rent) { $('#oddraftc').hidden = true; if (o.draft && o.draft.note) { $('#odnotec').hidden = false; $('#odnote').textContent = o.draft.note; } }
+      if (free && !paid) $('#odstat').outerHTML = '<span id="odstat" class="appst stbig info">Request received</span>';
+      if (rent && o.draft && window.BSRent) {
         const host = $('#odpages'), wrap = $('#odpw');
         window.BSRent.render(host, o.draft, `Order ${o.id}`);
         const fit = () => window.BSRent.scaleTo(wrap, host); fit(); addEventListener('resize', fit);

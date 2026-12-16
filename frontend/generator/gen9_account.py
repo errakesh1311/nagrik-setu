@@ -17,8 +17,8 @@ def account_pages():
     login = f'''<main class="lwrap2" id="login">
  <div class="lcard2">
   <a class="llogo" href="index.html" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
-  <h1>Log in to BharatScheme</h1>
-  <p class="lnew">New here? Your account is created when you verify your number.</p>
+  <h1 id="ltitle">Log in to BharatScheme</h1>
+  <p class="lnew" id="lnew">New here? <a href="/login?signup=1" id="lsignup">Create a free account</a>. It takes 30 seconds.</p>
   <p class="lnote" id="lnote" hidden>Please log in to continue.</p>
   <p class="lload" id="lload">Loading…</p>
   <div id="lotp" hidden>
@@ -26,12 +26,19 @@ def account_pages():
     <label for="lphone">Enter your number to continue</label>
     <div class="lph"><span><b class="lflag" aria-hidden="true"></b>+91</span><input id="lphone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="Enter your number" maxlength="10" required></div>
     <button class="btn lbtn" id="lsend" type="submit">Request OTP</button>
+    <button type="button" class="lnk lswitch" id="touse_email" hidden>Use email instead</button>
+   </form>
+   <form id="lemailf" novalidate hidden>
+    <label for="lemail">Enter your email to continue</label>
+    <input id="lemail" class="lemail" type="email" autocomplete="email" placeholder="you@example.com" required>
+    <button class="btn lbtn" id="lesend" type="submit">Email me a code</button>
+    <button type="button" class="lnk lswitch" id="touse_phone" hidden>Use mobile number instead</button>
    </form>
    <form id="lstep2" novalidate hidden>
-    <label>Enter the 6-digit OTP sent to <b id="lto"></b></label>
+    <label>Enter the 6-digit code sent to <b id="lto"></b></label>
     <div class="otp">{''.join(f'<input inputmode="numeric" autocomplete="{"one-time-code" if i == 0 else "off"}" maxlength="1" aria-label="Digit {i+1}">' for i in range(6))}</div>
     <button class="btn lbtn" id="lverify" type="submit">Verify and continue</button>
-    <div class="lrow"><button type="button" class="lnk" id="lchange">Change number</button><button type="button" class="lnk" id="lresend" disabled>Resend OTP</button></div>
+    <div class="lrow"><button type="button" class="lnk" id="lchange">← Change</button><button type="button" class="lnk" id="lresend" disabled>Resend OTP</button></div>
    </form>
   </div>
   <div class="lor" id="lor" hidden><span>OR</span></div>
@@ -98,13 +105,13 @@ def account_pages():
  <p class="lload" id="osload">Checking your payment…</p>
  <div class="oscard" data-os="paid" hidden><div class="osic ok">{ic['check']}</div><h1>Payment received</h1><p>Thank you. Your order <b data-oid></b> for <b data-otitle></b> is confirmed.</p>
   <div class="ositems" id="ositems"></div>
-  <div class="osnext"><h3>What happens next</h3><ol><li>We check your draft and confirm the stamp duty for your state.</li><li>We call or WhatsApp you if anything needs a change.</li><li>You get the stamped agreement as a PDF, or printed at your door if you chose delivery.</li></ol></div>
+  <div class="osnext"><h3>What happens next</h3><ol><li>Our team checks your order, usually the same working day.</li><li>We call or WhatsApp you for any documents or changes.</li><li>You can follow every step in My Orders.</li></ol></div>
   <div class="osact"><a class="btn y" href="/my-orders">View in My Orders</a><a class="btn gh" data-owa href="#" target="_blank" rel="noopener">Message us on WhatsApp</a></div></div>
  <div class="oscard" data-os="checking" hidden><div class="osic spin"></div><h1>Confirming your payment…</h1><p>This usually takes a few seconds. Please don't close this page.</p></div>
  <div class="oscard" data-os="unpaid" hidden><div class="osic warn">!</div><h1>Payment not completed</h1><p>Your order <b data-oid></b> (<b data-oamt></b>) is saved, but we haven't received the payment yet. If money left your account, it will be updated here automatically, so please don't pay twice.</p>
   <p class="coerr" id="oserr"></p><div class="osact"><button class="btn y" data-retry type="button">Try again</button><a class="btn gh" data-owa href="#" target="_blank" rel="noopener">Ask on WhatsApp</a></div></div>
- <div class="oscard" data-os="failed" hidden><div class="osic bad">×</div><h1>Payment failed</h1><p>The payment link for order <b data-oid></b> has expired. Your draft is still saved on this device, so you can place the order again.</p>
-  <div class="osact"><a class="btn y" href="/rent-agreement-checkout">Go to checkout</a><a class="btn gh" data-owa href="#" target="_blank" rel="noopener">Ask on WhatsApp</a></div></div>
+ <div class="oscard" data-os="failed" hidden><div class="osic bad">×</div><h1>Payment failed</h1><p>The payment link for order <b data-oid></b> has expired. You can place the order again; nothing was charged for this one.</p>
+  <div class="osact"><a class="btn y" href="/rent-agreement-checkout">Try again</a><a class="btn gh" data-owa href="#" target="_blank" rel="noopener">Ask on WhatsApp</a></div></div>
  <div class="oscard" data-os="saved" hidden><div class="osic ok">{ic['check']}</div><h1>Order saved</h1><p>We've saved order <b data-oid></b> (<b data-oamt></b>). Online payment is being set up, so our team will call you to complete it.</p>
   <div class="osact"><a class="btn y" data-owa href="#" target="_blank" rel="noopener">Message us on WhatsApp</a><a class="btn gh" href="index.html">Back to home</a></div></div>
  <div class="oscard" data-os="missing" hidden><div class="osic bad">?</div><h1>Order not found</h1><p>We couldn't find this order on your account. Check that you're logged in with the same mobile number or Google account.</p>
@@ -112,3 +119,26 @@ def account_pages():
 </div></main>'''
     _app_page('rent-agreement-order.html', 'Your order | BharatScheme', os_, scripts=('data.js', 'site.js', 'account.js'))
     app_pages()
+    apply_page()
+
+
+def _hsrp_apply_link():
+    p = os.path.join(OUT, 'hsrp.html')
+    if not os.path.exists(p): print('hsrp.html not built yet; apply link skipped'); return
+    t = open(p, encoding='utf-8').read()
+    if 'apcard' in t: return
+    tag = '<form class="fcard" id="hform" novalidate>'
+    if tag not in t: print('HSRP form not found; apply link skipped'); return
+    f = svc_fee('hsrp-number-plate', 'Transport')
+    blk = f'<div class="apcard"><div><small>Book online</small><b>₹{f:,}</b><span>+ plate and fitment price at actual</span></div><a class="btn apbtn" href="/apply?s=hsrp-number-plate">Apply now →</a></div><div class="apor"><span>or fill the form for a free callback</span></div>'
+    t = t.replace(tag, tag + blk, 1)
+    t = t.replace('<button class="btn y" type="button" data-open="signin">Sign In</button>', '<a class="btn y" href="/my-orders">Log in</a>')
+    t = t.replace('<b data-t="pc2">₹ — set fee</b>', f'<b data-t="pc2">₹{f:,}</b>').replace("pc2:'₹ — फीस लिखें'", f"pc2:'₹{f:,}'")
+    css = ('<style>.apcard{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(120deg,#eef2ff,#e6edff);'
+           'border:1px solid #cdd8fb;border-radius:14px;padding:14px 16px;margin:0 0 6px}.apcard small{display:block;font:700 11.5px inherit;letter-spacing:.06em;'
+           'text-transform:uppercase;color:#3b55c9}.apcard b{display:block;font-size:24px;font-weight:800;color:#022b50;line-height:1.15}.apcard span{display:block;'
+           'font-size:12.5px;color:#4a5568}.apcard .apbtn{flex:none;background:#2d4ae8;color:#fff;padding:12px 16px;border-radius:12px;font-weight:700;'
+           'text-decoration:none;white-space:nowrap}.apor{display:flex;align-items:center;gap:10px;margin:10px 0 12px;color:#6b7280;font-size:12.5px;font-weight:600}'
+           '.apor::before,.apor::after{content:"";flex:1;height:1px;background:#e3e8f0}</style>')
+    t = t.replace('</head>', css + '</head>', 1)
+    open(p, 'w', encoding='utf-8').write(t)

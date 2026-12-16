@@ -4,6 +4,7 @@ const rateLimit = require('express-rate-limit');
 const config = require('../config');
 const users = require('../lib/users');
 const sms = require('../lib/sms');
+const mailer = require('../lib/mailer');
 const session = require('../lib/session');
 
 const router = express.Router();
@@ -17,7 +18,7 @@ const phoneOf = v => { const d = String(v ?? '').replace(/\D/g, '').replace(/^91
 router.use(session.sameSiteOnly);
 
 // What the login page can offer
-router.get('/options', (req, res) => res.json({ ok: true, otp: sms.ready(), google: !!config.googleClientId, googleClientId: config.googleClientId || null }));
+router.get('/options', (req, res) => res.json({ ok: true, otp: sms.ready(), email: mailer.ready(), google: !!config.googleClientId, googleClientId: config.googleClientId || null }));
 
 router.post('/otp/send', sendLimiter, async (req, res) => {
   const phone = phoneOf(req.body?.phone);
@@ -47,6 +48,32 @@ router.post('/otp/verify', verifyLimiter, async (req, res) => {
     if (user) await users.updateUser(user.id, {}); else user = await users.createUser({ phone });
     await login(req, res, user);
   } catch (e) { fail(res, e, 'otp verify'); }
+});
+
+const emailOf = v => { const e = String(v ?? '').trim().toLowerCase().slice(0, 160); return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) ? e : null; };
+
+router.post('/email/send', sendLimiter, async (req, res) => {
+  const email = emailOf(req.body?.email);
+  if (!email) return res.status(400).json({ ok: false, error: 'Please enter a valid email address.' });
+  try {
+    if (!mailer.ready()) return res.status(503).json({ ok: false, error: 'Email login is not set up yet.' });
+    const r = await users.issueOtp(email, 'email');
+    if (r.error) return res.status(429).json({ ok: false, error: r.error, retryAfter: r.retryAfter });
+    await mailer.sendLoginCode(email, r.code);
+    res.json({ ok: true, email, resendIn: Math.round(users.OTP.gapMs / 1000) });
+  } catch (e) { fail(res, e, 'email send'); }
+});
+
+router.post('/email/verify', verifyLimiter, async (req, res) => {
+  const email = emailOf(req.body?.email), code = String(req.body?.code ?? '').replace(/\D/g, '');
+  if (!email || code.length !== 6) return res.status(400).json({ ok: false, error: 'Please enter the 6-digit code.' });
+  try {
+    const r = await users.checkOtp(email, code, 'email');
+    if (r.error) return res.status(400).json({ ok: false, error: r.error });
+    let user = await users.findUser('email', email);
+    if (user) await users.updateUser(user.id, {}); else user = await users.createUser({ email });
+    await login(req, res, user);
+  } catch (e) { fail(res, e, 'email verify'); }
 });
 
 let googleClient = null;

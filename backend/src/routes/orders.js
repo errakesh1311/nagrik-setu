@@ -7,7 +7,7 @@ const orders = require('../lib/orders');
 const users = require('../lib/users');
 const cashfree = require('../lib/cashfree');
 const session = require('../lib/session');
-const { PRICES, quote } = require('../lib/pricing');
+const { PRICES, quote, SERVICES, quoteService } = require('../lib/pricing');
 const { phoneOf } = require('./auth');
 
 const router = express.Router();
@@ -36,12 +36,12 @@ function cleanDraft(d) {
   return { draft: out, missing: miss };
 }
 
-router.get('/prices', (req, res) => res.set('Cache-Control', 'public, max-age=300').json({ ok: true, prices: PRICES, payments: cashfree.ready(), mode: config.cashfree.env }));
+router.get('/prices', (req, res) => res.set('Cache-Control', 'public, max-age=300').json({ ok: true, prices: PRICES, services: SERVICES, payments: cashfree.ready(), mode: config.cashfree.env }));
 
 router.post('/', session.sameSiteOnly, createLimiter, session.requireUser, async (req, res) => {
   try {
     const b = req.body || {};
-    if (b.service !== 'rent-agreement') return res.status(400).json({ ok: false, error: 'Unknown service.' });
+    if (b.service !== 'rent-agreement') return createServiceOrder(req, res, b);
     const { draft, missing } = cleanDraft(b.draft);
     if (missing.length) return res.status(400).json({ ok: false, error: `Your agreement is missing: ${missing.join(', ')}. Please go back and fill it in.` });
     const addons = (Array.isArray(b.addons) ? b.addons : []).map(String).filter(k => PRICES['rent-agreement'].addons[k]);
@@ -67,16 +67,45 @@ router.post('/', session.sameSiteOnly, createLimiter, session.requireUser, async
 
     const order = await orders.create({ userId: req.user.id, service: 'rent-agreement', title, state: draft.state, items: q.lines, amount: q.total,
       contact: { name, phone, email }, deliveryAddress, draft, leadId });
-    if (leadId) store.updateLead(leadId, { appendNote: `Order ${order.id} created, Rs ${q.total}, waiting for payment` }).catch(() => {});
-
-    if (!cashfree.ready()) return res.status(201).json({ ok: true, order: { ...order, draft: undefined }, payment: null,
-      message: 'Online payment is being set up. We have saved your order and will call you to complete it.' });
-
-    const cf = await cashfree.createOrder({ orderId: order.id, amount: q.total, customer: { id: req.user.id, phone, name, email }, note: title });
-    await orders.setFields(order.id, { status: 'pending' });
-    res.status(201).json({ ok: true, order: { ...order, status: 'pending', draft: undefined }, payment: { sessionId: cf.payment_session_id, mode: config.cashfree.env } });
+    await startPayment(req, res, order, phone, name, email, title);
   } catch (e) { fail(res, e, 'create'); }
 });
+
+async function startPayment(req, res, order, phone, name, email, title) {
+  if (order.amount <= 0) {
+    if (order.lead_id) store.updateLead(order.lead_id, { appendNote: `Order ${order.id} (free help)` }).catch(() => {});
+    return res.status(201).json({ ok: true, order: { ...order, draft: undefined }, payment: null, free: true, message: 'Request received. Our team will call you.' });
+  }
+  if (order.lead_id) store.updateLead(order.lead_id, { appendNote: `Order ${order.id} created, Rs ${order.amount}, waiting for payment` }).catch(() => {});
+  if (!cashfree.ready()) return res.status(201).json({ ok: true, order: { ...order, draft: undefined }, payment: null,
+    message: 'Online payment is being set up. We have saved your order and will call you to complete it.' });
+  const cf = await cashfree.createOrder({ orderId: order.id, amount: order.amount, customer: { id: req.user.id, phone, name, email }, note: title });
+  await orders.setFields(order.id, { status: 'pending' });
+  res.status(201).json({ ok: true, order: { ...order, status: 'pending', draft: undefined }, payment: { sessionId: cf.payment_session_id, mode: config.cashfree.env } });
+}
+
+// Any service other than the rent agreement: one service fee, details from the apply page
+async function createServiceOrder(req, res, b) {
+  const slug = String(b.service || '');
+  if (!SERVICES[slug]) return res.status(400).json({ ok: false, error: 'Unknown service.' });
+  const q = quoteService(slug);
+  const name = str(b.contact?.name, 80) || req.user.name || '';
+  const phone = req.user.phone || phoneOf(b.contact?.phone);
+  const email = str(b.contact?.email, 160).toLowerCase() || req.user.email || '';
+  const state = str(b.state, 50);
+  const note = str(b.note, 500);
+  if (name.length < 2) return res.status(400).json({ ok: false, error: 'Please enter your name.' });
+  if (!phone) return res.status(400).json({ ok: false, error: 'Please enter a valid 10-digit mobile number.' });
+  if (!STATES.has(state)) return res.status(400).json({ ok: false, error: 'Please select your state.' });
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, error: 'Please enter a valid email, or leave it empty.' });
+  if (!req.user.name && name) await users.updateUser(req.user.id, { name });
+  const leadId = await store.saveLead({ name, phone, state, service: `${q.title} (order)`, lang: b.lang === 'hi' ? 'hi' : 'en', page: '/apply',
+    details: Object.entries({ amount: q.total ? `Rs ${q.total}` : 'free', note, email }).filter(([, v]) => v).map(([k, v]) => `${k}: ${String(v).slice(0, 400)}`).join('; ').slice(0, 1000) })
+    .catch(e => { console.error('[orders] lead save failed:', e.message); return null; });
+  const order = await orders.create({ userId: req.user.id, service: slug, title: q.title, state, items: q.lines, amount: q.total,
+    contact: { name, phone, email }, deliveryAddress: '', draft: note ? { note } : null, leadId });
+  try { await startPayment(req, res, order, phone, name, email, q.title); } catch (e) { fail(res, e, 'service order'); }
+}
 
 router.get('/mine', session.requireUser, async (req, res) => {
   try { res.set('Cache-Control', 'no-store').json({ ok: true, orders: await orders.listForUser(req.user.id) }); } catch (e) { fail(res, e, 'list'); }

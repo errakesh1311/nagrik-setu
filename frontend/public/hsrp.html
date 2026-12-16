@@ -34,7 +34,7 @@ label{display:block;font:700 14px var(--hd);margin-bottom:6px;color:var(--n2)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 <script>window.BS_CFG={"whatsapp": "91XXXXXXXXXX", "api": "https://api.bharatscheme.com"};</script>
-</head>
+<style>.apcard{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(120deg,#eef2ff,#e6edff);border:1px solid #cdd8fb;border-radius:14px;padding:14px 16px;margin:0 0 6px}.apcard small{display:block;font:700 11.5px inherit;letter-spacing:.06em;text-transform:uppercase;color:#3b55c9}.apcard b{display:block;font-size:24px;font-weight:800;color:#022b50;line-height:1.15}.apcard span{display:block;font-size:12.5px;color:#4a5568}.apcard .apbtn{flex:none;background:#2d4ae8;color:#fff;padding:12px 16px;border-radius:12px;font-weight:700;text-decoration:none;white-space:nowrap}.apor{display:flex;align-items:center;gap:10px;margin:10px 0 12px;color:#6b7280;font-size:12.5px;font-weight:600}.apor::before,.apor::after{content:"";flex:1;height:1px;background:#e3e8f0}</style></head>
 <body>
 
 <style>
@@ -68,7 +68,7 @@ nav.main a:hover{color:#fff}
   </a>
   <nav class="main" id="nav"><a href="/">Home</a><a href="/services" class="on">Services</a><a href="/schemes">Schemes</a><a href="/tools">Tools</a><a href="/blog">Guides</a><a href="/about">About</a></nav>
   <button class="srbtn" type="button" data-open="search" aria-label="Search"><svg width="19" height="19" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-  <button class="btn y" type="button" data-open="signin">Sign In</button>
+  <a class="btn y" href="/my-orders">Log in</a>
   <button id="menuBtn" aria-label="Open menu" aria-expanded="false"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
  </div>
 </header>
@@ -444,10 +444,10 @@ details p{margin:10px 0 0;color:var(--mut)}
    <h1 data-t="h1">Book your HSRP number plate <em>from home</em></h1>
    <p class="lede" data-t="lede">No RTO queues, no portal confusion. Our expert gets your HSRP booking done in minutes. You only go out on fitment day.</p>
    <ul class="ticks"><li data-t="tk1">All states</li><li data-t="tk2">Bike, car, commercial</li><li data-t="tk3">Fitment slot booking</li><li data-t="tk4">Updates on WhatsApp</li></ul>
-   <div class="pricechip"><div><small data-t="pc1">Our service fee</small><b data-t="pc2">₹ — set fee</b></div><span data-t="pc3">+ official plate and fitment charges, paid on the official portal</span></div>
+   <div class="pricechip"><div><small data-t="pc1">Our service fee</small><b data-t="pc2">₹199</b></div><span data-t="pc3">+ official plate and fitment charges, paid on the official portal</span></div>
   </div>
 
-  <form class="fcard" id="hform" novalidate>
+  <form class="fcard" id="hform" novalidate><div class="apcard"><div><small>Book online</small><b>₹199</b><span>+ plate and fitment price at actual</span></div><a class="btn apbtn" href="/apply?s=hsrp-number-plate">Apply now →</a></div><div class="apor"><span>or fill the form for a free callback</span></div>
    <h2 data-t="f1">Book HSRP in 2 minutes</h2>
    <p class="sec2" data-t="f2">New plate, replacement or colour sticker</p>
    <div class="stp2"><i class="on"></i><i id="hs2bar"></i></div>
@@ -884,7 +884,7 @@ urg:'पुरानी गाड़ी? HSRP न होने पर चाल�
 h1:'HSRP नंबर प्लेट <em>घर बैठे</em> बुक करवाएं',
 lede:'न RTO की लाइन, न पोर्टल की उलझन। हमारे एक्सपर्ट कुछ ही मिनटों में आपकी HSRP बुकिंग करवा देते हैं। आपको सिर्फ फिटमेंट वाले दिन जाना है।',
 tk1:'सभी राज्य',tk2:'बाइक, कार, कमर्शियल',tk3:'फिटमेंट स्लॉट बुकिंग',tk4:'WhatsApp पर अपडेट',
-pc1:'हमारी सर्विस फीस',pc2:'₹ — फीस लिखें',pc3:'+ आधिकारिक प्लेट और फिटमेंट चार्ज, जो आधिकारिक पोर्टल पर देने होते हैं',
+pc1:'हमारी सर्विस फीस',pc2:'₹199',pc3:'+ आधिकारिक प्लेट और फिटमेंट चार्ज, जो आधिकारिक पोर्टल पर देने होते हैं',
 f1:'2 मिनट में HSRP बुक करें',f2:'नई प्लेट, रिप्लेसमेंट या कलर स्टिकर',
 l1:'रजिस्ट्रेशन का राज्य',l2:'आपका नाम',l3:'मोबाइल (WhatsApp)',l4:'गाड़ी का नंबर',l5:'गाड़ी का प्रकार',
 o1:'दोपहिया',o2:'कार',o3:'कमर्शियल वाहन',o4:'ट्रैक्टर या ट्रेलर',

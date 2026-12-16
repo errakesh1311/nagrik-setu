@@ -1,0 +1,103 @@
+# v11: online apply + pay for every service.
+# Our service fees in rupees. Government fees are separate and paid at actual.
+# This file is the single source: the build writes backend/src/lib/services.json from it,
+# and the API charges only what is in that file.
+
+FEE_BY_CAT = {'Identity': 149, 'Transport': 299, 'Passport': 499, 'Business': 999, 'Money': 499,
+              'Legal': 299, 'Certificates': 299, 'Schemes': 99, 'Safety': 0}
+FEE_BY_SLUG = {
+    'pan-aadhaar-link': 99, 'aadhaar-pvc-card': 99, 'abha-health-card': 99, 'aadhaar-bank-seeding': 99, 'apaar-id': 99,
+    'aadhaar-mobile-update': 99, 'echallan-payment': 99, 'fastag-kyc': 99, 'hsrp-number-plate': 199,
+    'international-driving-permit': 499, 'police-clearance-certificate': 399,
+    'udyam-registration': 499, 'gst-registration': 999, 'fssai-registration': 999, 'import-export-code': 999,
+    'shop-establishment-licence': 999, 'digital-signature': 1499, 'startup-india-dpiit': 1999, 'trademark-registration': 1999,
+    'llp-registration': 4999, 'company-registration': 6999,
+    'itr-filing': 499, 'pf-withdrawal': 299,
+    'affidavit': 299, 'gazette-name-change': 1499, 'tenant-police-verification': 299, 'e-stamp-paper': 99,
+    'legal-heir-certificate': 499,
+    'cyber-crime-complaint': 0, 'lost-mobile-block': 0,
+}
+APPLY = 'apply.html'
+
+def svc_fee(slug, cat=None):
+    if slug in FEE_BY_SLUG: return FEE_BY_SLUG[slug]
+    if cat is None:
+        x = BY.get(slug); cat = x['cat'] if x else None
+    return FEE_BY_CAT.get(cat, 299)
+
+def svc_catalog():
+    out = {}
+    for s in S:
+        if s['slug'] == 'rent-agreement': continue
+        out[s['slug']] = {'title': s['name'], 'hi': s.get('hi', ''), 'cat': s['cat'], 'fee': svc_fee(s['slug'], s['cat'])}
+    return out
+
+def apply_block(s, L='en'):
+    """Card shown at the top of each service page's form."""
+    if s['slug'] == 'rent-agreement': return ''
+    f = svc_fee(s['slug'], s['cat'])
+    hi = L == 'hi'
+    url = f"/apply?s={s['slug']}"
+    if f == 0:
+        price = 'मुफ्त' if hi else 'Free'
+        sub = 'हम शिकायत दर्ज करने में मदद करेंगे' if hi else 'We help you file it, no charge'
+    else:
+        price = f'₹{f:,}'
+        sub = '+ सरकारी फीस, अगर हो, असल दर पर' if hi else '+ government fee, if any, at actual'
+    return f'''<div class="apcard"><div><small>{'ऑनलाइन आवेदन करें' if hi else 'Apply online'}</small><b>{price}</b><span>{sub}</span></div>
+   <a class="btn apbtn" href="{url}">{'अभी आवेदन करें →' if hi else 'Apply now →'}</a></div>
+  <div class="apor"><span>{'या मुफ्त कॉलबैक मांगें' if hi else 'or ask for a free callback'}</span></div>'''
+
+
+def apply_page():
+    import json as _j
+    cat = svc_catalog()
+    docs = {s['slug']: s.get('docs', [])[:8] for s in S if s['slug'] in cat}
+    data = _j.dumps({'s': cat, 'd': docs}, ensure_ascii=False).replace('</', '<\\/')
+    clock_ic = _SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')
+    lock_ic = _SV('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>')
+    body = f'''<main class="cowrap">
+ <p class="lload" id="coload">Loading…</p>
+ <div class="wrap cog" id="applyw" hidden>
+  <div class="comain">
+   <a class="appback" id="apback" href="services.html">← Back to the service</a>
+   <h1>Apply for <span data-st></span></h1>
+   <p class="cosub">Share a few details and pay our service fee. We take it from there.</p>
+   <div class="coeta"><i>{clock_ic}</i><div><b>We call you, usually the same working day</b><p>Our team checks what you need, collects the documents on WhatsApp, and files the application with you. We work Monday to Saturday.</p></div></div>
+
+   <h2 class="coh">Your details</h2>
+   <div class="cocard codet">
+    <div class="fld"><label for="apname">Full name</label><input id="apname" autocomplete="name" placeholder="As on your ID"></div>
+    <div class="fld"><label for="apphone">Mobile number <span class="cov" id="apphonev" hidden>✓ Verified</span></label><input id="apphone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="10-digit mobile"></div>
+    <div class="fld"><label for="apstate">State</label><select id="apstate" data-states></select></div>
+    <div class="fld"><label for="apemail">Email <span class="optl">(optional)</span></label><input id="apemail" type="email" autocomplete="email" placeholder="For the receipt"></div>
+    <div class="fld apfull"><label for="apnote">Anything we should know? <span class="optl">(optional)</span></label><textarea id="apnote" rows="3" maxlength="500" placeholder="e.g. Tatkaal needed, name spelling differs on two documents…"></textarea><small class="hint">Please don't type Aadhaar, PAN or bank numbers here. We collect documents securely later.</small></div>
+   </div>
+
+   <div class="cocard apdocs" id="apdocs" hidden><h3>Documents you'll usually need</h3><ul class="list" id="apdoclist"></ul><p class="note">Keep clear photos ready. We tell you exactly what's needed for your case on the call.</p></div>
+
+   <div class="cocard conext"><h3>What happens after you apply</h3>
+    <ol><li><i>1</i><b>Order confirmed</b><span>You get an order ID and can track it in My Orders.</span></li><li><i>2</i><b>We call you</b><span>We check your case and collect documents on WhatsApp.</span></li><li><i>3</i><b>We apply with you</b><span>On the official portal. Government fees are paid at actual.</span></li></ol></div>
+  </div>
+
+  <aside class="coside"><div class="cobox">
+   <div class="codoc apdoc"><i class="apic" id="apic"></i><div><small>YOUR SERVICE</small><b data-st></b><a id="aplink" href="services.html">Service details →</a></div></div>
+   <div class="cototal"><small>Total payable</small><b data-total>₹0</b><span id="apgov">+ government fee, if any, at actual</span></div>
+   <button type="button" class="btn copay" id="appay">{lock_ic}<span id="appaytxt">Pay securely</span> →</button>
+   <p class="coerr" id="aperr" aria-live="polite"></p>
+   <p class="copm" id="appm">UPI · Cards · Netbanking · Wallets, via Cashfree</p>
+   <h3>Order summary</h3>
+   <div class="cosum" id="apsum"></div>
+   <div class="cotot"><span>Total now</span><b data-total>₹0</b></div>
+   <p class="coacct">Logged in as <b id="apwho"></b> · <a href="/my-orders">My Orders</a></p>
+  </div></aside>
+ </div>
+ <div class="appcard appempty" id="apmissing" hidden style="max-width:560px;margin:40px auto"><b>Service not found</b><p>Pick a service from our list to apply online.</p><a class="btn rgen" href="services.html">See all services</a></div>
+ <div class="cobar" id="apbar" hidden><div><small>Total now</small><b data-total>₹0</b></div><button type="button" class="btn copay" id="appay2">Pay securely →</button></div>
+</main>
+<script>window.BS_SVC={data};</script>'''
+    _app_page(APPLY, 'Apply online | BharatScheme', body, scripts=('data.js', 'site.js', 'account.js'))
+    # Same catalogue for the API, so prices are only ever set here
+    bdir = os.path.join(here, '..', '..', 'backend', 'src', 'lib')
+    if os.path.isdir(bdir):
+        open(os.path.join(bdir, 'services.json'), 'w').write(_j.dumps(cat, ensure_ascii=False, indent=1) + '\n')

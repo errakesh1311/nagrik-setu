@@ -153,3 +153,30 @@ test('profile: update name and email', async () => {
   const list = await req('/api/orders/mine');
   assert.deepEqual(list.body.orders, []);
 });
+
+test('email login creates an account', async () => {
+  const mailer = require('../src/lib/mailer');
+  cookie = '';
+  assert.equal((await req('/api/auth/email/send', { method: 'POST', body: { email: 'nope' } })).status, 400);
+  const s = await req('/api/auth/email/send', { method: 'POST', body: { email: 'Ravi@Example.com' } });
+  assert.equal(s.status, 200); assert.equal(s.body.email, 'ravi@example.com');
+  const code = mailer.devCodes.get('ravi@example.com');
+  // a code sent to an email can't be used as a phone code
+  assert.equal((await req('/api/auth/otp/verify', { method: 'POST', body: { phone: '9000000003', code } })).status, 400);
+  const v = await req('/api/auth/email/verify', { method: 'POST', body: { email: 'ravi@example.com', code } });
+  assert.equal(v.status, 200); assert.equal(v.body.user.email, 'ravi@example.com');
+});
+
+test('service order: server price, state required, free services skip payment', async () => {
+  const bad = await req('/api/orders', { method: 'POST', body: { service: 'pan-card-new', contact: { name: 'Ravi Kumar', phone: '9876500000' }, state: 'Narnia' } });
+  assert.equal(bad.status, 400);
+  const r = await req('/api/orders', { method: 'POST', body: { service: 'pan-card-new', contact: { name: 'Ravi Kumar', phone: '9876500000' }, state: 'Bihar', note: 'Need e-PAN fast', amount: 1 } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const { SERVICES } = require('../src/lib/pricing');
+  assert.equal(r.body.order.amount, SERVICES['pan-card-new'].fee);
+  assert.ok(r.body.payment.sessionId);
+  const free = await req('/api/orders', { method: 'POST', body: { service: 'cyber-crime-complaint', contact: { name: 'Ravi Kumar', phone: '9876500000' }, state: 'Bihar' } });
+  assert.equal(free.status, 201); assert.equal(free.body.free, true); assert.equal(free.body.payment, null);
+  const list = await req('/api/orders/mine');
+  assert.equal(list.body.orders.length, 2);
+});
