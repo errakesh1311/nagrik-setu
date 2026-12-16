@@ -140,7 +140,7 @@ def foot(L='en'):
  <div class="fcols">{cols}</div>
  <div class="fg">
   <div><a class="logo" href="{fn('index.html',L)}">{LOGO}<span>Bharat<i>Scheme</i></span></a><p style="margin-top:14px;max-width:34ch;font-size:15px">{t['tagline']}</p></div>
-  <div><h4>{t['company']}</h4><ul class="fl"><li><a href="{fn('index.html',L)}">{t['home']}</a></li><li><a href="{fn('services.html',L)}">{t['services']}</a></li><li><a href="schemes.html">{t['schemes']}</a></li><li><a href="tools.html">{t['tools']}</a></li><li><a href="blog.html">{t['guides']}</a></li><li><a href="about.html">{t['about']}</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms and refunds</a></li></ul></div>
+  <div><h4>{t['company']}</h4><ul class="fl"><li><a href="{fn('index.html',L)}">{t['home']}</a></li><li><a href="{fn('services.html',L)}">{t['services']}</a></li><li><a href="schemes.html">{t['schemes']}</a></li><li><a href="tools.html">{t['tools']}</a></li><li><a href="blog.html">{t['guides']}</a></li><li><a href="about.html">{t['about']}</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms and refunds</a></li><li><a href="sitemap.html">Sitemap</a></li></ul></div>
   <div><h4>{t['contact']}</h4><p style="font-size:15px">help@bharatscheme.com<br>+91 00000 00000<br>Your office address, City – PIN</p><p class="note" style="color:#7f95b0">{t['placeholder']}</p></div>
  </div>
  <div class="disc"><p>{t['disc']}</p><p style="margin:0">© <span id="yr"></span> BharatScheme. All rights reserved.</p></div>
