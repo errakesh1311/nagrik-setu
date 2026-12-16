@@ -31,6 +31,7 @@ def account_pages():
    <form id="lemailf" novalidate hidden>
     <label for="lemail">Enter your email to continue</label>
     <input id="lemail" class="lemail" type="email" autocomplete="email" placeholder="you@example.com" required>
+    <small class="lhint">New or existing account, both work. We email you a 6-digit code.</small>
     <button class="btn lbtn" id="lesend" type="submit">Email me a code</button>
     <button type="button" class="lnk lswitch" id="touse_phone" hidden>Use mobile number instead</button>
    </form>

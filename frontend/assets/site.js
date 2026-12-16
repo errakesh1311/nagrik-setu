@@ -98,3 +98,18 @@ if (hq) {
   }
 }
 }
+
+// "Continue editing your rent agreement" bar, like the reference site, when a draft is saved on this device
+(() => {
+  try {
+    if (/rent-agreement-(create|checkout)|\/login|\/my-order|\/dashboard|\/apply/.test(location.pathname)) return;
+    const d = JSON.parse(localStorage.getItem('bs_rent_builder_v2') || 'null');
+    if (!d || !(d.address || d.city || d.rent) || sessionStorage.getItem('bs_resume_x')) return;
+    const ann = document.querySelector('.ann'); if (!ann) return;
+    const hi = document.documentElement.lang === 'hi';
+    ann.classList.add('resume');
+    ann.innerHTML = (hi ? 'अपना रेंट एग्रीमेंट पूरा करें ' : `Continue editing your ${d.kind === 'Commercial' ? 'commercial' : 'residential'} rent agreement `) +
+      `<a href="/rent-agreement-create">${hi ? 'यहां क्लिक करें' : 'Click here'}</a><button type="button" aria-label="Close">×</button>`;
+    ann.querySelector('button').addEventListener('click', () => { sessionStorage.setItem('bs_resume_x', '1'); location.reload(); });
+  } catch (_) { }
+})();

@@ -14,7 +14,7 @@ async function api(path, { method = 'GET', body } = {}) {
   const j = await r.json().catch(() => ({}));
   return { status: r.status, ...j, ok: r.ok && j.ok !== false };
 }
-const safeNext = n => (n && /^\/(?!\/)[\w\-/?=&%.]*$/.test(n)) ? n : '/my-orders';
+const safeNext = n => (n && /^\/(?!\/)[\w\-/?=&%.]*$/.test(n)) ? n : '/dashboard';
 const nextUrl = () => safeNext(new URLSearchParams(location.search).get('next'));
 const waLink = text => /^\d{10,15}$/.test(C.whatsapp || '') ? `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(text)}` : '';
 function loadScript(src) { return new Promise((ok, no) => { if ($(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('load ' + src)); document.head.appendChild(s); }); }

@@ -1109,3 +1109,6 @@ body.appb .fwa{display:none}
 .gfake{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;border:1px solid #dadce0;border-radius:6px;font:500 15px Roboto,Arial,sans-serif;color:#3c4043;cursor:pointer}
 .gfake:hover{background:#f8f9fb;border-color:#c6cad1}
 .lmsg a{color:#128c4a;font-weight:700}
+.ann.resume{position:relative;padding-right:40px}.ann.resume a{color:#1d4ed8;font-weight:700;margin-left:4px}
+.ann.resume button{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:#555}
+.lhint{display:block;margin-top:6px;font-size:12.5px;color:#6b7280}
