@@ -102,8 +102,8 @@ if (L) {
     busy(b, false);
     if (r.status === 503) { notReady(mode === 'phone' ? 'Login with mobile OTP' : 'Login with email'); return; }
     if (!r.ok) { msg(r.error || 'Could not send the code.'); return; }
-    $('#lsent').innerHTML = mode === 'email' ? `We've emailed a 6-digit code to <b>${esc(label)}</b>` : `We've sent a 6-digit code by SMS to <b>${esc(label)}</b>`;
-    $('#lhelp').textContent = mode === 'email' ? 'Check your inbox and spam folder. No code? Sign in with your phone number instead.' : 'It can take up to a minute. No SMS? Use your email instead.';
+    $('#lsent').innerHTML = mode === 'email' ? `We've emailed a 6-digit code to <b>${esc(label)}</b>` : `We've sent a 6-digit code to <b>${esc(label)}</b> by SMS`;
+    $('#lhelp').textContent = mode === 'email' ? 'Check your inbox and spam folder. No code? Sign in with your phone number instead.' : 'It can take up to a minute. Sometimes the code comes as a phone call instead of an SMS. Still nothing? Use your email instead.';
     $('#lcode').value = ''; show('code'); countdown(r.resendIn || 30);
   }
   function countdown(s) {
