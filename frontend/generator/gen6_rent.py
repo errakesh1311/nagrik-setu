@@ -3,7 +3,7 @@
 
 # Our service fees, in rupees. Leave as None to show "₹ —" until you decide.
 RENT_FEES = {'start': None, 'pdf': None, 'doorstep': None, 'registered': None}
-fee = lambda k: f"₹{RENT_FEES[k]:,}" if RENT_FEES.get(k) else '₹ —'
+fee = lambda k: f"₹{RENT_FEES[k]:,}" if RENT_FEES.get(k) else ''
 CREATE = 'rent-agreement-create.html'
 
 RENT_FAQS = [
@@ -56,15 +56,15 @@ def rent_page():
              'Make a rent agreement online with e-stamp paper. See your draft build as you type, get it checked and stamped for your state, and delivered as a PDF or printed copy.',
              'rent-agreement.html', ''.join(f'<script type="application/ld+json">{json.dumps(x)}</script>' for x in ld), active='services')
     toc = ''.join(f'<li class="{"sub" if len(t)>2 else ""}"><a href="#{t[0]}">{e(t[1])}</a></li>' for t in TOC)
-    states = ''.join(f'<tr><td><b>{e(s)}</b></td><td>{e(r)}</td><td>{e(p)}</td></tr>' for s,r,p in STATES_TBL)
-    faqs = ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q,a in RENT_FAQS)
+    states = ''.join(f'<tr><td data-l="State"><b>{e(s)}</b></td><td data-l="Registration">{e(r)}</td><td data-l="Official site"><a href="https://{p}" target="_blank" rel="noopener nofollow">{e(p)} ↗</a></td></tr>' for s,r,p in STATES_TBL)
+    faqs = ''.join(f'<details><summary><span>{e(q)}</span><i aria-hidden="true"></i></summary><p>{e(a)}</p></details>' for q,a in RENT_FAQS)
     pv = href(BY['tenant-police-verification']) if 'tenant-police-verification' in BY else 'services.html'
     rel = ''.join(acard(x) for x in [a for a in A if a['svc'] in ('rent-agreement','tenant-police-verification','affidavit')][:3])
     h += f'''<section class="rh2"><div class="wrap rh2g">
  <div>
   <nav class="crumb"><a href="index.html">Home</a> › <a href="services.html">Services</a> › <span>Rent agreement</span></nav>
   <h1>Rent Agreement with e-Stamp Paper</h1>
-  <p class="rh2p">Starting from <b>{fee('start')}</b> + stamp duty</p>
+  <p class="rh2p">{f"Starting from <b>{fee('start')}</b> + stamp duty" if fee('start') else "Clear upfront price · stamp duty at actual cost"}</p>
   <p class="rh2d">Make your rent agreement online and watch the draft build as you type. We check it, add e-stamp paper of the right value for your state, and send it as a PDF or a printed copy at your door.</p>
   <div class="rh2b"><span><i>📜</i>e-Stamp paper</span><span><i>🚚</i>Doorstep delivery</span><span><i>✍️</i>Free changes before stamping</span></div>
  </div><div></div>
@@ -72,9 +72,9 @@ def rent_page():
 
 <div class="wrap rbody">
  <article class="rart">
-  <nav class="rtoc" aria-label="Table of contents"><b>Table of contents</b><ol>{toc}</ol></nav>
-
   <div class="rmcard">{start_card(' m')}</div>
+
+  <nav class="rtoc" aria-label="Table of contents"><b>Table of contents</b><ol>{toc}</ol></nav>
 
   <h2 id="what">What is a rent agreement?</h2>
   <p>A rent agreement is a written contract between the owner of a property (the landlord) and the person renting it (the tenant). It records the rent, the security deposit, how long the tenancy lasts, who pays for what, and how either side can end it.</p>
@@ -90,7 +90,7 @@ def rent_page():
 
   <h2 id="duty">Stamp duty and registration: state by state</h2>
   <p>Stamp duty depends on the state, the rent, the deposit and the length of the agreement. Some states charge a small fixed amount for short agreements; others charge a percentage of the total rent. Rates change often, so we confirm the exact amount for your agreement before you pay.</p>
-  <div class="scroll"><table class="cmp rst"><thead><tr><th>State</th><th>Registration for an 11-month agreement?</th><th>Official site</th></tr></thead><tbody>{states}</tbody></table></div>
+  <div class="rtbl"><table class="cmp rst"><thead><tr><th>State</th><th>Registration for an 11-month agreement?</th><th>Official site</th></tr></thead><tbody>{states}</tbody></table></div>
   <p class="note">General guidance only. For any state not listed here, we'll tell you what applies when you send your draft.</p>
 
   <h2 id="regnot">Registered vs notarised rent agreement</h2>
@@ -114,7 +114,8 @@ def rent_page():
 
   <h2 id="sample">Rent agreement sample format</h2>
   <p>Here is a filled example with made-up names. Your agreement follows the same structure with your own details and the terms you choose.</p>
-  <div class="rsamp"><div class="pgwrap" id="rsamplewrap"><div class="pages" id="rsample"></div></div></div>
+  <div class="rsamp" id="rsampbox"><div class="pgwrap" id="rsamplewrap"><div class="pages" id="rsample"></div></div>
+   <div class="rsampfade"><button type="button" class="btn gh" id="rsampmore">Show the full sample ↓</button></div></div>
 
   <h2 id="clauses">Important clauses in a rent agreement</h2>
   <ul class="list">
@@ -146,9 +147,9 @@ def rent_page():
 
   <h2 id="price">Price</h2>
   <div class="plans rplans">
-   <div class="plan"><h3>e-Stamped PDF</h3><div class="pfee">{fee('pdf')}<small> + stamp duty</small></div><ul><li>Draft checked by our team</li><li>e-Stamp of the right value</li><li>Stamped copy as PDF</li></ul><a class="btn gh" href="{CREATE}?delivery=e-Stamped%20PDF">Choose</a></div>
-   <div class="plan pop"><span class="ptag">Most chosen</span><h3>Printed at your door</h3><div class="pfee">{fee('doorstep')}<small> + stamp duty</small></div><ul><li>Everything in the PDF plan</li><li>Printed on stamp paper</li><li>Delivered for signing</li></ul><a class="btn y" href="{CREATE}?delivery=Printed%20copy%20at%20doorstep">Choose</a></div>
-   <div class="plan"><h3>Registered</h3><div class="pfee">{fee('registered')}<small> + duty + fees</small></div><ul><li>Everything in the printed plan</li><li>Sub-registrar appointment</li><li>Help on the day</li></ul><a class="btn gh" href="{CREATE}?delivery=Registered%20agreement">Choose</a></div>
+   <div class="plan"><h3>e-Stamped PDF</h3><div class="pfee">{fee('pdf') or '<span class=pask>Price on request</span>'}<small> + stamp duty</small></div><ul><li>Draft checked by our team</li><li>e-Stamp of the right value</li><li>Stamped copy as PDF</li></ul><a class="btn gh" href="{CREATE}?delivery=e-Stamped%20PDF">Choose</a></div>
+   <div class="plan pop"><span class="ptag">Most chosen</span><h3>Printed at your door</h3><div class="pfee">{fee('doorstep') or '<span class=pask>Price on request</span>'}<small> + stamp duty</small></div><ul><li>Everything in the PDF plan</li><li>Printed on stamp paper</li><li>Delivered for signing</li></ul><a class="btn y" href="{CREATE}?delivery=Printed%20copy%20at%20doorstep">Choose</a></div>
+   <div class="plan"><h3>Registered</h3><div class="pfee">{fee('registered') or '<span class=pask>Price on request</span>'}<small> + duty + fees</small></div><ul><li>Everything in the printed plan</li><li>Sub-registrar appointment</li><li>Help on the day</li></ul><a class="btn gh" href="{CREATE}?delivery=Registered%20agreement">Choose</a></div>
   </div>
   <p class="note">Stamp duty and registration fees are paid to the government at actual cost. Moving in? Many cities also need <a href="{pv}">tenant police verification</a>, which we can help with too.</p>
 

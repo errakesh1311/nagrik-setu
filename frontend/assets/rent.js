@@ -144,7 +144,17 @@ $$('.rcardpg').forEach(sideHost => {
   const w = sideHost.parentElement; const fit = () => { if (!w.clientWidth) return; const sc = w.clientWidth / PAGE_W; sideHost.style.transform = `scale(${sc})`; w.style.height = Math.round(1123 * sc * .62) + 'px'; }; fit(); addEventListener('resize', fit);
 });
 const sw = $('#rsamplewrap');
-if (sw) { const host = $('#rsample'); render(host, SAMPLE, 'Sample – made-up names'); const fit = () => scaleTo(sw, host); fit(); addEventListener('resize', fit); }
+if (sw) {
+  const host = $('#rsample'); const n = render(host, SAMPLE, 'Sample – made-up names'); const fit = () => scaleTo(sw, host); fit(); addEventListener('resize', fit);
+  const box = $('#rsampbox'), more = $('#rsampmore');
+  if (box && more) { more.textContent = `Show all ${n} pages ↓`; more.addEventListener('click', () => { const open = box.classList.toggle('open'); more.textContent = open ? 'Show less ↑' : `Show all ${n} pages ↓`; if (!open) box.scrollIntoView({ block: 'start' }); }); }
+}
+const stk = $('.rsticky');
+if (stk && 'IntersectionObserver' in window) {
+  const seen = new Set();
+  const io = new IntersectionObserver(es => { es.forEach(en => en.isIntersecting ? seen.add(en.target) : seen.delete(en.target)); stk.classList.toggle('off', seen.size > 0); });
+  $$('.rmcard .rsc, .rh2, footer').forEach(x => io.observe(x));
+}
 $$('[data-rkind]').forEach(sel => { const go = sel.parentElement.querySelector('[data-rgo]'); const u = () => { go.href = go.getAttribute('href').split('?')[0] + '?type=' + sel.value; }; sel.addEventListener('change', u); u(); });
 
 // ---------- builder ----------
