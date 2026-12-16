@@ -1,12 +1,11 @@
 # v9: login, checkout and order status pages (logic in assets/account.js).
 
-def _app_page(name, title, body, scripts=('data.js', 'site.js', 'rent.js', 'account.js')):
+def _app_page(name, title, body, scripts=('data.js', 'site.js', 'rent.js', 'account.js'), header=True):
     h = head(title, title, name, noindex=True)
     h = h[:h.index('<body')] + '<body class="acct">\n'
-    h += f'''<header class="apph"><div class="wrap"><a class="rlogo" href="index.html" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
+    h += (f'''<header class="apph"><div class="wrap"><a class="rlogo" href="index.html" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
  <a class="apphelp" href="#" data-wa="Hi BharatScheme, I need help with my rent agreement."><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3a.4.4 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg><span>Need help? Chat on WhatsApp</span></a></div></header>
-{body}
-''' + ''.join(f'<script src="{s}"></script>\n' for s in scripts) + '</body>\n</html>\n'
+''' if header else '') + body + '\n' + ''.join(f'<script src="{s}"></script>\n' for s in scripts) + '</body>\n</html>\n'
     write(name, h)
 
 
@@ -15,46 +14,35 @@ def account_pages():
     ic = RI  # icons from gen6_rent
 
     # ---------------- login ----------------
-    login = f'''<main class="lwrap" id="login">
- <section class="lside" aria-hidden="true">
-  <div class="lsidein"><span class="smkick">BharatScheme</span>
-   <h2>Your agreement is <em>saved</em> and waiting.</h2>
-   <p>Log in so we can link the order to you and send updates about it.</p>
-   <ul>
-    <li><i>{ic['check']}</i>Your draft stays exactly as you left it</li>
-    <li><i>{ic['check']}</i>Track your order and download the PDF later</li>
-    <li><i>{ic['check']}</i>We never ask for your OTP on a call</li>
-   </ul>
-   <div class="ldoc"><i></i><i></i><i></i><i></i><i></i><b>{ic['stamp']}</b></div>
+    login = f'''<main class="lwrap2" id="login">
+ <div class="lcard2">
+  <a class="llogo" href="index.html" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
+  <h1>Log in to BharatScheme</h1>
+  <p class="lnote" id="lnote" hidden>Please log in to continue.</p>
+  <p class="lload" id="lload">Loading…</p>
+  <div id="lotp" hidden>
+   <form id="lstep1" novalidate>
+    <label for="lphone">Enter your number to continue</label>
+    <div class="lph"><span><b class="lflag" aria-hidden="true"></b>+91</span><input id="lphone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="Enter your number" maxlength="10" required></div>
+    <button class="btn lbtn" id="lsend" type="submit">Request OTP</button>
+   </form>
+   <form id="lstep2" novalidate hidden>
+    <label>Enter the 6-digit OTP sent to <b id="lto"></b></label>
+    <div class="otp">{''.join(f'<input inputmode="numeric" autocomplete="{"one-time-code" if i == 0 else "off"}" maxlength="1" aria-label="Digit {i+1}">' for i in range(6))}</div>
+    <button class="btn lbtn" id="lverify" type="submit">Verify and continue</button>
+    <div class="lrow"><button type="button" class="lnk" id="lchange">Change number</button><button type="button" class="lnk" id="lresend" disabled>Resend OTP</button></div>
+   </form>
   </div>
- </section>
- <section class="lmain">
-  <div class="lcard">
-   <h1>Log in to continue</h1>
-   <p class="lsub">Use your mobile number or your Google account.</p>
-   <p class="lload" id="lload">Loading…</p>
-   <div id="lotp" hidden>
-    <form id="lstep1" novalidate>
-     <label for="lphone">Mobile number</label>
-     <div class="lph"><span>+91</span><input id="lphone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="10-digit mobile number" maxlength="10" required></div>
-     <button class="btn lbtn" id="lsend" type="submit">Send code</button>
-    </form>
-    <form id="lstep2" novalidate hidden>
-     <label>Enter the 6-digit code sent to <b id="lto"></b></label>
-     <div class="otp">{''.join(f'<input inputmode="numeric" autocomplete="{"one-time-code" if i == 0 else "off"}" maxlength="1" aria-label="Digit {i+1}">' for i in range(6))}</div>
-     <button class="btn lbtn" id="lverify" type="submit">Verify and continue</button>
-     <div class="lrow"><button type="button" class="lnk" id="lchange">← Change number</button><button type="button" class="lnk" id="lresend" disabled>Resend code</button></div>
-    </form>
-   </div>
-   <div class="lor" id="lor" hidden><span>or</span></div>
-   <div id="lgoogle" hidden><div id="gbtn" class="gbtn"></div></div>
-   <div id="lnone" hidden class="lnone"><b>Login is being set up</b><p>You can still send us your agreement on WhatsApp and we'll take it from there.</p><a class="btn lbtn" id="lnonewa" href="#">Continue on WhatsApp</a></div>
-   <p class="lmsg" id="lmsg" aria-live="polite"></p>
-   <p class="lfine">By continuing you agree to our <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>. BharatScheme is a private service, not a government website.</p>
-  </div>
- </section>
+  <div class="lor" id="lor" hidden><span>OR</span></div>
+  <div id="lgoogle" hidden><div id="gbtn" class="gbtn"></div></div>
+  <div id="lnone" hidden class="lnone"><b>Login is being set up</b><p>You can still send us your agreement on WhatsApp and we'll take it from there.</p><a class="btn lbtn" id="lnonewa" href="#">Continue on WhatsApp</a></div>
+  <p class="lmsg" id="lmsg" aria-live="polite"></p>
+  <p class="lsafe">{_SV('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>')}Your draft is saved · we never spam your number</p>
+  <p class="lfine">By continuing, you agree to our <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>
+ </div>
+ <p class="lbelow">BharatScheme is a private service, not a government website. We never ask for your OTP on a call.</p>
 </main>'''
-    _app_page('login.html', 'Log in | BharatScheme', login, scripts=('data.js', 'site.js', 'account.js'))
+    _app_page('login.html', 'Log in | BharatScheme', login, scripts=('data.js', 'site.js', 'account.js'), header=False)
 
     # ---------------- checkout ----------------
     addon = lambda k, icon, title, sub, extra='': f'''<div class="coitem" data-addon="{k}"><i>{icon}</i><div class="cobody"><b>{title}</b><p>{sub}</p>{extra}<button type="button" class="lnk corm" hidden>Remove</button></div><button type="button" class="coadd"></button></div>'''

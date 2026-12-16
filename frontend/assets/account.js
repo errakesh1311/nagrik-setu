@@ -32,6 +32,7 @@ if (L) {
   const step = n => { $('#lstep1').hidden = n !== 1; $('#lstep2').hidden = n !== 2; msg(''); if (n === 2) $$('.otp input')[0].focus(); };
   const busy = (b, on, label) => { if (!b.dataset.l) b.dataset.l = b.textContent; b.disabled = on; b.textContent = on ? (label || b.dataset.l) : b.dataset.l; };
 
+  if (new URLSearchParams(location.search).get('next')) $('#lnote').hidden = false;
   (async () => {
     const me = await api('/api/auth/me');
     if (me.ok) { location.replace(nextUrl()); return; }
@@ -48,7 +49,7 @@ if (L) {
           const r = await api('/api/auth/google', { method: 'POST', body: { credential: resp.credential } });
           if (r.ok) location.replace(nextUrl()); else msg(r.error || 'Google sign-in failed.');
         } });
-        google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(360, $('#gbtn').clientWidth || 320) });
+        google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', shape: 'rectangular', text: 'continue_with', logo_alignment: 'center', width: Math.min(400, $('#gbtn').clientWidth || 320) });
       } catch (_) { $('#lgoogle').hidden = true; $('#lor').hidden = true; }
     }
   })();
@@ -66,7 +67,7 @@ if (L) {
   }
   function countdown(s) {
     clearInterval(timer); const b = $('#lresend'); b.disabled = true;
-    const tick = () => { b.textContent = s > 0 ? `Resend code in ${s}s` : 'Resend code'; if (s-- <= 0) { clearInterval(timer); b.disabled = false; } };
+    const tick = () => { b.textContent = s > 0 ? `Resend OTP in ${s}s` : 'Resend OTP'; if (s-- <= 0) { clearInterval(timer); b.disabled = false; } };
     tick(); timer = setInterval(tick, 1000);
   }
   async function verify() {
