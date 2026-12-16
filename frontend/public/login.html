@@ -12,14 +12,16 @@
 <meta property="og:title" content="Log in | BharatScheme"><meta property="og:description" content="Log in | BharatScheme"><meta property="og:type" content="website"><meta property="og:image" content="https://bharatscheme.com/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700;800&family=Roboto:wght@400;500;700&family=Mukta:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=fbb57665">
+<link rel="stylesheet" href="site.css?v=f9fa7aa4">
 
 </head>
 <body class="acct">
 <main class="lwrap2" id="login">
  <div class="lcard2">
   <a class="llogo" href="/" aria-label="BharatScheme home"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#fcd209"/><path d="M7 27c5-11 21-11 26 0" stroke="#022b50" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M13 27v-5M20 27v-8M27 27v-5" stroke="#022b50" stroke-width="2.8" stroke-linecap="round"/><path d="M6 30.5h28" stroke="#022b50" stroke-width="3.2" stroke-linecap="round"/></svg><span>Bharat<i>Scheme</i></span></a>
+  <ol class="lsteps" id="lsteps" hidden><li class="done"><i>✓</i><span id="lstep1lbl">Draft</span></li><li class="now"><i>2</i><span>Login</span></li><li><i>3</i><span>Pay</span></li></ol>
   <h1 id="ltitle">Log in to BharatScheme</h1>
+  <p class="lctx" id="lctx" hidden></p>
   <p class="lnew" id="lnew">New here? <a href="/login?signup=1" id="lsignup">Create a free account</a>. It takes 30 seconds.</p>
   <p class="lnote" id="lnote" hidden>Please log in to continue.</p>
   <p class="lload" id="lload">Loading…</p>
@@ -38,10 +40,12 @@
     <button type="button" class="lnk lswitch" id="touse_phone" hidden>Use mobile number instead</button>
    </form>
    <form id="lstep2" novalidate hidden>
-    <label>Enter the 6-digit code sent to <b id="lto"></b></label>
-    <div class="otp"><input inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="Digit 1"><input inputmode="numeric" autocomplete="off" maxlength="1" aria-label="Digit 2"><input inputmode="numeric" autocomplete="off" maxlength="1" aria-label="Digit 3"><input inputmode="numeric" autocomplete="off" maxlength="1" aria-label="Digit 4"><input inputmode="numeric" autocomplete="off" maxlength="1" aria-label="Digit 5"><input inputmode="numeric" autocomplete="off" maxlength="1" aria-label="Digit 6"></div>
-    <button class="btn lbtn" id="lverify" type="submit">Verify and continue</button>
-    <div class="lrow"><button type="button" class="lnk" id="lchange">← Change</button><button type="button" class="lnk" id="lresend" disabled>Resend OTP</button></div>
+    <p class="lsent" id="lsent"></p>
+    <button type="button" class="lnk ledit" id="lchange">Edit</button>
+    <p class="lhelp" id="lhelp"></p>
+    <input class="otp1" id="lcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="6-digit code">
+    <div class="lrow2"><span>Didn't get it?</span><button type="button" class="lnk" id="lresend" disabled>Resend</button></div>
+    <button class="btn lbtn" id="lverify" type="submit">Continue</button>
    </form>
   </div>
   <div class="lor" id="lor" hidden><span>OR</span></div>
@@ -55,6 +59,6 @@
 </main>
 <script src="data.js?v=560f4f59"></script>
 <script src="site.js?v=ef28dff9"></script>
-<script src="account.js?v=ed57757c"></script>
+<script src="account.js?v=5a83664a"></script>
 </body>
 </html>

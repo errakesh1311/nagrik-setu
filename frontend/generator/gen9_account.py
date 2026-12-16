@@ -17,7 +17,9 @@ def account_pages():
     login = f'''<main class="lwrap2" id="login">
  <div class="lcard2">
   <a class="llogo" href="index.html" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
+  <ol class="lsteps" id="lsteps" hidden><li class="done"><i>✓</i><span id="lstep1lbl">Draft</span></li><li class="now"><i>2</i><span>Login</span></li><li><i>3</i><span>Pay</span></li></ol>
   <h1 id="ltitle">Log in to BharatScheme</h1>
+  <p class="lctx" id="lctx" hidden></p>
   <p class="lnew" id="lnew">New here? <a href="/login?signup=1" id="lsignup">Create a free account</a>. It takes 30 seconds.</p>
   <p class="lnote" id="lnote" hidden>Please log in to continue.</p>
   <p class="lload" id="lload">Loading…</p>
@@ -36,10 +38,12 @@ def account_pages():
     <button type="button" class="lnk lswitch" id="touse_phone" hidden>Use mobile number instead</button>
    </form>
    <form id="lstep2" novalidate hidden>
-    <label>Enter the 6-digit code sent to <b id="lto"></b></label>
-    <div class="otp">{''.join(f'<input inputmode="numeric" autocomplete="{"one-time-code" if i == 0 else "off"}" maxlength="1" aria-label="Digit {i+1}">' for i in range(6))}</div>
-    <button class="btn lbtn" id="lverify" type="submit">Verify and continue</button>
-    <div class="lrow"><button type="button" class="lnk" id="lchange">← Change</button><button type="button" class="lnk" id="lresend" disabled>Resend OTP</button></div>
+    <p class="lsent" id="lsent"></p>
+    <button type="button" class="lnk ledit" id="lchange">Edit</button>
+    <p class="lhelp" id="lhelp"></p>
+    <input class="otp1" id="lcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="6-digit code">
+    <div class="lrow2"><span>Didn't get it?</span><button type="button" class="lnk" id="lresend" disabled>Resend</button></div>
+    <button class="btn lbtn" id="lverify" type="submit">Continue</button>
    </form>
   </div>
   <div class="lor" id="lor" hidden><span>OR</span></div>

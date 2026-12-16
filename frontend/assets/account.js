@@ -31,13 +31,26 @@ if (L) {
   const qs0 = new URLSearchParams(location.search);
   const msg = (t, ok) => { const m = $('#lmsg'); m.textContent = t || ''; m.className = 'lmsg' + (ok ? ' ok' : ''); };
   const busy = (b, on, label) => { if (!b.dataset.l) b.dataset.l = b.textContent; b.disabled = on; b.textContent = on ? (label || b.dataset.l) : b.dataset.l; };
-  if (qs0.get('signup')) { $('#ltitle').textContent = 'Create your free account'; $('#lnew').innerHTML = 'Already have an account? <a href="/login' + (qs0.get('next') ? '?next=' + encodeURIComponent(qs0.get('next')) : '') + '">Log in</a>. It works the same way.'; document.title = 'Create account | BharatScheme'; }
-  else if (qs0.get('next')) { $('#lnote').hidden = false; $('#lsignup').href = '/login?signup=1&next=' + encodeURIComponent(qs0.get('next')); }
+  const nx = qs0.get('next') || '';
+  if (/rent-agreement-checkout/.test(nx)) {
+    let kind = 'Residential'; try { kind = (JSON.parse(localStorage.getItem('bs_rent_builder_v2') || '{}').kind) || kind; } catch (_) { }
+    $('#lsteps').hidden = false; $('#ltitle').innerHTML = `Your ${esc(kind)} Rent Agreement is ready <span class="lok">✓</span>`;
+    $('#lctx').hidden = false; $('#lctx').textContent = 'Log in to review and complete your order';
+  } else if (/^\/apply\?s=/.test(nx)) {
+    const sl = new URLSearchParams(nx.split('?')[1]).get('s') || '';
+    const t = ((window.SITE_IDX_ALL || {}).en || []).find(x => x.u === '/service-' + sl || (sl === 'hsrp-number-plate' && x.u === '/hsrp'));
+    $('#lsteps').hidden = false; $('#lstep1lbl').textContent = 'Service';
+    $('#ltitle').textContent = t ? `Apply for ${t.t}` : 'Almost there';
+    $('#lctx').hidden = false; $('#lctx').textContent = 'Log in to fill your details and complete your order';
+  }
+  if (qs0.get('signup')) { if ($('#lsteps').hidden) $('#ltitle').textContent = 'Create your free account'; $('#lnew').innerHTML = 'Already have an account? <a href="/login' + (qs0.get('next') ? '?next=' + encodeURIComponent(qs0.get('next')) : '') + '">Log in</a>. It works the same way.'; document.title = 'Create account | BharatScheme'; }
+  else if (qs0.get('next')) { if ($('#lsteps').hidden) $('#lnote').hidden = false; $('#lsignup').href = '/login?signup=1&next=' + encodeURIComponent(qs0.get('next')); }
   // which form shows: 'phone', 'email' or the code step
   const show = which => {
     $('#lstep1').hidden = which !== 'phone'; $('#lemailf').hidden = which !== 'email'; $('#lstep2').hidden = which !== 'code';
     $('#touse_email').hidden = false; $('#touse_phone').hidden = false;
-    msg(''); if (which === 'code') $$('.otp input')[0].focus(); if (which === 'email') $('#lemail').focus();
+    const code = which === 'code'; $('#lnew').hidden = code; if (opts.google !== undefined) { $('#lor').hidden = code; $('#lgoogle').hidden = code; }
+    msg(''); if (code) $('#lcode').focus(); if (which === 'email') $('#lemail').focus();
   };
 
   (async () => {
@@ -89,35 +102,30 @@ if (L) {
     busy(b, false);
     if (r.status === 503) { notReady(mode === 'phone' ? 'Login with mobile OTP' : 'Login with email'); return; }
     if (!r.ok) { msg(r.error || 'Could not send the code.'); return; }
-    $('#lto').textContent = label;
-    $$('.otp input').forEach(i => { i.value = ''; }); show('code'); countdown(r.resendIn || 30);
-    if (mode === 'email') msg('Check your inbox, and the spam folder too.', true);
+    $('#lsent').innerHTML = mode === 'email' ? `We've emailed a 6-digit code to <b>${esc(label)}</b>` : `We've sent a 6-digit code by SMS to <b>${esc(label)}</b>`;
+    $('#lhelp').textContent = mode === 'email' ? 'Check your inbox and spam folder. No code? Sign in with your phone number instead.' : 'It can take up to a minute. No SMS? Use your email instead.';
+    $('#lcode').value = ''; show('code'); countdown(r.resendIn || 30);
   }
   function countdown(s) {
     clearInterval(timer); const b = $('#lresend'); b.disabled = true;
-    const tick = () => { b.textContent = s > 0 ? `Resend code in ${s}s` : 'Resend code'; if (s-- <= 0) { clearInterval(timer); b.disabled = false; } };
+    const tick = () => { b.textContent = s > 0 ? `Resend in ${s}s` : 'Resend code'; if (s-- <= 0) { clearInterval(timer); b.disabled = false; } };
     tick(); timer = setInterval(tick, 1000);
   }
   async function verify() {
-    const code = $$('.otp input').map(i => i.value).join('');
-    if (code.length !== 6) { msg('Please enter all 6 digits.'); return; }
+    const code = $('#lcode').value.replace(/\D/g, '');
+    if (code.length !== 6) { msg('Please enter the 6-digit code.'); $('#lcode').focus(); return; }
     const b = $('#lverify'); busy(b, true, 'Checking…');
     const r = mode === 'phone' ? await api('/api/auth/otp/verify', { method: 'POST', body: { phone: target, code } })
       : await api('/api/auth/email/verify', { method: 'POST', body: { email: target, code } });
     if (r.ok) { msg('Done. Taking you in…', true); location.replace(nextUrl()); return; }
-    busy(b, false); msg(r.error || 'Wrong code.'); $$('.otp input').forEach(i => { i.value = ''; }); $$('.otp input')[0].focus();
+    busy(b, false); msg(r.error || 'Wrong code.'); $('#lcode').value = ''; $('#lcode').focus();
   }
   $('#lstep1').addEventListener('submit', e => { e.preventDefault(); send(); });
   $('#lemailf').addEventListener('submit', e => { e.preventDefault(); send(); });
   $('#lstep2').addEventListener('submit', e => { e.preventDefault(); verify(); });
   $('#lresend').addEventListener('click', () => send());
   $('#lchange').addEventListener('click', () => { clearInterval(timer); show(mode); });
-  const boxes = $$('.otp input');
-  boxes.forEach((i, k) => {
-    i.addEventListener('input', () => { i.value = i.value.replace(/\D/g, '').slice(-1); if (i.value && k < 5) boxes[k + 1].focus(); if (boxes.every(x => x.value)) verify(); });
-    i.addEventListener('keydown', e => { if (e.key === 'Backspace' && !i.value && k) boxes[k - 1].focus(); });
-    i.addEventListener('paste', e => { const t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6); if (t.length > 1) { e.preventDefault(); t.split('').forEach((c, j) => { if (boxes[j]) boxes[j].value = c; }); (boxes[t.length] || boxes[5]).focus(); if (t.length === 6) verify(); } });
-  });
+  $('#lcode').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); msg(''); if (e.target.value.length === 6) verify(); });
 }
 
 /* ============ CHECKOUT ============ */
