@@ -31,6 +31,7 @@ app.get('/', (req, res) => res.json({ ok: true, service: 'BharatScheme API' }));
 app.use('/api/leads', require('./routes/leads'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/orders', require('./routes/orders'));
+app.use('/api/admin', require('./routes/admin'));
 
 // Lead dashboard: https://api.bharatscheme.com/admin
 app.use('/admin', express.static(path.join(__dirname, '..', 'public', 'admin'), { index: 'index.html' }));

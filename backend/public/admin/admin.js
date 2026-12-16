@@ -127,5 +127,13 @@
     if (l && (l.notes || '') !== el.value) update(id, { notes: el.value });
   });
 
+  $('#smstest').addEventListener('click', async () => {
+    const ph = prompt('Send a test OTP SMS to which mobile number?');
+    if (!ph) return;
+    try {
+      const r = await api('/api/admin/sms-test', { method: 'POST', body: JSON.stringify({ phone: ph }) });
+      alert((r.ok ? '✅ ' + r.result : '❌ ' + (r.error || 'Failed')) + '\n\nProvider: ' + r.provider + (r.balance ? '\nBalance: ' + JSON.stringify(r.balance) : '') + (r.provider_reply ? '\nProvider reply: ' + JSON.stringify(r.provider_reply) : ''));
+    } catch (e) { if (e.message !== '401') alert('Could not run the test: ' + e.message); }
+  });
   token ? start() : show('login');
 })();

@@ -26,13 +26,23 @@ async function sendOtp(phone, code, fetchImpl = global.fetch) {
     const url = `https://control.msg91.com/api/v5/otp?template_id=${encodeURIComponent(s.msg91TemplateId)}&mobile=91${phone}&otp=${code}`;
     r = await fetchImpl(url, { method: 'POST', headers: { authkey: s.msg91AuthKey, 'Content-Type': 'application/json' }, body: '{}', signal: ctl });
     body = await r.json().catch(() => ({}));
-    if (!r.ok || body.type !== 'success') throw new Error(`MSG91: ${body.message || r.status}`);
+    if (!r.ok || body.type !== 'success') throw Object.assign(new Error(`MSG91: ${body.message || r.status}`), { provider: body, providerFail: true });
   } else {
     const tpl = s.twoFactorTemplate ? `/${encodeURIComponent(s.twoFactorTemplate)}` : '';
     r = await fetchImpl(`https://2factor.in/API/V1/${encodeURIComponent(s.twoFactorKey)}/SMS/+91${phone}/${code}${tpl}`, { signal: ctl });
     body = await r.json().catch(() => ({}));
-    if (!r.ok || body.Status !== 'Success') throw new Error(`2Factor: ${body.Details || r.status}`);
+    if (!r.ok || body.Status !== 'Success') throw Object.assign(new Error(`2Factor: ${body.Details || r.status}`), { provider: body, providerFail: true });
   }
 }
 
-module.exports = { sendOtp, ready, devCodes };
+// For the admin "Test SMS" button: account balance where the provider offers it
+async function balance(fetchImpl = global.fetch) {
+  const s = config.sms;
+  if (s.provider === '2factor' && s.twoFactorKey) {
+    const r = await fetchImpl(`https://2factor.in/API/V1/${encodeURIComponent(s.twoFactorKey)}/BAL/SMS`, { signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined });
+    return await r.json().catch(() => ({ status: r.status }));
+  }
+  return null;
+}
+
+module.exports = { sendOtp, ready, devCodes, balance };

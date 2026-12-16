@@ -60,3 +60,4 @@ router.patch('/:id(\\d+)', admin, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.admin = admin;

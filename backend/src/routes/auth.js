@@ -27,7 +27,12 @@ router.post('/otp/send', sendLimiter, async (req, res) => {
     if (!sms.ready()) return res.status(503).json({ ok: false, error: 'OTP login is not set up yet. Please continue with Google, or try again later.' });
     const r = await users.issueOtp(phone);
     if (r.error) return res.status(429).json({ ok: false, error: r.error, retryAfter: r.retryAfter });
-    await sms.sendOtp(phone, r.code);
+    try { await sms.sendOtp(phone, r.code); }
+    catch (e) {
+      if (!e.providerFail) throw e;
+      console.error('[auth] SMS provider refused:', e.message, JSON.stringify(e.provider || {}).slice(0, 300));
+      return res.status(502).json({ ok: false, error: "We couldn't send the SMS right now. Please try again in a minute, or use email or Google to continue." });
+    }
     res.json({ ok: true, phone, resendIn: Math.round(users.OTP.gapMs / 1000) });
   } catch (e) { fail(res, e, 'otp send'); }
 });
