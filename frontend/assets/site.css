@@ -1264,3 +1264,27 @@ body.appb .fwa{display:none}
 
 .lw4 .ltop,.lw4 .lfoot{position:relative;background:none;border:0;box-shadow:none;color:#7f93b5;margin-top:0}
 .lw4 .ltop{color:inherit}
+/* v15b: light theme for the login page */
+.lw4{background:#f6f8fd;color:#344054}
+.lbg .b1{background:#c7d4ff;opacity:.75}
+.lbg .b2{background:#b9ecf5;opacity:.7}
+.lbg .b3{background:#ffe38a;opacity:.45}
+.lbg .lgridbg{background-image:linear-gradient(rgba(10,44,78,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(10,44,78,.055) 1px,transparent 1px)}
+.ltlogo{color:#0a2c4e}.ltlogo i{color:#2d4ae8}
+.lthelp{color:#0a2c4e;background:rgba(255,255,255,.75);border-color:#e1e6ef;box-shadow:0 2px 8px -4px rgba(16,24,40,.15)}
+.lthelp:hover{background:#fff}
+.lseye{background:#fff;border-color:#e1e6ef;color:#2d4ae8;box-shadow:0 2px 8px -4px rgba(16,24,40,.12)}
+.lhero h2{color:#0a1f38}
+.lhero h2 em{background:linear-gradient(100deg,#2d4ae8,#4f6cf7 45%,#0ea5e9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lslead{color:#5b6b80}
+.lticks li{background:#fff;border-color:#e4e8f0;color:#344054;box-shadow:0 2px 6px -3px rgba(16,24,40,.12)}
+.lticks svg{color:#16a34a}
+.fdoc{box-shadow:0 24px 50px -22px rgba(16,24,40,.35),0 0 0 1px #edf0f5}
+.fchip{background:#fff;box-shadow:0 18px 40px -18px rgba(16,24,40,.35),0 0 0 1px #edf0f5}
+.fotp{background:rgba(255,255,255,.85);border-color:#e4e8f0;box-shadow:0 18px 40px -18px rgba(16,24,40,.35)}
+.fotp span{color:#667085}
+.fotp div i{background:#f1f4f9;border-color:#dde3ec}
+.fotp div i::after{background:#2d4ae8}
+.lw4 .lcard2{box-shadow:0 30px 70px -30px rgba(16,24,40,.35),0 0 60px -20px rgba(45,74,232,.25)}
+.lw4 .ltop,.lw4 .lfoot{color:#7a8699}
+.lw4 .ltop{color:inherit}
