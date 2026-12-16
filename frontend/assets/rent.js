@@ -155,6 +155,8 @@ if (stk && 'IntersectionObserver' in window) {
   const io = new IntersectionObserver(es => { es.forEach(en => en.isIntersecting ? seen.add(en.target) : seen.delete(en.target)); stk.classList.toggle('off', seen.size > 0); });
   $$('.rmcard .rsc, .rh2, footer').forEach(x => io.observe(x));
 }
+const heroEl = $('.rh2'), asd = $('.rasd');
+if (heroEl && asd) { const place = () => { asd.style.marginTop = innerWidth > 1000 ? -(heroEl.offsetHeight - 34) + 'px' : ''; }; place(); addEventListener('resize', place); }
 $$('[data-rkind]').forEach(sel => { const go = sel.parentElement.querySelector('[data-rgo]'); const u = () => { go.href = go.getAttribute('href').split('?')[0] + '?type=' + sel.value; }; sel.addEventListener('change', u); u(); });
 
 // ---------- builder ----------

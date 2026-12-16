@@ -5,6 +5,15 @@
 RENT_FEES = {'start': None, 'pdf': None, 'doorstep': None, 'registered': None}
 fee = lambda k: f"₹{RENT_FEES[k]:,}" if RENT_FEES.get(k) else ''
 CREATE = 'rent-agreement-create.html'
+_SV = lambda d: f'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{d}</svg>'
+RI = {
+ 'live': _SV('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
+ 'stamp': _SV('<path d="M9 3h6v5l3 3H6l3-3z"/><path d="M5 14h14v3H5zM4 21h16"/>'),
+ 'truck': _SV('<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'),
+ 'lock': _SV('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'),
+ 'bulb': _SV('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>'),
+ 'check': _SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+}
 
 RENT_FAQS = [
  ("Is an online rent agreement legally valid?", "Yes. What makes it valid is not where it was typed but how it is executed: it must be on e-stamp or stamp paper of the right value for your state, signed by the landlord, the tenant and two witnesses, and registered where the law requires it."),
@@ -42,9 +51,76 @@ TOC = [('what','What is a rent agreement?'),('rules','Rent agreement rules in 20
        ('sample','Rent agreement sample format'),('clauses','Important clauses in a rent agreement'),('why11','Why most rent agreements are for 11 months'),
        ('special','Rent agreements in special situations'),('price','Price'),('faq','Frequently asked questions')]
 
+import random as _rnd_mod
+def estamp_svg():
+    W, H = 340, 452
+    rnd = _rnd_mod.Random(7)
+    o = []
+    o.append(f'<svg class="estsvg" viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sample e-stamp certificate, for illustration only">')
+    o.append('''<defs>
+ <pattern id="gq" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 7 Q3.5 0 7 7 T14 7" fill="none" stroke="#b9a7b0" stroke-width=".7"/><path d="M0 7 Q3.5 14 7 7 T14 7" fill="none" stroke="#cfc2c8" stroke-width=".6"/><circle cx="7" cy="7" r="1.1" fill="none" stroke="#bda9b3" stroke-width=".5"/></pattern>
+ <pattern id="gq2" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 5h10M5 0v10" stroke="#ece4e8" stroke-width=".5"/></pattern>
+ <radialGradient id="pk" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#fffdfd"/><stop offset="1" stop-color="#fbf3f6"/></radialGradient>
+</defs>''')
+    # paper + guilloche frame
+    o.append(f'<rect x="0" y="0" width="{W}" height="{H}" rx="6" fill="#fff"/>')
+    o.append(f'<rect x="6" y="6" width="{W-12}" height="{H-12}" fill="url(#gq)"/>')
+    o.append(f'<rect x="20" y="20" width="{W-40}" height="{H-40}" fill="url(#pk)" stroke="#a89aa1" stroke-width="1"/>')
+    o.append(f'<rect x="20" y="20" width="{W-40}" height="{H-40}" fill="url(#gq2)" opacity=".7"/>')
+    # corner rosettes
+    for cx, cy in ((20,20),(W-20,20),(20,H-20),(W-20,H-20)):
+        o.append(f'<g transform="translate({cx} {cy})">' + ''.join(f'<ellipse rx="13" ry="5" fill="none" stroke="#a38f99" stroke-width=".6" transform="rotate({a})"/>' for a in range(0,180,22)) + '<circle r="2.4" fill="#a38f99"/></g>')
+    # header: abstract round seal (not an emblem), title, value
+    o.append('<g transform="translate(58 58)">' + ''.join(f'<line x1="0" y1="-17" x2="0" y2="-21" stroke="#6b5a63" stroke-width="1.2" transform="rotate({a})"/>' for a in range(0,360,15)) +
+             '<circle r="15" fill="none" stroke="#6b5a63" stroke-width="1.3"/><circle r="11" fill="none" stroke="#6b5a63" stroke-width=".6"/><text y="4.5" text-anchor="middle" font-family="Georgia,serif" font-size="13" font-weight="700" fill="#4a3b43">₹</text></g>')
+    o.append(f'<text x="{W/2+14}" y="52" text-anchor="middle" font-family="Arial,sans-serif" font-size="11.5" font-weight="700" fill="#222" letter-spacing=".5">e-STAMP CERTIFICATE</text>')
+    o.append(f'<text x="{W/2+14}" y="68" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" font-weight="700" fill="#222" text-decoration="underline">Specimen for illustration</text>')
+    o.append(f'<text x="{W-34}" y="84" text-anchor="end" font-family="Arial,sans-serif" font-size="9" fill="#444">₹100</text>')
+    o.append(f'<line x1="30" y1="90" x2="{W-30}" y2="90" stroke="#8d7c85" stroke-width="1.4"/><line x1="30" y1="93" x2="{W-30}" y2="93" stroke="#cbbfc5" stroke-width=".6"/>')
+    o.append(f'<text x="{W/2}" y="104" text-anchor="middle" font-family="Arial,sans-serif" font-size="6.5" font-weight="700" fill="#333">e-Stamp</text>')
+    # vertical value strip on the right
+    o.append(f'<text transform="translate({W-28} 118) rotate(90)" font-family="Arial,sans-serif" font-size="5.5" fill="#9a8a92" letter-spacing="1">₹100 · ₹100 · ₹100 · ₹100 · ₹100</text>')
+    rows = [("Certificate No.","IN-XX00000000000000000X"),("Certificate Issued Date","16-Dec-2026 10:30 AM"),("Account Reference","SAMPLE / NOT VALID"),
+            ("Unique Doc. Reference","SAMPLE-0000000000000"),("Purchased by","RAMESH RAO"),("Description of Document","Rent agreement"),
+            ("Property Description","Flat 204, HSR Layout"),("Consideration Price (Rs.)","0 (Zero)"),("First Party","RAMESH RAO"),
+            ("Second Party","PRIYA SHARMA"),("Stamp Duty Paid By","PRIYA SHARMA"),("Stamp Duty Amount(Rs.)","100 (One Hundred only)")]
+    y = 124
+    for l, v in rows:
+        o.append(f'<text x="34" y="{y}" font-family="Arial,sans-serif" font-size="6.2" fill="#333">{l}</text><text x="128" y="{y}" font-family="Arial,sans-serif" font-size="6.2" fill="#333">:</text><text x="136" y="{y}" font-family="Arial,sans-serif" font-size="6.2" fill="#111">{v}</text>')
+        y += 13.5 if l not in ("Property Description","Consideration Price (Rs.)") else 16
+    # faint centre rosette behind the text
+    o.append(f'<g transform="translate({W/2+30} 200)" opacity=".13">' + ''.join(f'<ellipse rx="46" ry="15" fill="none" stroke="#6b5a63" stroke-width=".8" transform="rotate({a})"/>' for a in range(0,180,15)) + '</g>')
+    # QR-like block (random pattern, encodes nothing)
+    qx, qy, n, c = 40, 312, 21, 3.4
+    cells = []
+    for i in range(n):
+        for j in range(n):
+            finder = any(fi <= i < fi+7 and fj <= j < fj+7 for fi, fj in ((0,0),(0,n-7),(n-7,0)))
+            if finder:
+                fi = 0 if i < 7 else n-7; fj = 0 if j < 7 else n-7
+                a, b = i-fi, j-fj
+                on = a in (0,6) or b in (0,6) or (2 <= a <= 4 and 2 <= b <= 4)
+            else:
+                on = rnd.random() < .48
+            if on: cells.append(f'M{qx+j*c:.1f} {qy+i*c:.1f}h{c}v{c}h-{c}z')
+    o.append(f'<rect x="{qx-4}" y="{qy-4}" width="{n*c+8}" height="{n*c+8}" fill="#fff"/><path d="{"".join(cells)}" fill="#1c1c1c"/>')
+    # note box
+    o.append(f'<rect x="150" y="318" width="{W-184}" height="54" fill="#fff" stroke="#999" stroke-width=".6"/>')
+    for k, t in enumerate(["SPECIMEN · NOT A VALID STAMP PAPER","Real e-stamp certificates carry a unique","number you can verify online.","IN-XX00000000000000000X"]):
+        o.append(f'<text x="{150+(W-184)/2}" y="{332+k*11}" text-anchor="middle" font-family="Arial,sans-serif" font-size="{6.2 if k==0 else 5.6}" font-weight="{700 if k==0 else 400}" fill="{"#333" if k<3 else "#999"}">{t}</text>')
+    o.append(f'<line x1="34" y1="394" x2="{W-34}" y2="394" stroke="#bbb" stroke-dasharray="2 2"/><text x="{W/2}" y="402" text-anchor="middle" font-family="Arial,sans-serif" font-size="4.6" fill="#999">Please write or type below this line</text>')
+    for k in range(3):
+        o.append(f'<rect x="34" y="{410+k*6}" width="{[220,180,120][k]}" height="2" fill="#d8d0d4"/>')
+    # watermark
+    o.append(f'<text x="{W/2}" y="{H/2+40}" text-anchor="middle" transform="rotate(-48 {W/2} {H/2+40})" font-family="Arial,sans-serif" font-size="31" fill="none" stroke="#3b5bdb" stroke-width=".9" opacity=".55" letter-spacing="1">Sample Stamp Paper</text>')
+    o.append('</svg>')
+    return ''.join(o)
+
+_ESTAMP = estamp_svg()
+
 def start_card(extra=''):
     return f'''<div class="rsc{extra}"><div class="rsch">Rent agreement with e-stamp paper</div>
-  <div class="rscimg"><div class="rscpg"><div class="pages rcardpg"></div></div><span>Sample</span></div>
+  <div class="rscimg">{_ESTAMP}</div>
   <div class="rscb"><select data-rkind aria-label="Agreement type"><option value="Residential">Residential</option><option value="Commercial">Commercial</option></select>
   <a class="btn rgen" data-rgo href="{CREATE}">Generate rent agreement →</a>
   <p>No login needed · Saved on your device</p></div></div>'''
@@ -60,19 +136,27 @@ def rent_page():
     faqs = ''.join(f'<details><summary><span>{e(q)}</span><i aria-hidden="true"></i></summary><p>{e(a)}</p></details>' for q,a in RENT_FAQS)
     pv = href(BY['tenant-police-verification']) if 'tenant-police-verification' in BY else 'services.html'
     rel = ''.join(acard(x) for x in [a for a in A if a['svc'] in ('rent-agreement','tenant-police-verification','affidavit')][:3])
-    h += f'''<section class="rh2"><div class="wrap rh2g">
+    h += f'''<section class="rh2"><div class="rh2glow"></div><div class="wrap rh2g">
  <div>
   <nav class="crumb"><a href="index.html">Home</a> › <a href="services.html">Services</a> › <span>Rent agreement</span></nav>
   <h1>Rent Agreement with e-Stamp Paper</h1>
   <p class="rh2p">{f"Starting from <b>{fee('start')}</b> + stamp duty" if fee('start') else "Clear upfront price · stamp duty at actual cost"}</p>
   <p class="rh2d">Make your rent agreement online and watch the draft build as you type. We check it, add e-stamp paper of the right value for your state, and send it as a PDF or a printed copy at your door.</p>
   <div class="rh2b"><span><i>📜</i>e-Stamp paper</span><span><i>🚚</i>Doorstep delivery</span><span><i>✍️</i>Free changes before stamping</span></div>
+  <div class="rh2s"><div><b>5 steps</b><span>short form, live draft</span></div><div><b>20+ clauses</b><span>from rent to repairs</span></div><div><b>All states</b><span>and union territories</span></div></div>
  </div><div></div>
 </div></section>
 
 <div class="wrap rbody">
  <article class="rart">
   <div class="rmcard">{start_card(' m')}</div>
+
+  <div class="rfeat">
+   <div><i>{RI['live']}</i><b>Watch it being written</b><p>Every answer drops straight into the agreement, so you read exactly what you'll sign.</p></div>
+   <div><i>{RI['stamp']}</i><b>Right stamp duty, checked</b><p>We confirm the duty for your state before you pay, so the agreement holds up.</p></div>
+   <div><i>{RI['truck']}</i><b>PDF or at your door</b><p>Get the stamped copy as a PDF, or printed and brought to you for signing.</p></div>
+   <div><i>{RI['lock']}</i><b>No Aadhaar number, no OTP</b><p>We only ask what goes in the agreement. Your draft stays on your device until you send it.</p></div>
+  </div>
 
   <nav class="rtoc" aria-label="Table of contents"><b>Table of contents</b><ol>{toc}</ol></nav>
 
@@ -85,6 +169,7 @@ def rent_page():
   <h3 id="mta">Model Tenancy Act, 2021</h3>
   <p>The Model Tenancy Act is a template law released by the central government in 2021. It isn't automatically in force: each state has to pass its own law based on it. Its main ideas are that every tenancy should be in writing, deposits should be capped (two months' rent for homes, six months' for commercial premises), and disputes should go to a quick Rent Authority and Rent Court instead of the regular civil courts.</p>
   <p>A few states have tenancy laws on these lines. Uttar Pradesh and Assam passed new laws in 2021, and Tamil Nadu has had a similar law since 2017. Most other states still follow their older rent control laws, so check the rules for your state, or ask us.</p>
+  <div class="rtip"><i>{RI['bulb']}</i><div><b>Good to know</b><p>Whatever your state, put every promise in writing: deposit refund, repairs, painting, notice. If it isn't in the agreement, it's hard to prove later.</p></div></div>
   <h3 id="estamp">e-Stamping</h3>
   <p>Most states have moved from paper stamps to e-stamping. An e-stamp certificate is generated online for the exact duty amount, carries a unique number that anyone can verify, and can't be forged or reused. The agreement is printed on or attached to this certificate and then signed.</p>
 
@@ -94,12 +179,7 @@ def rent_page():
   <p class="note">General guidance only. For any state not listed here, we'll tell you what applies when you send your draft.</p>
 
   <h2 id="regnot">Registered vs notarised rent agreement</h2>
-  <div class="scroll"><table class="cmp"><thead><tr><th></th><th>Registered</th><th>Notarised</th></tr></thead><tbody>
-   <tr><td>What it means</td><td>Recorded at the sub-registrar's office, with stamp duty and a registration fee paid</td><td>Signatures attested by a notary on a stamped agreement</td></tr>
-   <tr><td>Needed for</td><td>Agreements of 12 months or more, and all leave and licence agreements in Maharashtra</td><td>Commonly used for 11-month agreements</td></tr>
-   <tr><td>Strength as evidence</td><td>Strongest, as it's a public record</td><td>Valid if stamped correctly, but not a public record</td></tr>
-   <tr><td>Visit needed</td><td>Yes, or biometric e-registration where available</td><td>Usually yes</td></tr>
-  </tbody></table></div>
+  <div class="rvs"><div class="rvc reg"><div class="rvch"><b>Registered</b><span>Strongest</span></div><div class="rvr"><small>What it is</small><p>Recorded at the sub-registrar, with stamp duty and a registration fee paid</p></div><div class="rvr"><small>Needed for</small><p>12 months or more, and every leave and licence agreement in Maharashtra</p></div><div class="rvr"><small>As evidence</small><p>Strongest: it becomes a public record</p></div><div class="rvr"><small>Visit</small><p>Yes, or biometric e-registration where available</p></div></div><div class="rvc not"><div class="rvch"><b>Notarised</b><span>Most common for 11 months</span></div><div class="rvr"><small>What it is</small><p>Signatures attested by a notary on a stamped agreement</p></div><div class="rvr"><small>Needed for</small><p>Commonly used for 11-month agreements</p></div><div class="rvr"><small>As evidence</small><p>Valid if stamped correctly, but not a public record</p></div><div class="rvr"><small>Visit</small><p>Usually yes</p></div></div></div>
   <p>Notarising doesn't replace stamp duty, and it doesn't replace registration where registration is compulsory.</p>
 
   <h2 id="how">How to make a rent agreement online with BharatScheme</h2>
@@ -110,7 +190,7 @@ def rent_page():
    <li><b>We check and stamp it.</b> We confirm the stamp duty, make any changes you ask for, and add the e-stamp.</li>
    <li><b>Sign and keep it.</b> Both sides and two witnesses sign. You keep the original or the PDF.</li>
   </ol>
-  <p><a class="btn y" data-rgo href="{CREATE}">Start my rent agreement →</a></p>
+  <div class="rcta"><div><b>Ready in a few minutes.</b><p>Fill five short sections and read your agreement before anyone signs it.</p></div><a class="btn y" data-rgo href="{CREATE}">Start my rent agreement →</a><div class="rctadoc" aria-hidden="true"><i></i><i></i><i></i><i></i><em>{RI['check']}</em></div></div>
 
   <h2 id="sample">Rent agreement sample format</h2>
   <p>Here is a filled example with made-up names. Your agreement follows the same structure with your own details and the terms you choose.</p>
@@ -134,6 +214,7 @@ def rent_page():
   <h2 id="why11">Why most rent agreements are for 11 months</h2>
   <p>Under the Registration Act, a lease of 12 months or more has to be registered. Registration means a higher stamp duty in many states, a registration fee, and both parties visiting the sub-registrar. Keeping the agreement to 11 months avoids all of that in most states, and the parties simply sign a fresh agreement when it ends.</p>
   <p>Maharashtra is the main exception: leave and licence agreements there must be registered whatever their length, though it can be done online.</p>
+  <div class="rtip"><i>{RI['bulb']}</i><div><b>Tip</b><p>Set a reminder a month before the 11 months end, so the renewal and any rent increase are agreed in time, not on the last day.</p></div></div>
 
   <h2 id="special">Rent agreements in special situations</h2>
   <h3>NRI landlord</h3>
@@ -159,7 +240,10 @@ def rent_page():
  <aside class="rasd">{start_card()}</aside>
 </div>
 
-<section class="wrap sec" style="padding-top:0"><h2>You might also like</h2><div class="agrid">{rel}</div></section>
+<section class="rend"><div class="wrap rendg"><div><span class="smkick">Rent agreement</span><h2>Your rent agreement, <em>sorted today.</em></h2><p>Fill it in, read it, send it. We'll check the stamp duty and get it to you as a PDF or a printed copy.</p></div>
+ <div class="rendb"><a class="btn y big" href="{CREATE}">Generate rent agreement →</a><a class="btn rendwa" href="#" data-wa="Hi BharatScheme, I need a rent agreement.">Ask on WhatsApp</a></div></div></section>
+
+<section class="wrap sec"><h2>You might also like</h2><div class="agrid">{rel}</div></section>
 <div class="rsticky"><a class="btn y" href="{CREATE}">Generate rent agreement →</a></div>
 '''
     h += foot()
