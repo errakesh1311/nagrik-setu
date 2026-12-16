@@ -13,7 +13,7 @@ const PRICES = {
       doorstep: { label: 'Doorstep delivery', note: 'Printed agreement on stamp paper, delivered for signing', amount: 149 },
       notary: { label: 'Notary', note: 'Signatures attested by a notary', amount: 199 },
       police: { label: 'Tenant police verification', note: 'We prepare and file the verification form', amount: 299 },
-      esign: { label: 'e-Signature', note: 'Sign online, no printing needed', amount: 25, perSigner: true }
+      esign: { label: 'Aadhaar eSign', note: 'Each person signs online with an OTP on their Aadhaar-linked mobile', amount: 25, perSigner: true }
     }
   }
 };

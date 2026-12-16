@@ -926,3 +926,13 @@ body.acct .fwa{display:none}
  .cowrap{padding-bottom:100px}
 }
 @media(max-width:560px){.apphelp span{display:none}.apphelp svg{width:26px;height:26px}}
+/* Aadhaar eSign */
+.rh2b .rh2esb i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#fff1e0,#ffe2c2);color:#d9480f}
+.rh2b .rh2esb svg{width:16px;height:16px}
+.resg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.resg>div{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 16px 14px}
+.resg b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#ff922b,#d9480f);color:#fff;font:800 14px var(--hd)}
+.resg h3{margin:10px 0 4px!important;font:800 16px var(--hd)!important;color:var(--n2)}
+.resg p{margin:0;font-size:14.5px!important;line-height:1.55!important;color:var(--mut)!important}
+@media(max-width:700px){.resg{grid-template-columns:minmax(0,1fr)}}
+.coitem[data-addon=esign]>i{background:#fff1e0;color:#d9480f}.coitem[data-addon=esign].on>i{background:#e5f6ec;color:var(--gr)}

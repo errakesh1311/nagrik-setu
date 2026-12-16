@@ -93,7 +93,7 @@ if (L) {
 const CO = $('#checkout');
 if (CO) {
   const FALLBACK = { title: 'Rent Agreement', base: [{ key: 'drafting', label: 'Drafting and legal check', amount: 349 }, { key: 'platform', label: 'Platform fee', amount: 49 }],
-    addons: { doorstep: { label: 'Doorstep delivery', amount: 149 }, notary: { label: 'Notary', amount: 199 }, police: { label: 'Tenant police verification', amount: 299 }, esign: { label: 'e-Signature', amount: 25, perSigner: true } } };
+    addons: { doorstep: { label: 'Doorstep delivery', amount: 149 }, notary: { label: 'Notary', amount: 199 }, police: { label: 'Tenant police verification', amount: 299 }, esign: { label: 'Aadhaar eSign', amount: 25, perSigner: true } } };
   let P = FALLBACK, user = null, payReady = false;
   let draft = null; try { draft = JSON.parse(localStorage.getItem('bs_rent_builder_v2') || 'null'); } catch (_) { }
   const chosen = new Set(); try { (JSON.parse(sessionStorage.getItem('bs_co_addons') || '[]')).forEach(k => chosen.add(k)); } catch (_) { }

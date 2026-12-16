@@ -79,13 +79,13 @@ def account_pages():
 
    <div class="cohrow"><h2 class="coh">Complete your order</h2><span>All add-ons optional</span></div>
    <div class="coitem on fixed"><i>{ic['stamp']}</i><div class="cobody"><b>e-Stamp paper</b><p>For <span data-state></span>, of the value the law needs for your agreement.</p><small>Stamp duty is paid to the government. We confirm the exact amount and collect it at actual cost, with no markup.</small></div><span class="coinc">✓ Included</span></div>
-   {addon('esign', esign_ic, 'e-Signature <span class="cotag">Valid under the IT Act, 2000</span>', 'Everyone signs online, so nobody has to print or meet.')}
+   {addon('esign', ic['finger'], 'eSign via Aadhaar <span class="cotag">Valid under the IT Act, 2000</span>', 'Everyone signs from their phone with an OTP on their Aadhaar-linked mobile. No printing, no meeting.', '<small>Aadhaar is entered only on the licensed eSign provider&#39;s page, never on our site.</small>')}
    {addon('doorstep', ic['truck'], 'Doorstep delivery', 'Printed on stamp paper and delivered to you for signing.', '<div class="codeliv" id="codeliv" hidden><label for="codaddr">Delivery address</label><textarea id="codaddr" rows="2" placeholder="House no., street, area, city, PIN"></textarea><button type="button" class="lnk" id="cosame">Use the property address</button></div>')}
    {addon('notary', notary_ic, 'Notary', 'Signatures attested by a notary. Common for 11-month agreements.')}
    {addon('police', police_ic, 'Tenant police verification', 'Many cities require it. We prepare and file the form for you.')}
 
    <div class="cocard conext"><h3>What happens after payment</h3>
-    <ol><li><i>1</i><b>Payment confirmed</b><span>You get an order ID straight away.</span></li><li><i>2</i><b>We check and stamp</b><span>Draft review, exact stamp duty, then the e-stamp.</span></li><li><i>3</i><b>You sign</b><span>PDF on WhatsApp and email, or printed at your door.</span></li></ol></div>
+    <ol><li><i>1</i><b>Payment confirmed</b><span>You get an order ID straight away.</span></li><li><i>2</i><b>We check and stamp</b><span>Draft review, exact stamp duty, then the e-stamp.</span></li><li><i>3</i><b>You sign</b><span>With Aadhaar eSign, or on a printed copy at your door.</span></li></ol></div>
   </div>
 
   <aside class="coside"><div class="cobox">

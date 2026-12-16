@@ -13,6 +13,7 @@ RI = {
  'lock': _SV('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'),
  'bulb': _SV('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>'),
  'check': _SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+ 'finger': _SV('<path d="M6.5 7.5A7 7 0 0 1 19 11v1.5"/><path d="M4.5 12a7.5 7.5 0 0 1 .6-3"/><path d="M8 18.5A10 10 0 0 0 9 12a3 3 0 0 1 6 0v1"/><path d="M12 12v1.5a13 13 0 0 1-2 7"/><path d="M15 16a17 17 0 0 1-1.2 4.5"/><path d="M18.6 16.5a20 20 0 0 1-.6 2.5"/><path d="M5 15.5a6 6 0 0 0 .6-2.5V12"/>'),
 }
 
 RENT_FAQS = [
@@ -30,6 +31,8 @@ RENT_FAQS = [
  ("Is e-stamp paper the same as physical stamp paper?", "Yes, it does the same job. An e-stamp certificate is generated online with a unique number that anyone can verify, and it's now the usual method in most states."),
  ("Do we need witnesses?", "Yes. Two adult witnesses should sign the agreement, with their names and addresses. They don't need to be related to either side."),
  ("Can an NRI landlord sign from abroad?", "Yes. The NRI landlord can sign through a person holding a valid power of attorney in India, or sign the agreement abroad and send it back. Tenants paying rent to an NRI landlord also have to deduct tax at source."),
+ ("Is an agreement signed with Aadhaar eSign valid?", "Yes. An Aadhaar-based electronic signature from a licensed eSign provider is recognised under the Information Technology Act, 2000, the same as a handwritten signature. It is best suited to agreements that don't need registration."),
+ ("Does everyone need Aadhaar to eSign?", "Each person signing online needs an Aadhaar number with a working linked mobile number for the OTP. Anyone who can't do that can sign a printed copy instead, using doorstep delivery."),
  ("Do I need to share my Aadhaar number here?", "No. The builder only asks which ID each person will use. The ID number is written in at the time of signing. We never ask for OTPs or passwords."),
  ("How long does it take?", "Filling the builder takes a few minutes. Once you send it, we usually share the checked draft the same day, and the stamped copy follows after you approve it."),
 ]
@@ -47,7 +50,7 @@ STATES_TBL = [
 ]
 
 TOC = [('what','What is a rent agreement?'),('rules','Rent agreement rules in 2026'),('mta','Model Tenancy Act, 2021',1),('estamp','e-Stamping',1),
-       ('duty','Stamp duty and registration: state by state'),('regnot','Registered vs notarised rent agreement'),('how','How to make a rent agreement online'),
+       ('duty','Stamp duty and registration: state by state'),('regnot','Registered vs notarised rent agreement'),('esign','eSign via Aadhaar'),('how','How to make a rent agreement online'),
        ('sample','Rent agreement sample format'),('clauses','Important clauses in a rent agreement'),('why11','Why most rent agreements are for 11 months'),
        ('special','Rent agreements in special situations'),('price','Price'),('faq','Frequently asked questions')]
 
@@ -142,7 +145,7 @@ def rent_page():
   <h1>Rent Agreement with e-Stamp Paper</h1>
   <p class="rh2p">{f"Starting from <b>{fee('start')}</b> + stamp duty" if fee('start') else "Clear upfront price · stamp duty at actual cost"}</p>
   <p class="rh2d">Make your rent agreement online and watch the draft build as you type. We check it, add e-stamp paper of the right value for your state, and send it as a PDF or a printed copy at your door.</p>
-  <div class="rh2b"><span><i>📜</i>e-Stamp paper</span><span><i>🚚</i>Doorstep delivery</span><span><i>✍️</i>Free changes before stamping</span></div>
+  <div class="rh2b"><span><i>📜</i>e-Stamp paper</span><span><i>🚚</i>Doorstep delivery</span><span class="rh2esb"><i>{RI['finger']}</i>eSign via Aadhaar</span></div>
   <div class="rh2s"><div><b>5 steps</b><span>short form, live draft</span></div><div><b>20+ clauses</b><span>from rent to repairs</span></div><div><b>All states</b><span>and union territories</span></div></div>
  </div><div></div>
 </div></section>
@@ -154,7 +157,7 @@ def rent_page():
   <div class="rfeat">
    <div><i>{RI['live']}</i><b>Watch it being written</b><p>Every answer drops straight into the agreement, so you read exactly what you'll sign.</p></div>
    <div><i>{RI['stamp']}</i><b>Right stamp duty, checked</b><p>We confirm the duty for your state before you pay, so the agreement holds up.</p></div>
-   <div><i>{RI['truck']}</i><b>PDF or at your door</b><p>Get the stamped copy as a PDF, or printed and brought to you for signing.</p></div>
+   <div><i>{RI['finger']}</i><b>Sign online with Aadhaar eSign</b><p>Everyone signs with an OTP on their Aadhaar-linked mobile. Or get it printed at your door.</p></div>
    <div><i>{RI['lock']}</i><b>No Aadhaar number, no OTP</b><p>We only ask what goes in the agreement. Your draft stays on your device until you send it.</p></div>
   </div>
 
@@ -181,6 +184,15 @@ def rent_page():
   <h2 id="regnot">Registered vs notarised rent agreement</h2>
   <div class="rvs"><div class="rvc reg"><div class="rvch"><b>Registered</b><span>Strongest</span></div><div class="rvr"><small>What it is</small><p>Recorded at the sub-registrar, with stamp duty and a registration fee paid</p></div><div class="rvr"><small>Needed for</small><p>12 months or more, and every leave and licence agreement in Maharashtra</p></div><div class="rvr"><small>As evidence</small><p>Strongest: it becomes a public record</p></div><div class="rvr"><small>Visit</small><p>Yes, or biometric e-registration where available</p></div></div><div class="rvc not"><div class="rvch"><b>Notarised</b><span>Most common for 11 months</span></div><div class="rvr"><small>What it is</small><p>Signatures attested by a notary on a stamped agreement</p></div><div class="rvr"><small>Needed for</small><p>Commonly used for 11-month agreements</p></div><div class="rvr"><small>As evidence</small><p>Valid if stamped correctly, but not a public record</p></div><div class="rvr"><small>Visit</small><p>Usually yes</p></div></div></div>
   <p>Notarising doesn't replace stamp duty, and it doesn't replace registration where registration is compulsory.</p>
+
+  <h2 id="esign">eSign via Aadhaar: sign without meeting</h2>
+  <p>With Aadhaar eSign, the landlord and the tenant can sign the agreement from their own phones, even from different cities. An electronic signature made this way is legally valid under the Information Technology Act, 2000.</p>
+  <div class="resg">
+   <div><b>1</b><h3>Get the link</h3><p>Each signer gets a secure signing link by SMS or email once the agreement is stamped.</p></div>
+   <div><b>2</b><h3>Check and sign</h3><p>They read the agreement, enter their Aadhaar number on the licensed eSign provider's page, and confirm with the OTP sent to their Aadhaar-linked mobile.</p></div>
+   <div><b>3</b><h3>Download</h3><p>Everyone gets the signed PDF, with a signature certificate that anyone can verify.</p></div>
+  </div>
+  <div class="rtip"><i>{RI['bulb']}</i><div><b>Good to know</b><p>Aadhaar eSign suits 11-month agreements that don't need registration. If your agreement must be registered (12 months or more, or any leave and licence agreement in Maharashtra), signing happens at the sub-registrar or through the state's e-registration. The Aadhaar number is entered only on the licensed provider's page, never on our website.</p></div></div>
 
   <h2 id="how">How to make a rent agreement online with BharatScheme</h2>
   <ol class="rsteps2">
