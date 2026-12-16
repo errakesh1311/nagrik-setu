@@ -36,7 +36,7 @@ if (L) {
   // which form shows: 'phone', 'email' or the code step
   const show = which => {
     $('#lstep1').hidden = which !== 'phone'; $('#lemailf').hidden = which !== 'email'; $('#lstep2').hidden = which !== 'code';
-    $('#touse_email').hidden = !(opts.otp && opts.email); $('#touse_phone').hidden = !(opts.otp && opts.email);
+    $('#touse_email').hidden = false; $('#touse_phone').hidden = false;
     msg(''); if (which === 'code') $$('.otp input')[0].focus(); if (which === 'email') $('#lemail').focus();
   };
 
@@ -45,8 +45,12 @@ if (L) {
     if (me.ok) { location.replace(nextUrl()); return; }
     const o = await api('/api/auth/options'); opts = o.ok ? o : {};
     $('#lload').hidden = true;
-    if (!o.ok || (!o.otp && !o.email && !o.google)) { $('#lnone').hidden = false; const w = waLink('Hi BharatScheme, I want to create an account.'); if (w) $('#lnonewa').href = w; else $('#lnonewa').hidden = true; return; }
-    if (o.otp || o.email) { $('#lotp').hidden = false; mode = o.otp ? 'phone' : 'email'; show(mode); }
+    // Always show every option. Anything not switched on yet explains itself when used.
+    opts = { otp: true, email: true, google: !!(o.google && o.googleClientId), live: o };
+    $('#lotp').hidden = false; mode = (o.ok && !o.otp && o.email) ? 'email' : 'phone'; show(mode);
+    $('#lor').hidden = false; $('#lgoogle').hidden = false;
+    if (!opts.google) $('#gbtn').innerHTML = '<button type="button" class="gfake" id="gfake"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2.1 5-4.4 6.6v5.5h7.1C42.6 36.8 45 31.2 45 24.5z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.3c-.4-1.3-.7-2.8-.7-4.3s.3-3 .7-4.3V14H4.5C3 17 2 20.4 2 24s1 7 2.5 10l7.3-5.7z"/><path fill="#EA4335" d="M24 10.7c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.1 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14l7.3 5.7c1.7-5.2 6.5-9 12.2-9z"/></svg>' + (qs0.get('signup') ? 'Sign up with Google' : 'Continue with Google') + '</button>';
+    $('#gfake')?.addEventListener('click', () => notReady('Google sign-in'));
     if (o.google && o.googleClientId) {
       $('#lgoogle').hidden = false; $('#lor').hidden = !(o.otp || o.email);
       try {
@@ -61,6 +65,11 @@ if (L) {
     }
   })();
 
+  function notReady(what) {
+    const w = waLink('Hi BharatScheme, I want to create an account / place an order.');
+    const m = $('#lmsg'); m.className = 'lmsg';
+    m.innerHTML = `${esc(what)} is being switched on in the next few days.` + (w ? ` Meanwhile, <a href="${w}" target="_blank" rel="noopener">continue on WhatsApp</a> and we'll help you right away.` : ' Please try again soon.');
+  }
   $('#lphone').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
   $('#touse_email').addEventListener('click', () => { mode = 'email'; show('email'); });
   $('#touse_phone').addEventListener('click', () => { mode = 'phone'; show('phone'); $('#lphone').focus(); });
@@ -78,6 +87,7 @@ if (L) {
     const b = mode === 'phone' ? $('#lsend') : $('#lesend'); busy(b, true, 'Sending…');
     const r = await api(path, { method: 'POST', body });
     busy(b, false);
+    if (r.status === 503) { notReady(mode === 'phone' ? 'Login with mobile OTP' : 'Login with email'); return; }
     if (!r.ok) { msg(r.error || 'Could not send the code.'); return; }
     $('#lto').textContent = label;
     $$('.otp input').forEach(i => { i.value = ''; }); show('code'); countdown(r.resendIn || 30);

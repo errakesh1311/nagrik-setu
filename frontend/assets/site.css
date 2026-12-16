@@ -1106,3 +1106,6 @@ body.appb .fwa{display:none}
 .lswitch[hidden]{display:none}
 .lnew a{color:#2d4ae8;font-weight:600;text-decoration:none}
 .odnotep{margin:0;color:#374151;white-space:pre-wrap}
+.gfake{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;border:1px solid #dadce0;border-radius:6px;font:500 15px Roboto,Arial,sans-serif;color:#3c4043;cursor:pointer}
+.gfake:hover{background:#f8f9fb;border-color:#c6cad1}
+.lmsg a{color:#128c4a;font-weight:700}
