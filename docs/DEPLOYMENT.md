@@ -34,6 +34,39 @@ Use these build settings in hPanel:
 5. Open `https://api.bharatscheme.com/admin` and log in with your `ADMIN_TOKEN` to see leads.
 6. In `frontend/assets/site.js`, set `api: 'https://api.bharatscheme.com'`, rebuild and re-upload the website.
 
+## Login and payments (rent agreement checkout)
+
+The rent agreement now has a checkout: the builder → log in → add-ons → pay with Cashfree → order page.
+Everything below goes in the **api** app's environment variables on Hostinger (never in the frontend app, never in GitHub). The tables (users, sessions, orders) are created automatically.
+
+**Always needed**
+
+| Variable | Value |
+|---|---|
+| `NODE_ENV` | `production` |
+| `AUTH_SECRET` | a long random string (64+ characters). Changing it logs everyone out |
+| `COOKIE_DOMAIN` | `.bharatscheme.com` |
+| `ALLOWED_ORIGINS` | `https://bharatscheme.com,https://www.bharatscheme.com` |
+| `SITE_URL` / `API_URL` | `https://bharatscheme.com` / `https://api.bharatscheme.com` |
+
+**SMS OTP** (pick one)
+- MSG91: create an OTP template on MSG91 (DLT-approved, with the OTP as a variable), then set `SMS_PROVIDER=msg91`, `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`.
+- 2Factor: set `SMS_PROVIDER=2factor`, `TWOFACTOR_API_KEY`, and `TWOFACTOR_TEMPLATE` if you made a template.
+
+**Google sign-in**
+1. Google Cloud Console → APIs & Services → Credentials → Create credentials → OAuth client ID → *Web application*.
+2. Authorised JavaScript origins: `https://bharatscheme.com` and `https://www.bharatscheme.com`.
+3. Put the client ID in `GOOGLE_CLIENT_ID`. (No secret needed.)
+
+**Cashfree**
+1. Cashfree dashboard → Developers → API keys. Start with the **test** keys: `CASHFREE_ENV=sandbox`, `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`.
+2. Developers → Webhooks: add `https://api.bharatscheme.com/api/payments/cashfree/webhook` for payment events.
+3. For live money: whitelist `bharatscheme.com` in Cashfree, switch to the production keys and set `CASHFREE_ENV=production`.
+
+**Prices** live in `backend/src/lib/pricing.js`. The website reads them from the API, and the amount charged is always worked out on the server. Stamp duty is not charged online: the team confirms it and collects it at actual cost.
+
+**Check:** open `https://api.bharatscheme.com/api/health`. It shows `login.otp`, `login.google` and `payments`. Anything that says "not set up" is missing a variable. Orders also appear in the leads dashboard (`/admin`) as "Rent agreement (order)", and the note changes to PAID once Cashfree confirms.
+
 ## 3. Before running ads
 
 - Fill in real business name, address, contact details and grievance officer.

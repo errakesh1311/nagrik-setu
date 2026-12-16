@@ -107,5 +107,6 @@ $('#bq').addEventListener('input',run);const h=decodeURIComponent(location.hash.
     write('blog.html', h + foot())
 
 exec(compile(open(os.path.join(here,'gen6_rent.py')).read(),'gen6_rent.py','exec'))
+exec(compile(open(os.path.join(here,'gen9_account.py')).read(),'gen9_account.py','exec'))
 exec(compile(open(os.path.join(here,'gen8_sitemap.py')).read(),'gen8_sitemap.py','exec'))
 exec(compile(open(os.path.join(here,'gen7_urls.py')).read(),'gen7_urls.py','exec'))

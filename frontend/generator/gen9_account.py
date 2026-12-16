@@ -1,0 +1,124 @@
+# v9: login, checkout and order status pages (logic in assets/account.js).
+
+def _app_page(name, title, body, scripts=('data.js', 'site.js', 'rent.js', 'account.js')):
+    h = head(title, title, name, noindex=True)
+    h = h[:h.index('<body')] + '<body class="acct">\n'
+    h += f'''<header class="apph"><div class="wrap"><a class="rlogo" href="index.html" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
+ <a class="apphelp" href="#" data-wa="Hi BharatScheme, I need help with my rent agreement."><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3a.4.4 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg><span>Need help? Chat on WhatsApp</span></a></div></header>
+{body}
+''' + ''.join(f'<script src="{s}"></script>\n' for s in scripts) + '</body>\n</html>\n'
+    write(name, h)
+
+
+def account_pages():
+    shutil.copy(os.path.join(here, '..', 'assets', 'account.js'), OUT)
+    ic = RI  # icons from gen6_rent
+
+    # ---------------- login ----------------
+    login = f'''<main class="lwrap" id="login">
+ <section class="lside" aria-hidden="true">
+  <div class="lsidein"><span class="smkick">BharatScheme</span>
+   <h2>Your agreement is <em>saved</em> and waiting.</h2>
+   <p>Log in so we can link the order to you and send updates about it.</p>
+   <ul>
+    <li><i>{ic['check']}</i>Your draft stays exactly as you left it</li>
+    <li><i>{ic['check']}</i>Track your order and download the PDF later</li>
+    <li><i>{ic['check']}</i>We never ask for your OTP on a call</li>
+   </ul>
+   <div class="ldoc"><i></i><i></i><i></i><i></i><i></i><b>{ic['stamp']}</b></div>
+  </div>
+ </section>
+ <section class="lmain">
+  <div class="lcard">
+   <h1>Log in to continue</h1>
+   <p class="lsub">Use your mobile number or your Google account.</p>
+   <p class="lload" id="lload">Loading…</p>
+   <div id="lotp" hidden>
+    <form id="lstep1" novalidate>
+     <label for="lphone">Mobile number</label>
+     <div class="lph"><span>+91</span><input id="lphone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="10-digit mobile number" maxlength="10" required></div>
+     <button class="btn lbtn" id="lsend" type="submit">Send code</button>
+    </form>
+    <form id="lstep2" novalidate hidden>
+     <label>Enter the 6-digit code sent to <b id="lto"></b></label>
+     <div class="otp">{''.join(f'<input inputmode="numeric" autocomplete="{"one-time-code" if i == 0 else "off"}" maxlength="1" aria-label="Digit {i+1}">' for i in range(6))}</div>
+     <button class="btn lbtn" id="lverify" type="submit">Verify and continue</button>
+     <div class="lrow"><button type="button" class="lnk" id="lchange">← Change number</button><button type="button" class="lnk" id="lresend" disabled>Resend code</button></div>
+    </form>
+   </div>
+   <div class="lor" id="lor" hidden><span>or</span></div>
+   <div id="lgoogle" hidden><div id="gbtn" class="gbtn"></div></div>
+   <div id="lnone" hidden class="lnone"><b>Login is being set up</b><p>You can still send us your agreement on WhatsApp and we'll take it from there.</p><a class="btn lbtn" id="lnonewa" href="#">Continue on WhatsApp</a></div>
+   <p class="lmsg" id="lmsg" aria-live="polite"></p>
+   <p class="lfine">By continuing you agree to our <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>. BharatScheme is a private service, not a government website.</p>
+  </div>
+ </section>
+</main>'''
+    _app_page('login.html', 'Log in | BharatScheme', login, scripts=('data.js', 'site.js', 'account.js'))
+
+    # ---------------- checkout ----------------
+    addon = lambda k, icon, title, sub, extra='': f'''<div class="coitem" data-addon="{k}"><i>{icon}</i><div class="cobody"><b>{title}</b><p>{sub}</p>{extra}<button type="button" class="lnk corm" hidden>Remove</button></div><button type="button" class="coadd"></button></div>'''
+    esign_ic = _SV('<path d="M4 20h16"/><path d="M6 16l9.5-9.5a2 2 0 0 1 3 3L9 19H6z"/>')
+    notary_ic = _SV('<circle cx="12" cy="9" r="5"/><path d="M9 13.5L8 21l4-2 4 2-1-7.5"/>')
+    police_ic = _SV('<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>')
+    clock_ic = _SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')
+    co = f'''<main class="cowrap">
+ <p class="lload" id="coload">Loading your order…</p>
+ <div class="wrap cog" id="checkout" hidden>
+  <div class="comain">
+   <h1>You're one step away from your <span data-kind>rent agreement</span>.</h1>
+   <p class="cosub">Review your order, then pay securely.</p>
+   <div class="coeta"><i>{clock_ic}</i><div><b>Usually ready within 1 working day</b><p>We check your draft and the stamp duty for <span data-state></span> first, then share it with you. We work Monday to Saturday.</p></div></div>
+
+   <h2 class="coh">Your details</h2>
+   <div class="cocard codet">
+    <div class="fld"><label for="coname">Full name</label><input id="coname" autocomplete="name" placeholder="Your name"></div>
+    <div class="fld"><label for="cophone">Mobile number <span class="cov" id="cophonev" hidden>✓ Verified</span></label><input id="cophone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="10-digit mobile"></div>
+    <div class="fld"><label for="coemail">Email <span class="optl">(optional)</span></label><input id="coemail" type="email" autocomplete="email" placeholder="For the PDF and receipt"></div>
+   </div>
+
+   <div class="cohrow"><h2 class="coh">Complete your order</h2><span>All add-ons optional</span></div>
+   <div class="coitem on fixed"><i>{ic['stamp']}</i><div class="cobody"><b>e-Stamp paper</b><p>For <span data-state></span>, of the value the law needs for your agreement.</p><small>Stamp duty is paid to the government. We confirm the exact amount and collect it at actual cost, with no markup.</small></div><span class="coinc">✓ Included</span></div>
+   {addon('esign', esign_ic, 'e-Signature <span class="cotag">Valid under the IT Act, 2000</span>', 'Everyone signs online, so nobody has to print or meet.')}
+   {addon('doorstep', ic['truck'], 'Doorstep delivery', 'Printed on stamp paper and delivered to you for signing.', '<div class="codeliv" id="codeliv" hidden><label for="codaddr">Delivery address</label><textarea id="codaddr" rows="2" placeholder="House no., street, area, city, PIN"></textarea><button type="button" class="lnk" id="cosame">Use the property address</button></div>')}
+   {addon('notary', notary_ic, 'Notary', 'Signatures attested by a notary. Common for 11-month agreements.')}
+   {addon('police', police_ic, 'Tenant police verification', 'Many cities require it. We prepare and file the form for you.')}
+
+   <div class="cocard conext"><h3>What happens after payment</h3>
+    <ol><li><i>1</i><b>Payment confirmed</b><span>You get an order ID straight away.</span></li><li><i>2</i><b>We check and stamp</b><span>Draft review, exact stamp duty, then the e-stamp.</span></li><li><i>3</i><b>You sign</b><span>PDF on WhatsApp and email, or printed at your door.</span></li></ol></div>
+  </div>
+
+  <aside class="coside"><div class="cobox">
+   <div class="codoc"><div class="cothw"><div class="pages" id="cothumb"></div></div><div><small>YOUR DOCUMENT</small><b data-kind>Rent Agreement</b><a href="/rent-agreement-create">Preview and edit →</a></div></div>
+   <div class="cototal"><small>Total payable</small><b data-total>₹0</b><span>+ stamp duty at actual</span></div>
+   <button type="button" class="btn copay" id="copay">{_SV('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>')}<span>Pay <span data-total>₹0</span> securely</span> →</button>
+   <p class="coerr" id="coerr" aria-live="polite"></p>
+   <p class="copm" id="copaynote">UPI · Cards · Netbanking · Wallets, via Cashfree</p>
+   <h3>Order summary</h3>
+   <div class="cosum" id="cosum"></div>
+   <div class="cotot"><span>Total now</span><b data-total>₹0</b></div>
+   <p class="coacct">Logged in as <b id="cowho"></b> · <button type="button" class="lnk" id="cologout">Log out</button></p>
+  </div></aside>
+ </div>
+ <div class="cobar" id="cobar" hidden><div><small>Total now</small><b data-total>₹0</b></div><button type="button" class="btn copay" id="copay2">Pay securely →</button></div>
+</main>'''
+    _app_page('rent-agreement-checkout.html', 'Checkout | BharatScheme', co)
+
+    # ---------------- order status ----------------
+    os_ = f'''<main class="cowrap"><div class="wrap osw" id="orderst">
+ <p class="lload" id="osload">Checking your payment…</p>
+ <div class="oscard" data-os="paid" hidden><div class="osic ok">{ic['check']}</div><h1>Payment received</h1><p>Thank you. Your order <b data-oid></b> for <b data-otitle></b> is confirmed.</p>
+  <div class="ositems" id="ositems"></div>
+  <div class="osnext"><h3>What happens next</h3><ol><li>We check your draft and confirm the stamp duty for your state.</li><li>We call or WhatsApp you if anything needs a change.</li><li>You get the stamped agreement as a PDF, or printed at your door if you chose delivery.</li></ol></div>
+  <div class="osact"><a class="btn y" data-owa href="#" target="_blank" rel="noopener">Message us on WhatsApp</a><a class="btn gh" href="index.html">Back to home</a></div></div>
+ <div class="oscard" data-os="checking" hidden><div class="osic spin"></div><h1>Confirming your payment…</h1><p>This usually takes a few seconds. Please don't close this page.</p></div>
+ <div class="oscard" data-os="unpaid" hidden><div class="osic warn">!</div><h1>Payment not completed</h1><p>Your order <b data-oid></b> (<b data-oamt></b>) is saved, but we haven't received the payment yet. If money left your account, it will be updated here automatically, so please don't pay twice.</p>
+  <p class="coerr" id="oserr"></p><div class="osact"><button class="btn y" data-retry type="button">Try again</button><a class="btn gh" data-owa href="#" target="_blank" rel="noopener">Ask on WhatsApp</a></div></div>
+ <div class="oscard" data-os="failed" hidden><div class="osic bad">×</div><h1>Payment failed</h1><p>The payment link for order <b data-oid></b> has expired. Your draft is still saved on this device, so you can place the order again.</p>
+  <div class="osact"><a class="btn y" href="/rent-agreement-checkout">Go to checkout</a><a class="btn gh" data-owa href="#" target="_blank" rel="noopener">Ask on WhatsApp</a></div></div>
+ <div class="oscard" data-os="saved" hidden><div class="osic ok">{ic['check']}</div><h1>Order saved</h1><p>We've saved order <b data-oid></b> (<b data-oamt></b>). Online payment is being set up, so our team will call you to complete it.</p>
+  <div class="osact"><a class="btn y" data-owa href="#" target="_blank" rel="noopener">Message us on WhatsApp</a><a class="btn gh" href="index.html">Back to home</a></div></div>
+ <div class="oscard" data-os="missing" hidden><div class="osic bad">?</div><h1>Order not found</h1><p>We couldn't find this order on your account. Check that you're logged in with the same mobile number or Google account.</p>
+  <div class="osact"><a class="btn y" href="/login?next=/rent-agreement-checkout">Log in</a><a class="btn gh" href="index.html">Back to home</a></div></div>
+</div></main>'''
+    _app_page('rent-agreement-order.html', 'Your order | BharatScheme', os_, scripts=('data.js', 'site.js', 'account.js'))

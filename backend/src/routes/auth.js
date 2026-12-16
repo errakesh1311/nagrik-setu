@@ -1,0 +1,90 @@
+// Login: mobile number + SMS OTP, or Google sign-in. Sessions live in an HttpOnly cookie.
+const express = require('express');
+const rateLimit = require('express-rate-limit');
+const config = require('../config');
+const users = require('../lib/users');
+const sms = require('../lib/sms');
+const session = require('../lib/session');
+
+const router = express.Router();
+const limit = (n, msg) => rateLimit({ windowMs: 15 * 60 * 1000, limit: n, standardHeaders: true, legacyHeaders: false, message: { ok: false, error: msg } });
+const sendLimiter = limit(15, 'Too many code requests. Please try again later.');
+const verifyLimiter = limit(40, 'Too many attempts. Please try again later.');
+
+const fail = (res, e, what) => { console.error(`[auth] ${what} failed:`, e.message); res.status(e.status || 500).json({ ok: false, error: e.status ? e.message : 'Something went wrong. Please try again.' }); };
+const phoneOf = v => { const d = String(v ?? '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '').replace(/^0(?=\d{10}$)/, ''); return /^[6-9]\d{9}$/.test(d) ? d : null; };
+
+router.use(session.sameSiteOnly);
+
+// What the login page can offer
+router.get('/options', (req, res) => res.json({ ok: true, otp: sms.ready(), google: !!config.googleClientId, googleClientId: config.googleClientId || null }));
+
+router.post('/otp/send', sendLimiter, async (req, res) => {
+  const phone = phoneOf(req.body?.phone);
+  if (!phone) return res.status(400).json({ ok: false, error: 'Please enter a valid 10-digit mobile number.' });
+  try {
+    if (!sms.ready()) return res.status(503).json({ ok: false, error: 'OTP login is not set up yet. Please continue with Google, or try again later.' });
+    const r = await users.issueOtp(phone);
+    if (r.error) return res.status(429).json({ ok: false, error: r.error, retryAfter: r.retryAfter });
+    await sms.sendOtp(phone, r.code);
+    res.json({ ok: true, phone, resendIn: Math.round(users.OTP.gapMs / 1000) });
+  } catch (e) { fail(res, e, 'otp send'); }
+});
+
+async function login(req, res, user) {
+  const { token, expires } = await users.createSession(user.id);
+  session.setCookie(req, res, token, expires);
+  res.json({ ok: true, user: users.pub(user) });
+}
+
+router.post('/otp/verify', verifyLimiter, async (req, res) => {
+  const phone = phoneOf(req.body?.phone), code = String(req.body?.code ?? '').replace(/\D/g, '');
+  if (!phone || code.length !== 6) return res.status(400).json({ ok: false, error: 'Please enter the 6-digit code.' });
+  try {
+    const r = await users.checkOtp(phone, code);
+    if (r.error) return res.status(400).json({ ok: false, error: r.error });
+    let user = await users.findUser('phone', phone);
+    if (user) await users.updateUser(user.id, {}); else user = await users.createUser({ phone });
+    await login(req, res, user);
+  } catch (e) { fail(res, e, 'otp verify'); }
+});
+
+let googleClient = null;
+router.post('/google', verifyLimiter, async (req, res) => {
+  if (!config.googleClientId) return res.status(503).json({ ok: false, error: 'Google sign-in is not set up yet.' });
+  const credential = String(req.body?.credential || '');
+  if (!credential || credential.length > 4096) return res.status(400).json({ ok: false, error: 'Google sign-in failed. Please try again.' });
+  try {
+    let p;
+    try {
+      const { OAuth2Client } = require('google-auth-library');
+      googleClient = googleClient || new OAuth2Client(config.googleClientId);
+      const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: config.googleClientId });
+      p = ticket.getPayload();
+    } catch (e) { console.warn('[auth] google token rejected:', e.message); return res.status(401).json({ ok: false, error: 'Google sign-in failed. Please try again.' }); }
+    if (!p?.sub || !p.email || !p.email_verified) return res.status(401).json({ ok: false, error: 'Your Google account email is not verified.' });
+    const email = p.email.toLowerCase().slice(0, 160), name = String(p.name || '').slice(0, 80) || null;
+    let user = await users.findUser('google_sub', p.sub) || await users.findUser('email', email);
+    if (user) await users.updateUser(user.id, { google_sub: p.sub, email, name: user.name || name });
+    else user = await users.createUser({ email, name, google_sub: p.sub });
+    user = await users.findUser('id', user.id);
+    await login(req, res, user);
+  } catch (e) { fail(res, e, 'google'); }
+});
+
+router.get('/me', async (req, res) => {
+  try {
+    const u = await session.loadUser(req);
+    res.set('Cache-Control', 'no-store');
+    if (!u) return res.status(401).json({ ok: false, error: 'Not logged in' });
+    res.json({ ok: true, user: users.pub(u) });
+  } catch (e) { fail(res, e, 'me'); }
+});
+
+router.post('/logout', async (req, res) => {
+  try { await users.endSession(session.readToken(req)); } catch (_) { }
+  session.clearCookie(res); res.json({ ok: true });
+});
+
+module.exports = router;
+module.exports.phoneOf = phoneOf;

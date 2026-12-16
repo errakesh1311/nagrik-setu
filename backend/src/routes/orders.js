@@ -1,0 +1,128 @@
+// Orders: price quote, create order (+ Cashfree payment session), check status.
+const express = require('express');
+const rateLimit = require('express-rate-limit');
+const config = require('../config');
+const store = require('../lib/store');
+const orders = require('../lib/orders');
+const users = require('../lib/users');
+const cashfree = require('../lib/cashfree');
+const session = require('../lib/session');
+const { PRICES, quote } = require('../lib/pricing');
+const { phoneOf } = require('./auth');
+
+const router = express.Router();
+const createLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { ok: false, error: 'Too many requests. Please try again later.' } });
+const fail = (res, e, what) => { console.error(`[orders] ${what} failed:`, e.message); res.status(e.status || 500).json({ ok: false, error: e.status ? e.message : 'Something went wrong. Please try again.' }); };
+
+const STATES = new Set(['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chandigarh','Chhattisgarh','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu and Kashmir','Jharkhand','Karnataka','Kerala','Ladakh','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Puducherry','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Dadra and Nagar Haveli and Daman and Diu','Lakshadweep']);
+const str = (v, n) => String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f<>]/g, '').trim().slice(0, n);
+const num = (v, max) => { if (v === '' || v === null || v === undefined) return ''; const x = Number(v); return Number.isFinite(x) && x >= 0 && x <= max ? String(x) : ''; };
+const date = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : '';
+const people = (arr, type) => (Array.isArray(arr) ? arr : []).slice(0, 4).map(p => ({ name: str(p?.name, 80), idType: str(p?.idType, 20), address: str(p?.address, 300) })).filter(p => p.name);
+
+// Keep only the fields the agreement uses, cleaned and size-limited
+function cleanDraft(d) {
+  d = d && typeof d === 'object' ? d : {};
+  const out = {
+    kind: d.kind === 'Commercial' ? 'Commercial' : 'Residential', agDate: date(d.agDate), city: str(d.city, 60), state: str(d.state, 50),
+    address: str(d.address, 400), furnished: str(d.furnished, 600), start: date(d.start), months: num(d.months, 120), rent: num(d.rent, 1e8),
+    due: num(d.due, 31), deposit: num(d.deposit, 1e9), maint: ['yes', 'no'].includes(d.maint) ? d.maint : '', lockin: num(d.lockin, 120),
+    notice: num(d.notice, 12) || '1', escalation: num(d.escalation, 100), latefee: num(d.latefee, 10), custom: str(d.custom, 800),
+    ltype: str(d.ltype, 20), landlords: people(d.landlords), ttype: str(d.ttype, 20), tenants: people(d.tenants)
+  };
+  const miss = [];
+  if (!STATES.has(out.state)) miss.push('state'); if (!out.city) miss.push('city'); if (out.address.length < 8) miss.push('property address');
+  if (!(Number(out.rent) > 0)) miss.push('rent'); if (!out.start) miss.push('start date'); if (!(Number(out.months) > 0)) miss.push('period'); if (!out.landlords.length) miss.push('landlord'); if (!out.tenants.length) miss.push('tenant');
+  return { draft: out, missing: miss };
+}
+
+router.get('/prices', (req, res) => res.set('Cache-Control', 'public, max-age=300').json({ ok: true, prices: PRICES, payments: cashfree.ready(), mode: config.cashfree.env }));
+
+router.post('/', session.sameSiteOnly, createLimiter, session.requireUser, async (req, res) => {
+  try {
+    const b = req.body || {};
+    if (b.service !== 'rent-agreement') return res.status(400).json({ ok: false, error: 'Unknown service.' });
+    const { draft, missing } = cleanDraft(b.draft);
+    if (missing.length) return res.status(400).json({ ok: false, error: `Your agreement is missing: ${missing.join(', ')}. Please go back and fill it in.` });
+    const addons = (Array.isArray(b.addons) ? b.addons : []).map(String).filter(k => PRICES['rent-agreement'].addons[k]);
+    const name = str(b.contact?.name, 80) || req.user.name || '';
+    const phone = req.user.phone || phoneOf(b.contact?.phone);
+    const email = str(b.contact?.email, 160).toLowerCase() || req.user.email || '';
+    const deliveryAddress = addons.includes('doorstep') ? str(b.deliveryAddress, 400) : '';
+    if (name.length < 2) return res.status(400).json({ ok: false, error: 'Please enter your name.' });
+    if (!phone) return res.status(400).json({ ok: false, error: 'Please enter a valid 10-digit mobile number.' });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, error: 'Please enter a valid email, or leave it empty.' });
+    if (addons.includes('doorstep') && deliveryAddress.length < 10) return res.status(400).json({ ok: false, error: 'Please enter the delivery address.' });
+    if (!req.user.name && name) await users.updateUser(req.user.id, { name });
+
+    const signers = draft.landlords.length + draft.tenants.length;
+    const q = quote('rent-agreement', addons, signers);
+    const title = `${draft.kind} Rent Agreement`;
+
+    // Also shows up in the leads dashboard, so the team can follow up
+    const leadId = await store.saveLead({ name, phone, state: draft.state, service: 'Rent agreement (order)', lang: 'en', page: '/rent-agreement-checkout',
+      details: Object.entries({ amount: `Rs ${q.total}`, addons: addons.join(', ') || 'none', type: draft.kind, city: draft.city, rent: draft.rent, deposit: draft.deposit,
+        start: `${draft.start}, ${draft.months} months`, landlord: draft.landlords.map(p => p.name).join(', '), tenant: draft.tenants.map(p => p.name).join(', '),
+        address: draft.address, email }).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}: ${String(v).slice(0, 120)}`).join('; ').slice(0, 1000) }).catch(e => { console.error('[orders] lead save failed:', e.message); return null; });
+
+    const order = await orders.create({ userId: req.user.id, service: 'rent-agreement', title, state: draft.state, items: q.lines, amount: q.total,
+      contact: { name, phone, email }, deliveryAddress, draft, leadId });
+    if (leadId) store.updateLead(leadId, { appendNote: `Order ${order.id} created, Rs ${q.total}, waiting for payment` }).catch(() => {});
+
+    if (!cashfree.ready()) return res.status(201).json({ ok: true, order: { ...order, draft: undefined }, payment: null,
+      message: 'Online payment is being set up. We have saved your order and will call you to complete it.' });
+
+    const cf = await cashfree.createOrder({ orderId: order.id, amount: q.total, customer: { id: req.user.id, phone, name, email }, note: title });
+    await orders.setFields(order.id, { status: 'pending' });
+    res.status(201).json({ ok: true, order: { ...order, status: 'pending', draft: undefined }, payment: { sessionId: cf.payment_session_id, mode: config.cashfree.env } });
+  } catch (e) { fail(res, e, 'create'); }
+});
+
+router.get('/mine', session.requireUser, async (req, res) => {
+  try { res.set('Cache-Control', 'no-store').json({ ok: true, orders: await orders.listForUser(req.user.id) }); } catch (e) { fail(res, e, 'list'); }
+});
+
+async function markPaid(order, ref) {
+  if (order.status === 'paid') return;
+  await orders.setFields(order.id, { status: 'paid', payment_ref: String(ref || '').slice(0, 80) });
+  if (order.lead_id) await store.updateLead(order.lead_id, { status: 'in_progress', appendNote: `PAID Rs ${order.amount} online (Cashfree ${ref || order.id})` }).catch(() => {});
+}
+
+// Ask Cashfree for the real status, so a page reload never trusts the browser
+async function refresh(order) {
+  if (order.status === 'paid' || !cashfree.ready()) return order;
+  try {
+    const cf = await cashfree.getOrder(order.id);
+    if (cf.order_status === 'PAID') {
+      let ref = cf.cf_order_id;
+      try { const pays = await cashfree.getPayments(order.id); const ok = (pays || []).find(p => p.payment_status === 'SUCCESS'); if (ok) ref = ok.cf_payment_id; } catch (_) { }
+      await markPaid(order, ref);
+    } else if (['EXPIRED', 'TERMINATED'].includes(cf.order_status) && order.status !== 'failed') await orders.setFields(order.id, { status: 'failed' });
+    return { ...(await orders.get(order.id)), cf_status: cf.order_status, payment_session_id: cf.order_status === 'ACTIVE' ? cf.payment_session_id : undefined };
+  } catch (e) { console.error('[orders] refresh failed:', e.message); return order; }
+}
+
+router.get('/:id', session.requireUser, async (req, res) => {
+  try {
+    const o = await orders.get(req.params.id);
+    if (!o || o.user_id !== Number(req.user.id)) return res.status(404).json({ ok: false, error: 'Order not found.' });
+    const r = await refresh(o);
+    res.set('Cache-Control', 'no-store').json({ ok: true, order: { ...r, payment_session_id: undefined }, canPay: !!r.payment_session_id, mode: config.cashfree.env });
+  } catch (e) { fail(res, e, 'get'); }
+});
+
+// Try paying again for an unpaid order
+router.post('/:id/pay', session.sameSiteOnly, session.requireUser, async (req, res) => {
+  try {
+    const o = await orders.get(req.params.id);
+    if (!o || o.user_id !== Number(req.user.id)) return res.status(404).json({ ok: false, error: 'Order not found.' });
+    const r = await refresh(o);
+    if (r.status === 'paid') return res.json({ ok: true, paid: true });
+    if (!r.payment_session_id) return res.status(409).json({ ok: false, error: 'This payment link has expired. Please place the order again from the checkout page.' });
+    res.json({ ok: true, payment: { sessionId: r.payment_session_id, mode: config.cashfree.env } });
+  } catch (e) { fail(res, e, 'pay'); }
+});
+
+module.exports = router;
+module.exports.markPaid = markPaid;
+module.exports.cleanDraft = cleanDraft;

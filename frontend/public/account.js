@@ -1,0 +1,211 @@
+/* BharatScheme: login (mobile OTP or Google), checkout and order status pages. */
+(() => {
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+const C = typeof CFG !== 'undefined' ? CFG : {};
+let API = (C.api || '').replace(/\/$/, '');
+try { if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem('bs_api_override')) API = localStorage.getItem('bs_api_override'); } catch (_) { }
+
+async function api(path, { method = 'GET', body } = {}) {
+  let r;
+  try { r = await fetch(API + path, { method, credentials: 'include', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); }
+  catch (_) { return { status: 0, ok: false, error: 'Could not reach our server. Check your internet and try again.' }; }
+  const j = await r.json().catch(() => ({}));
+  return { status: r.status, ...j, ok: r.ok && j.ok !== false };
+}
+const safeNext = n => (n && /^\/(?!\/)[\w\-/?=&%.]*$/.test(n)) ? n : '/';
+const nextUrl = () => safeNext(new URLSearchParams(location.search).get('next'));
+const waLink = text => /^\d{10,15}$/.test(C.whatsapp || '') ? `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(text)}` : '';
+function loadScript(src) { return new Promise((ok, no) => { if ($(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('load ' + src)); document.head.appendChild(s); }); }
+async function payWithCashfree(p) {
+  await loadScript('https://sdk.cashfree.com/js/v3/cashfree.js');
+  const cf = window.Cashfree({ mode: p.mode === 'production' ? 'production' : 'sandbox' });
+  return cf.checkout({ paymentSessionId: p.sessionId, redirectTarget: '_self' });
+}
+
+/* ============ LOGIN ============ */
+const L = $('#login');
+if (L) {
+  let phone = '', timer = null;
+  const msg = (t, ok) => { const m = $('#lmsg'); m.textContent = t || ''; m.className = 'lmsg' + (ok ? ' ok' : ''); };
+  const step = n => { $('#lstep1').hidden = n !== 1; $('#lstep2').hidden = n !== 2; msg(''); if (n === 2) $$('.otp input')[0].focus(); };
+  const busy = (b, on, label) => { if (!b.dataset.l) b.dataset.l = b.textContent; b.disabled = on; b.textContent = on ? (label || b.dataset.l) : b.dataset.l; };
+
+  (async () => {
+    const me = await api('/api/auth/me');
+    if (me.ok) { location.replace(nextUrl()); return; }
+    const o = await api('/api/auth/options');
+    $('#lload').hidden = true;
+    if (!o.ok || (!o.otp && !o.google)) { $('#lnone').hidden = false; const w = waLink('Hi BharatScheme, I want to make a rent agreement.'); if (w) $('#lnonewa').href = w; else $('#lnonewa').hidden = true; return; }
+    if (o.otp) $('#lotp').hidden = false;
+    if (o.google && o.googleClientId) {
+      $('#lgoogle').hidden = false; $('#lor').hidden = !o.otp;
+      try {
+        await loadScript('https://accounts.google.com/gsi/client');
+        google.accounts.id.initialize({ client_id: o.googleClientId, callback: async resp => {
+          msg('Signing you in…', true);
+          const r = await api('/api/auth/google', { method: 'POST', body: { credential: resp.credential } });
+          if (r.ok) location.replace(nextUrl()); else msg(r.error || 'Google sign-in failed.');
+        } });
+        google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(360, $('#gbtn').clientWidth || 320) });
+      } catch (_) { $('#lgoogle').hidden = true; $('#lor').hidden = true; }
+    }
+  })();
+
+  $('#lphone').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
+  async function send() {
+    const p = $('#lphone').value.replace(/\D/g, '');
+    if (!/^[6-9]\d{9}$/.test(p)) { msg('Please enter a valid 10-digit mobile number.'); $('#lphone').focus(); return; }
+    const b = $('#lsend'); busy(b, true, 'Sending…');
+    const r = await api('/api/auth/otp/send', { method: 'POST', body: { phone: p } });
+    busy(b, false);
+    if (!r.ok) { msg(r.error || 'Could not send the code.'); return; }
+    phone = p; $('#lto').textContent = '+91 ' + p.replace(/(\d{5})(\d{5})/, '$1 $2');
+    $$('.otp input').forEach(i => { i.value = ''; }); step(2); countdown(r.resendIn || 30);
+  }
+  function countdown(s) {
+    clearInterval(timer); const b = $('#lresend'); b.disabled = true;
+    const tick = () => { b.textContent = s > 0 ? `Resend code in ${s}s` : 'Resend code'; if (s-- <= 0) { clearInterval(timer); b.disabled = false; } };
+    tick(); timer = setInterval(tick, 1000);
+  }
+  async function verify() {
+    const code = $$('.otp input').map(i => i.value).join('');
+    if (code.length !== 6) { msg('Please enter all 6 digits.'); return; }
+    const b = $('#lverify'); busy(b, true, 'Checking…');
+    const r = await api('/api/auth/otp/verify', { method: 'POST', body: { phone, code } });
+    if (r.ok) { msg('Logged in. Taking you back…', true); location.replace(nextUrl()); return; }
+    busy(b, false); msg(r.error || 'Wrong code.'); $$('.otp input').forEach(i => { i.value = ''; }); $$('.otp input')[0].focus();
+  }
+  $('#lstep1').addEventListener('submit', e => { e.preventDefault(); send(); });
+  $('#lstep2').addEventListener('submit', e => { e.preventDefault(); verify(); });
+  $('#lresend').addEventListener('click', () => { $('#lphone').value = phone; send(); });
+  $('#lchange').addEventListener('click', () => { clearInterval(timer); step(1); $('#lphone').focus(); });
+  const boxes = $$('.otp input');
+  boxes.forEach((i, k) => {
+    i.addEventListener('input', () => { i.value = i.value.replace(/\D/g, '').slice(-1); if (i.value && k < 5) boxes[k + 1].focus(); if (boxes.every(x => x.value)) verify(); });
+    i.addEventListener('keydown', e => { if (e.key === 'Backspace' && !i.value && k) boxes[k - 1].focus(); });
+    i.addEventListener('paste', e => { const t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6); if (t.length > 1) { e.preventDefault(); t.split('').forEach((c, j) => { if (boxes[j]) boxes[j].value = c; }); (boxes[t.length] || boxes[5]).focus(); if (t.length === 6) verify(); } });
+  });
+}
+
+/* ============ CHECKOUT ============ */
+const CO = $('#checkout');
+if (CO) {
+  const FALLBACK = { title: 'Rent Agreement', base: [{ key: 'drafting', label: 'Drafting and legal check', amount: 349 }, { key: 'platform', label: 'Platform fee', amount: 49 }],
+    addons: { doorstep: { label: 'Doorstep delivery', amount: 149 }, notary: { label: 'Notary', amount: 199 }, police: { label: 'Tenant police verification', amount: 299 }, esign: { label: 'e-Signature', amount: 25, perSigner: true } } };
+  let P = FALLBACK, user = null, payReady = false;
+  let draft = null; try { draft = JSON.parse(localStorage.getItem('bs_rent_builder_v2') || 'null'); } catch (_) { }
+  const chosen = new Set(); try { (JSON.parse(sessionStorage.getItem('bs_co_addons') || '[]')).forEach(k => chosen.add(k)); } catch (_) { }
+  const qs = new URLSearchParams(location.search);
+  if (/doorstep/i.test(qs.get('delivery') || '') || /Printed/i.test(draft?.delivery || '')) chosen.add('doorstep');
+  if (draft?.police) chosen.add('police');
+
+  const signers = () => Math.max(2, ((draft?.landlords || []).filter(p => p.name).length + (draft?.tenants || []).filter(p => p.name).length));
+  const line = k => { const a = P.addons[k]; return a.perSigner ? a.amount * signers() : a.amount; };
+  const total = () => P.base.reduce((s, b) => s + b.amount, 0) + [...chosen].reduce((s, k) => s + (P.addons[k] ? line(k) : 0), 0);
+
+  function render() {
+    $$('[data-addon]').forEach(card => {
+      const k = card.dataset.addon, a = P.addons[k], on = chosen.has(k);
+      if (!a) { card.hidden = true; return; }
+      card.classList.toggle('on', on);
+      card.querySelector('.coadd').innerHTML = on ? '✓ Added' : `+ Add ${inr(a.amount)}${a.perSigner ? '/signer' : ''}`;
+      card.querySelector('.corm').hidden = !on;
+    });
+    $('#codeliv').hidden = !chosen.has('doorstep');
+    const rows = [...P.base.map(b => [b.label, inr(b.amount)]), ...[...chosen].filter(k => P.addons[k]).map(k => [P.addons[k].label + (P.addons[k].perSigner ? ` × ${signers()}` : ''), inr(line(k))])];
+    rows.push([`Stamp duty (${esc(draft.state || 'your state')})`, '<em>At actual, later</em>']);
+    $('#cosum').innerHTML = rows.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('');
+    $$('[data-total]').forEach(x => { x.textContent = inr(total()); });
+    try { sessionStorage.setItem('bs_co_addons', JSON.stringify([...chosen])); } catch (_) { }
+  }
+
+  (async () => {
+    if (!draft || !draft.address || !draft.rent) { location.replace('/rent-agreement-create'); return; }
+    const me = await api('/api/auth/me');
+    if (me.status === 401) { location.replace('/login?next=' + encodeURIComponent('/rent-agreement-checkout' + location.search)); return; }
+    if (!me.ok) { $('#coerr').textContent = me.error || 'Could not reach our server. Please refresh the page.'; }
+    user = me.user || null;
+    const pr = await api('/api/orders/prices');
+    if (pr.ok && pr.prices?.['rent-agreement']) { P = pr.prices['rent-agreement']; payReady = !!pr.payments; }
+    $('#coload').hidden = true; CO.hidden = false; $('#cobar').hidden = false;
+    const kind = `${draft.kind || 'Residential'} Rent Agreement`;
+    $$('[data-kind]').forEach(x => { x.textContent = kind; });
+    $$('[data-state]').forEach(x => { x.textContent = draft.state || 'your state'; });
+    // contact
+    const tenant = (draft.tenants || [])[0] || {};
+    $('#coname').value = user?.name || tenant.name || '';
+    if (user?.phone) { $('#cophone').value = user.phone; $('#cophone').readOnly = true; $('#cophonev').hidden = false; }
+    $('#coemail').value = user?.email || '';
+    $('#cowho').textContent = user?.phone ? '+91 ' + user.phone : (user?.email || '');
+    $('#codaddr').value = sessionStorage.getItem('bs_co_addr') || '';
+    // thumbnail of page 1
+    if (window.BSRent) { const host = $('#cothumb'); window.BSRent.render(host, draft, 'Draft'); [...host.children].slice(1).forEach(x => x.remove()); const sc = host.parentElement.clientWidth / 794; host.style.transform = `scale(${sc})`; }
+    if (!payReady) $('#copaynote').textContent = 'Online payment is being set up. Place the order and we will call you to complete payment.';
+    render();
+  })();
+
+  CO.addEventListener('click', e => {
+    const card = e.target.closest('[data-addon]');
+    if (!card || e.target.closest('textarea,input')) return;
+    const k = card.dataset.addon;
+    if (e.target.closest('.corm')) chosen.delete(k); else if (e.target.closest('.coadd')) chosen.has(k) ? chosen.delete(k) : chosen.add(k); else return;
+    render();
+  });
+  $('#copay2').addEventListener('click', () => { $('#copay').scrollIntoView({ block: 'center' }); $('#copay').click(); });
+  $('#codaddr').addEventListener('input', e => { try { sessionStorage.setItem('bs_co_addr', e.target.value); } catch (_) { } });
+  $('#cosame')?.addEventListener('click', () => { $('#codaddr').value = draft.address || ''; $('#codaddr').dispatchEvent(new Event('input')); });
+  $('#cologout').addEventListener('click', async () => { await api('/api/auth/logout', { method: 'POST' }); location.replace('/login?next=' + encodeURIComponent('/rent-agreement-checkout')); });
+
+  $('#copay').addEventListener('click', async () => {
+    const err = $('#coerr'); err.textContent = '';
+    const name = $('#coname').value.trim(), phone = $('#cophone').value.replace(/\D/g, '').slice(-10), email = $('#coemail').value.trim();
+    if (name.length < 2) { err.textContent = 'Please enter your name.'; $('#coname').focus(); return; }
+    if (!/^[6-9]\d{9}$/.test(phone)) { err.textContent = 'Please enter a valid 10-digit mobile number.'; $('#cophone').focus(); return; }
+    if (chosen.has('doorstep') && $('#codaddr').value.trim().length < 10) { err.textContent = 'Please enter the delivery address.'; $('#codaddr').focus(); return; }
+    const b = $('#copay'); b.disabled = true; const old = b.innerHTML; b.textContent = 'Creating your order…';
+    const r = await api('/api/orders', { method: 'POST', body: { service: 'rent-agreement', draft, addons: [...chosen], contact: { name, phone, email }, deliveryAddress: $('#codaddr').value } });
+    if (!r.ok) { b.disabled = false; b.innerHTML = old; err.textContent = r.error || 'Could not create the order.'; if (r.status === 401) location.replace('/login?next=/rent-agreement-checkout'); return; }
+    if (!r.payment) { location.href = '/rent-agreement-order?order_id=' + encodeURIComponent(r.order.id); return; }
+    b.textContent = 'Opening secure payment…';
+    try { await payWithCashfree(r.payment); }
+    catch (_) { location.href = '/rent-agreement-order?order_id=' + encodeURIComponent(r.order.id); }
+  });
+}
+
+/* ============ ORDER STATUS ============ */
+const OS = $('#orderst');
+if (OS) {
+  const id = new URLSearchParams(location.search).get('order_id') || '';
+  let tries = 0;
+  async function load() {
+    const r = await api('/api/orders/' + encodeURIComponent(id));
+    if (r.status === 401) { location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search)); return; }
+    $('#osload').hidden = true;
+    if (!r.ok) { show('missing', {}); return; }
+    const o = r.order;
+    if (o.status === 'paid') return show('paid', o);
+    if (o.status === 'created' && !r.canPay) return show('saved', o);
+    if ((o.status === 'pending' || o.status === 'created') && tries < 6) { show('checking', o); tries++; setTimeout(load, 4000); return; }
+    show(r.canPay ? 'unpaid' : 'failed', o, r);
+  }
+  function show(kind, o) {
+    $$('[data-os]').forEach(x => { x.hidden = x.dataset.os !== kind; });
+    $$('[data-oid]').forEach(x => { x.textContent = o.id || id; });
+    $$('[data-oamt]').forEach(x => { x.textContent = inr(o.amount); });
+    $$('[data-otitle]').forEach(x => { x.textContent = o.title || 'Rent Agreement'; });
+    if (o.items) $('#ositems').innerHTML = o.items.map(l => `<div><span>${esc(l.label)}</span><b>${inr(l.amount)}</b></div>`).join('') + `<div class="tot"><span>Total paid</span><b>${inr(o.amount)}</b></div>`;
+    const w = waLink(`Hi BharatScheme, about my order ${o.id || id}.`);
+    $$('[data-owa]').forEach(a => { if (w) a.href = w; else a.hidden = true; });
+  }
+  $$('[data-retry]').forEach(b => b.addEventListener('click', async () => {
+    b.disabled = true; b.textContent = 'Opening payment…';
+    const r = await api(`/api/orders/${encodeURIComponent(id)}/pay`, { method: 'POST' });
+    if (r.paid) return load();
+    if (!r.ok) { b.disabled = false; b.textContent = 'Try again'; $('#oserr').textContent = r.error || 'Could not open payment.'; return; }
+    try { await payWithCashfree(r.payment); } catch (_) { b.disabled = false; b.textContent = 'Try again'; }
+  }));
+  if (!id) show('missing', {}); else load();
+}
+})();

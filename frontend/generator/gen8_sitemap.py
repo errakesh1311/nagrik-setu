@@ -110,7 +110,7 @@ def bust_cache():
     """Add ?v=<content hash> to our CSS/JS links so browsers and the CDN pick up new versions straight after a deploy."""
     import hashlib, re as _re
     ver = {}
-    for f in ('site.css', 'site.js', 'data.js', 'rent.js'):
+    for f in ('site.css', 'site.js', 'data.js', 'rent.js', 'account.js'):
         p = os.path.join(OUT, f)
         if os.path.exists(p): ver[f] = hashlib.md5(open(p, 'rb').read()).hexdigest()[:8]
     rx = _re.compile(r'((?:href|src)=")(/?)(' + '|'.join(_re.escape(k) for k in ver) + r')(")')

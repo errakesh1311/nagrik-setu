@@ -12,7 +12,7 @@
 <meta property="og:title" content="Create your rent agreement | BharatScheme"><meta property="og:description" content="Fill in the details and see your rent agreement build live, page by page."><meta property="og:type" content="website"><meta property="og:image" content="https://bharatscheme.com/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700;800&family=Roboto:wght@400;500;700&family=Mukta:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=54c01918">
+<link rel="stylesheet" href="site.css?v=0c28d41e">
 
 </head>
 <body class="rbapp">
@@ -21,13 +21,13 @@
   <a class="rlogo" href="/" aria-label="BharatScheme home"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#fcd209"/><path d="M7 27c5-11 21-11 26 0" stroke="#022b50" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M13 27v-5M20 27v-8M27 27v-5" stroke="#022b50" stroke-width="2.8" stroke-linecap="round"/><path d="M6 30.5h28" stroke="#022b50" stroke-width="3.2" stroke-linecap="round"/></svg><span>Bharat<i>Scheme</i></span></a>
   <div class="rdoc"><span data-kindname>Residential Rent Agreement</span><em>✓ Standard format</em></div>
   <div class="rprog"><span class="rstat" id="rstatus">In progress</span><i><em id="rpbar"></em></i><div><span>Completed</span><b id="rpct">0%</b></div></div>
-  <nav id="rsteps"><button type="button" data-i="0"><span class="dot"></span>Agreement</button><button type="button" data-i="1"><span class="dot"></span>Property</button><button type="button" data-i="2"><span class="dot"></span>Terms &amp; rent</button><button type="button" data-i="3"><span class="dot"></span>Landlord(s)</button><button type="button" data-i="4"><span class="dot"></span>Tenant(s)</button><button type="button" data-i="5"><span class="dot"></span>Review &amp; send</button></nav>
+  <nav id="rsteps"><button type="button" data-i="0"><span class="dot"></span>Agreement</button><button type="button" data-i="1"><span class="dot"></span>Property</button><button type="button" data-i="2"><span class="dot"></span>Terms &amp; rent</button><button type="button" data-i="3"><span class="dot"></span>Landlord(s)</button><button type="button" data-i="4"><span class="dot"></span>Tenant(s)</button><button type="button" data-i="5"><span class="dot"></span>Review</button></nav>
   <div class="rsidefoot"><button type="button" class="lnk" id="rfill">Fill with sample data</button><button type="button" class="lnk" id="rclear">Start over</button><button type="button" class="btn gh rsave" data-save>Save draft</button></div>
  </aside>
 
  <main class="rcenter">
   <div class="rcol">
-  <div class="rhead"><h1>Agreement</h1><p>When and where this rent agreement is being signed.</p></div><div class="rhead" hidden><h1>Property</h1><p>The property that is being rented out.</p></div><div class="rhead" hidden><h1>Terms &amp; rent</h1><p>Rent, deposit, dates and the rules both sides agree on.</p></div><div class="rhead" hidden><h1>Landlord(s)</h1><p>The owner or owners letting out the property.</p></div><div class="rhead" hidden><h1>Tenant(s)</h1><p>The person, people or company taking the property on rent.</p></div><div class="rhead" hidden><h1>Review &amp; send</h1><p>Check your details, pick how you want the agreement, and send it to us.</p></div>
+  <div class="rhead"><h1>Agreement</h1><p>When and where this rent agreement is being signed.</p></div><div class="rhead" hidden><h1>Property</h1><p>The property that is being rented out.</p></div><div class="rhead" hidden><h1>Terms &amp; rent</h1><p>Rent, deposit, dates and the rules both sides agree on.</p></div><div class="rhead" hidden><h1>Landlord(s)</h1><p>The owner or owners letting out the property.</p></div><div class="rhead" hidden><h1>Tenant(s)</h1><p>The person, people or company taking the property on rent.</p></div><div class="rhead" hidden><h1>Review</h1><p>Check the summary and the draft. Next, you will log in and pick add-ons.</p></div>
   <form class="rcard" id="rbform" novalidate onsubmit="return false">
    <div class="rstep">
     <div class="fld"><label>Agreement type <i class="req">*</i></label><div class="seg" role="radiogroup" aria-label="Agreement type"><label><input type="radio" data-k="kind" name="kind" value="Residential"><span>Residential</span></label><label><input type="radio" data-k="kind" name="kind" value="Commercial"><span>Commercial</span></label></div></div>
@@ -67,20 +67,11 @@
 
    <div class="rstep" hidden>
     <div class="rsum" id="rsummary"></div>
-    <div class="fld"><label>How do you want it? <i class="req">*</i></label><div class="opts">
-     <label class="opt"><input type="radio" name="delivery" data-k="delivery" value="e-Stamped PDF"><span><b>e-Stamped PDF</b><small>Stamped copy as PDF. Quickest.</small></span></label>
-     <label class="opt"><input type="radio" name="delivery" data-k="delivery" value="Printed copy at doorstep"><span><b>Printed copy at your door</b><small>On stamp paper, delivered for signing</small></span></label>
-     <label class="opt"><input type="radio" name="delivery" data-k="delivery" value="Registered agreement"><span><b>Registered agreement</b><small>For 12+ months, and in some states always</small></span></label>
-    </div></div>
-    <div class="fld"><label>You are the <i class=req>*</i></label><select data-k="who"><option value="">Select…</option><option value="landlord">Landlord</option><option value="tenant">Tenant</option><option value="other">Someone else, on their behalf</option></select><small class="rq">Required</small></div>
-    <div class="fld"><label>Your name <i class=req>*</i></label><input type="text" data-k="cname" placeholder="Full name" autocomplete="name"><small class="rq">Required</small></div>
-    <div class="fld"><label>Your mobile number <i class=req>*</i></label><input type="tel" data-k="cmobile" placeholder="10-digit mobile" inputmode="numeric" maxlength="14" autocomplete="tel"><small class="rq">Required</small><small class="hint">We send the checked draft here. No OTP will be asked.</small></div>
-    <div class="fld"><label>Email <span class=optl>(optional)</span></label><input type="email" data-k="email" placeholder="you@example.com" autocomplete="email"></div>
-    <label class="chk addon"><input type="checkbox" data-k="police"><span><b>Add tenant police verification</b> · many cities require it</span></label>
+    <div class="rnext3"><b>Next: checkout</b><p>Log in with your mobile number or Google, pick add-ons like doorstep delivery or notary, and pay securely. You can still come back and edit the draft.</p></div>
     <div class="fld"><label class="chk"><input type="checkbox" data-k="consent"><span>I understand BharatScheme is a private service, and that stamp duty and any registration fee are paid to the government separately. <i class="req">*</i></span></label><small class="rq">Required</small></div>
    </div>
    <div id="rdone" hidden></div>
-   <div class="rnav"><button class="btn gh" type="button" id="rback">← Back</button><span></span><button class="btn rnext" type="button" id="rnext">Next →</button><button class="btn rnext" type="button" id="rsend" hidden>Send to BharatScheme →</button></div>
+   <div class="rnav"><button class="btn gh" type="button" id="rback">← Back</button><span></span><button class="btn rnext" type="button" id="rnext">Next →</button><button class="btn rnext" type="button" id="rsend" hidden>Continue to checkout →</button></div>
   </form>
   <p class="rfine">This is a draft for review, not a stamped document. Never share OTPs or passwords with anyone, including us.</p>
   </div>
@@ -95,6 +86,6 @@
 <div class="rmbar"><button type="button" class="btn gh" data-save>Save draft</button><button type="button" class="btn gh" id="rmprev">Preview</button><button type="button" class="btn rnext" id="rmnext">Next</button></div>
 <script src="data.js?v=560f4f59"></script>
 <script src="site.js?v=14afbc40"></script>
-<script src="rent.js?v=920f042d"></script>
+<script src="rent.js?v=d1e6f103"></script>
 </body>
 </html>

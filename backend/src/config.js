@@ -1,8 +1,11 @@
 require('dotenv').config();
+const crypto = require('crypto');
 
 const list = v => (v || '').split(',').map(s => s.trim()).filter(Boolean);
+const isProd = process.env.NODE_ENV === 'production';
 
 module.exports = {
+  isProd,
   port: Number(process.env.PORT) || 3000,
   // Comma-separated list of site origins allowed to call the API, e.g. https://bharatscheme.com,https://www.bharatscheme.com
   allowedOrigins: list(process.env.ALLOWED_ORIGINS),
@@ -14,5 +17,33 @@ module.exports = {
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME
-  } : null
+  } : null,
+
+  // ---- login ----
+  // Long random string used to hash OTPs and sessions. Set it in production (otherwise logins reset on every restart).
+  authSecret: process.env.AUTH_SECRET || crypto.randomBytes(32).toString('hex'),
+  authSecretSet: !!process.env.AUTH_SECRET,
+  // ".bharatscheme.com" so the login works on both bharatscheme.com and api.bharatscheme.com. Leave empty for localhost.
+  cookieDomain: process.env.COOKIE_DOMAIN || '',
+  sessionDays: Number(process.env.SESSION_DAYS) || 30,
+  // SMS for OTP: "msg91", "2factor", or "console" (development only: prints the OTP in the server log)
+  sms: {
+    provider: (process.env.SMS_PROVIDER || (isProd ? '' : 'console')).toLowerCase(),
+    msg91AuthKey: process.env.MSG91_AUTH_KEY || '',
+    msg91TemplateId: process.env.MSG91_TEMPLATE_ID || '',
+    twoFactorKey: process.env.TWOFACTOR_API_KEY || '',
+    twoFactorTemplate: process.env.TWOFACTOR_TEMPLATE || ''
+  },
+  // Google sign-in: the OAuth "Web client" ID from Google Cloud Console
+  googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+
+  // ---- payments (Cashfree) ----
+  cashfree: {
+    appId: process.env.CASHFREE_APP_ID || '',
+    secret: process.env.CASHFREE_SECRET_KEY || '',
+    env: (process.env.CASHFREE_ENV || 'sandbox').toLowerCase() === 'production' ? 'production' : 'sandbox'
+  },
+  // Public addresses, used for payment return and webhook links
+  siteUrl: (process.env.SITE_URL || 'https://bharatscheme.com').replace(/\/$/, ''),
+  apiUrl: (process.env.API_URL || 'https://api.bharatscheme.com').replace(/\/$/, '')
 };

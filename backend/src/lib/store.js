@@ -9,7 +9,7 @@ const STATUSES = ['new', 'contacted', 'in_progress', 'done', 'closed'];
 let pool = null;
 let connecting = null; // promise of the current connection attempt
 let dbStatus = config.db ? 'connecting' : 'not configured (saving to local file)';
-const FILE = path.join(__dirname, '..', '..', 'data', 'leads.jsonl');
+const FILE = path.join(process.env.DATA_DIR || path.join(__dirname, '..', '..', 'data'), 'leads.jsonl');
 
 // Creates the table, and adds columns added in later versions, so nobody has to run SQL by hand.
 async function migrate(p) {
@@ -36,6 +36,31 @@ async function migrate(p) {
   const add = { details: 'VARCHAR(1000) NULL', notes: 'VARCHAR(1000) NULL', updated_at: 'DATETIME NULL' };
   for (const [c, def] of Object.entries(add)) if (!have.has(c)) await p.query(`ALTER TABLE leads ADD COLUMN ${c} ${def}`);
   if (have.get('details') && have.get('details') < 1000) await p.query('ALTER TABLE leads MODIFY details VARCHAR(1000) NULL');
+  // v0.4: login and orders
+  await p.query(`CREATE TABLE IF NOT EXISTS users (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    phone CHAR(10) NULL, email VARCHAR(160) NULL, name VARCHAR(80) NULL, google_sub VARCHAR(64) NULL,
+    created_at DATETIME NOT NULL, last_login DATETIME NULL,
+    UNIQUE KEY uq_phone (phone), UNIQUE KEY uq_email (email), UNIQUE KEY uq_google (google_sub)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await p.query(`CREATE TABLE IF NOT EXISTS otps (
+    phone CHAR(10) PRIMARY KEY, code_hash CHAR(64) NOT NULL, expires_at DATETIME NOT NULL,
+    attempts TINYINT UNSIGNED NOT NULL DEFAULT 0, sends TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    window_start DATETIME NOT NULL, last_sent DATETIME NOT NULL
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await p.query(`CREATE TABLE IF NOT EXISTS sessions (
+    token_hash CHAR(64) PRIMARY KEY, user_id INT UNSIGNED NOT NULL, created_at DATETIME NOT NULL, expires_at DATETIME NOT NULL,
+    INDEX idx_user (user_id), INDEX idx_exp (expires_at)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await p.query(`CREATE TABLE IF NOT EXISTS orders (
+    id VARCHAR(40) PRIMARY KEY, user_id INT UNSIGNED NOT NULL, service VARCHAR(80) NOT NULL,
+    title VARCHAR(120) NOT NULL, state VARCHAR(40) NULL, items TEXT NOT NULL, amount_paise INT UNSIGNED NOT NULL,
+    status ENUM('created','pending','paid','failed','cancelled') NOT NULL DEFAULT 'created',
+    contact_name VARCHAR(80) NULL, contact_phone CHAR(10) NULL, contact_email VARCHAR(160) NULL, delivery_address VARCHAR(400) NULL,
+    draft MEDIUMTEXT NULL, payment_ref VARCHAR(80) NULL, lead_id INT UNSIGNED NULL,
+    created_at DATETIME NOT NULL, paid_at DATETIME NULL, updated_at DATETIME NULL,
+    INDEX idx_user (user_id), INDEX idx_status (status), INDEX idx_created (created_at)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
 }
 
 function connect() {
@@ -130,11 +155,16 @@ async function listLeads({ limit = 200, status: st, q } = {}) {
     .slice(0, n);
 }
 
-async function updateLead(id, { status: st, notes }) {
+async function updateLead(id, { status: st, notes, appendNote }) {
   await need();
   const sets = {};
   if (st !== undefined) { if (!STATUSES.includes(st)) throw Object.assign(new Error('Invalid status'), { status: 400 }); sets.status = st; }
   if (notes !== undefined) sets.notes = String(notes).slice(0, 1000);
+  if (appendNote) {
+    // used by payments: adds a line to the notes without replacing what the team wrote
+    const cur = pool ? ((await pool.query('SELECT notes FROM leads WHERE id = ?', [Number(id)]))[0][0] || {}).notes : (readAll().find(r => r.id === Number(id)) || {}).notes;
+    sets.notes = [cur, appendNote].filter(Boolean).join('\n').slice(-1000);
+  }
   if (!Object.keys(sets).length) throw Object.assign(new Error('Nothing to update'), { status: 400 });
   if (pool) {
     const keys = Object.keys(sets);
@@ -176,4 +206,4 @@ async function stats() {
 // Safe to show publicly: no user names or passwords
 const info = () => config.db ? { host: config.db.host, port: config.db.port, user_set: !!config.db.user, password_set: !!config.db.password, database_set: !!config.db.database } : null;
 
-module.exports = { init, status, info, saveLead, listLeads, updateLead, stats, STATUSES };
+module.exports = { init, status, info, saveLead, listLeads, updateLead, stats, STATUSES, need, getPool: () => pool, DATA_DIR: path.dirname(FILE) };

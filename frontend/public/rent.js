@@ -138,6 +138,8 @@ function render(host, d, label) {
 }
 function scaleTo(wrap, host, z) { const par = wrap.parentElement, cs = getComputedStyle(par); const avail = par.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2; if (avail <= 0 && !z) return 1; const sc = z || Math.min(1, avail / PAGE_W); host.style.transform = `scale(${sc})`; wrap.style.height = (host.scrollHeight * sc) + 'px'; wrap.style.width = (PAGE_W * sc) + 'px'; return sc; }
 
+window.BSRent = { render, scaleTo, SAMPLE, KEY: 'bs_rent_builder_v2' };
+
 // ---------- landing page: sample in the side card and in the sample section ----------
 $$('.rcardpg').forEach(sideHost => {
   render(sideHost, SAMPLE, 'Sample'); [...sideHost.children].slice(1).forEach(x => x.remove());
@@ -177,7 +179,7 @@ const STEPS = [
   { title: 'Terms & rent', req: ['start', 'months', 'rent', 'due', 'deposit', 'maint'] },
   { title: 'Landlord(s)', req: ['ltype', 'landlords'] },
   { title: 'Tenant(s)', req: ['ttype', 'tenants'] },
-  { title: 'Review & send', req: ['who', 'cname', 'cmobile', 'consent'] }
+  { title: 'Review', req: ['consent'] }
 ];
 const filled = k => {
   const v = D[k];
@@ -252,7 +254,7 @@ function show(i) {
   $$('#rbform .rstep').forEach((s, j) => s.hidden = j !== cur);
   $$('.rhead').forEach((h, j) => h.hidden = j !== cur);
   $('#rback').hidden = cur === 0; $('#rnext').hidden = cur === STEPS.length - 1; $('#rsend').hidden = cur !== STEPS.length - 1;
-  $('#rmnext').textContent = cur === STEPS.length - 1 ? 'Send' : 'Next';
+  $('#rmnext').textContent = cur === STEPS.length - 1 ? 'Checkout →' : 'Next';
   if (cur === STEPS.length - 1) review();
   markReq(); progress(); $('.rcenter').scrollTop = 0; scrollTo(0, 0);
 }
@@ -290,23 +292,9 @@ $('#rfill').addEventListener('click', () => { D = Object.assign(blankData(), JSO
 $('#rclear').addEventListener('click', e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to clear everything'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Start over'; }, 2500); return; } delete b.dataset.sure; b.textContent = 'Start over'; const k = D.kind; D = blankData(); D.kind = k; tried.clear(); saveLocal(); bindForm(); show(0); preview(); });
 
 function send() {
-  const phone = String(D.cmobile).replace(/\D/g, '').slice(-10);
-  const nm = a => a.map(p => p.name).filter(Boolean).join(', ');
-  const det = { type: D.kind, city: `${D.city}, ${D.state}`, start: `${D.start}, ${D.months} months`, rent: D.rent, deposit: D.deposit, due: ord(D.due), address: D.address,
-    landlord: `${D.ltype}: ${nm(D.landlords)}`, tenant: `${D.ttype}: ${nm(D.tenants)}`,
-    terms: `lock-in ${D.lockin || 0}m, notice ${D.notice}m, increase ${D.escalation || 0}%, late ${D.latefee || 0}%/m, maint ${D.maint === 'yes' ? 'incl' : 'extra'}`,
-    special: String(D.custom || '').slice(0, 110), delivery: D.delivery, police_verification: D.police ? 'yes' : '', email: D.email, role: D.who };
-  const lead = { name: D.cname, phone, state: D.state, service: 'Rent agreement', lang: 'en', page: location.pathname, consent: true, details: det };
-  const C = typeof CFG !== 'undefined' ? CFG : {};
-  if (C.api) fetch(C.api.replace(/\/$/, '') + '/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(lead) }).catch(() => { });
-  const waOk = /^\d{10,15}$/.test(C.whatsapp || '');
-  const msg = `Hi BharatScheme, I've filled my ${kindName().toLowerCase()} on your website.\nProperty: ${D.address}\nRent: ${inr(D.rent)}, Deposit: ${inr(D.deposit)}\nStart: ${longD(D.start)}, ${D.months} months\nLandlord: ${nm(D.landlords)}\nTenant: ${nm(D.tenants)}\nDelivery: ${D.delivery}${D.police ? '\nAlso need tenant police verification' : ''}`;
-  $$('#rbform .rstep').forEach(x => x.hidden = true); $$('.rhead').forEach(x => x.hidden = true); $('.rnav').hidden = true; $('.rmbar').hidden = true;
-  const dn = $('#rdone'); dn.hidden = false;
-  dn.innerHTML = `<div class="okbig">✓</div><h2>Thanks, ${esc(D.cname)}!</h2><p>We've got your ${esc(kindName().toLowerCase())}. Our team will check the draft, confirm the exact stamp duty for ${esc(D.state)} and call or WhatsApp you on <b>${esc(phone)}</b>.</p>
-   <div class="rdact">${waOk ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${C.whatsapp}?text=${encodeURIComponent(msg)}">Send on WhatsApp for a faster reply</a>` : ''}<button class="btn" type="button" id="rpdf2">Download draft PDF</button><button class="btn gh" type="button" id="redit">Edit details</button></div>`;
-  $('#rpdf2').onclick = () => $('#rpdf').click();
-  $('#redit').onclick = () => { dn.hidden = true; $('.rnav').hidden = false; $('.rmbar').hidden = false; show(0); };
+  saveLocal();
+  const btn = $('#rsend'); btn.disabled = true; btn.textContent = 'Opening checkout…';
+  location.href = '/rent-agreement-checkout';
 }
 
 bindForm(); show(0); preview();

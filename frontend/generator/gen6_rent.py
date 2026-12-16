@@ -251,6 +251,7 @@ def rent_page():
     write('rent-agreement.html', h)
     shutil.copy(os.path.join(here, '..', 'assets', 'rent.js'), OUT)
     builder_page()
+    account_pages()
 
 
 def builder_page():
@@ -264,13 +265,13 @@ def builder_page():
     sfx = lambda i: 'st' if i in (1,21,31) else 'nd' if i in (2,22) else 'rd' if i in (3,23) else 'th'
     days = [(str(i), f'{i}{sfx(i)}') for i in range(1,32)]
     ptype = [('Individual','Individual'),('Company','Company'),('Partnership','Partnership firm')]
-    steps = ['Agreement','Property','Terms &amp; rent','Landlord(s)','Tenant(s)','Review &amp; send']
+    steps = ['Agreement','Property','Terms &amp; rent','Landlord(s)','Tenant(s)','Review']
     heads = [('Agreement','When and where this rent agreement is being signed.'),
              ('Property','The property that is being rented out.'),
              ('Terms &amp; rent','Rent, deposit, dates and the rules both sides agree on.'),
              ('Landlord(s)','The owner or owners letting out the property.'),
              ('Tenant(s)','The person, people or company taking the property on rent.'),
-             ('Review &amp; send','Check your details, pick how you want the agreement, and send it to us.')]
+             ('Review','Check the summary and the draft. Next, you will log in and pick add-ons.')]
     h = head('Create your rent agreement | BharatScheme', 'Fill in the details and see your rent agreement build live, page by page.', CREATE, noindex=True, active='services')
     h = h[:h.index('<body')] + '<body class="rbapp">\n'
     h += f'''<div class="rbuild" id="rbuild">
@@ -324,20 +325,11 @@ def builder_page():
 
    <div class="rstep" hidden>
     <div class="rsum" id="rsummary"></div>
-    <div class="fld"><label>How do you want it? <i class="req">*</i></label><div class="opts">
-     <label class="opt"><input type="radio" name="delivery" data-k="delivery" value="e-Stamped PDF"><span><b>e-Stamped PDF</b><small>Stamped copy as PDF. Quickest.</small></span></label>
-     <label class="opt"><input type="radio" name="delivery" data-k="delivery" value="Printed copy at doorstep"><span><b>Printed copy at your door</b><small>On stamp paper, delivered for signing</small></span></label>
-     <label class="opt"><input type="radio" name="delivery" data-k="delivery" value="Registered agreement"><span><b>Registered agreement</b><small>For 12+ months, and in some states always</small></span></label>
-    </div></div>
-    {fld('You are the', sel('who', [('landlord','Landlord'),('tenant','Tenant'),('other','Someone else, on their behalf')]))}
-    {fld('Your name', inp('cname','Full name', extra='autocomplete="name"'))}
-    {fld('Your mobile number', inp('cmobile','10-digit mobile','tel','inputmode="numeric" maxlength="14" autocomplete="tel"'), 'We send the checked draft here. No OTP will be asked.')}
-    {fld('Email', inp('email','you@example.com','email','autocomplete="email"'), req=False, opt=True)}
-    <label class="chk addon"><input type="checkbox" data-k="police"><span><b>Add tenant police verification</b> · many cities require it</span></label>
+    <div class="rnext3"><b>Next: checkout</b><p>Log in with your mobile number or Google, pick add-ons like doorstep delivery or notary, and pay securely. You can still come back and edit the draft.</p></div>
     <div class="fld"><label class="chk"><input type="checkbox" data-k="consent"><span>I understand BharatScheme is a private service, and that stamp duty and any registration fee are paid to the government separately. <i class="req">*</i></span></label><small class="rq">Required</small></div>
    </div>
    <div id="rdone" hidden></div>
-   <div class="rnav"><button class="btn gh" type="button" id="rback">← Back</button><span></span><button class="btn rnext" type="button" id="rnext">Next →</button><button class="btn rnext" type="button" id="rsend" hidden>Send to BharatScheme →</button></div>
+   <div class="rnav"><button class="btn gh" type="button" id="rback">← Back</button><span></span><button class="btn rnext" type="button" id="rnext">Next →</button><button class="btn rnext" type="button" id="rsend" hidden>Continue to checkout →</button></div>
   </form>
   <p class="rfine">This is a draft for review, not a stamped document. Never share OTPs or passwords with anyone, including us.</p>
   </div>

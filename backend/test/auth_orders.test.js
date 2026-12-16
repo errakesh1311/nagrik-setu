@@ -1,0 +1,144 @@
+// Login + orders + payments, end to end against the app with the file store and fake SMS/Cashfree.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert');
+const os = require('os');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'bs-test-'));
+Object.assign(process.env, {
+  DATA_DIR: DATA, DB_HOST: '', NODE_ENV: 'test', SMS_PROVIDER: 'console', AUTH_SECRET: 'test-secret',
+  ALLOWED_ORIGINS: 'http://site.test', CASHFREE_APP_ID: 'app', CASHFREE_SECRET_KEY: 'cf-secret', CASHFREE_ENV: 'sandbox',
+  SITE_URL: 'https://bharatscheme.com', API_URL: 'https://api.bharatscheme.com', ADMIN_TOKEN: 'admintoken'
+});
+
+const cashfree = require('../src/lib/cashfree');
+const sms = require('../src/lib/sms');
+const store = require('../src/lib/store');
+const app = require('../src/app');
+
+// Fake Cashfree
+const cf = { orders: {}, calls: [] };
+cashfree._fetch = async (url, opts) => {
+  cf.calls.push({ url, opts });
+  const j = (status, body) => ({ ok: status < 300, status, json: async () => body });
+  const m = url.match(/\/pg\/orders(?:\/([^/]+))?(\/payments)?$/);
+  if (opts.method === 'POST') { const b = JSON.parse(opts.body); cf.orders[b.order_id] = { ...b, order_status: 'ACTIVE', payment_session_id: 'sess_' + b.order_id }; return j(200, cf.orders[b.order_id]); }
+  if (m && m[2]) return j(200, cf.orders[m[1]]?.order_status === 'PAID' ? [{ payment_status: 'SUCCESS', cf_payment_id: 'pay123' }] : []);
+  if (m && m[1]) return cf.orders[m[1]] ? j(200, cf.orders[m[1]]) : j(404, { message: 'not found' });
+  return j(404, {});
+};
+
+let server, base;
+before(async () => { await store.init(); await new Promise(r => { server = app.listen(0, r); }); base = `http://127.0.0.1:${server.address().port}`; });
+after(() => { server.close(); fs.rmSync(DATA, { recursive: true, force: true }); });
+
+let cookie = '';
+const req = async (p, { method = 'GET', body, headers = {}, raw } = {}) => {
+  const r = await fetch(base + p, { method, headers: { 'Content-Type': 'application/json', Origin: 'http://site.test', ...(cookie ? { Cookie: cookie } : {}), ...headers }, body: raw ?? (body ? JSON.stringify(body) : undefined) });
+  const sc = r.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
+  return { status: r.status, body: await r.json().catch(() => ({})), headers: r.headers };
+};
+
+const draft = { kind: 'Residential', agDate: '2026-12-16', city: 'Noida', state: 'Uttar Pradesh', address: 'B-12, Sector 62, Noida 201301', start: '2027-01-01', months: '11',
+  rent: '18000', due: '5', deposit: '36000', maint: 'no', notice: '1', ltype: 'Individual', landlords: [{ name: 'Sunil Verma', idType: 'PAN', address: 'Ghaziabad' }],
+  ttype: 'Individual', tenants: [{ name: 'Neha Gupta', idType: 'Aadhaar', address: 'Jaipur' }, { name: 'Riya Jain', idType: 'PAN', address: 'Delhi' }] };
+
+test('login options report OTP on', async () => {
+  const r = await req('/api/auth/options');
+  assert.equal(r.body.otp, true); assert.equal(r.body.google, false);
+});
+
+test('cannot create an order without logging in', async () => {
+  const r = await req('/api/orders', { method: 'POST', body: { service: 'rent-agreement', draft } });
+  assert.equal(r.status, 401);
+});
+
+test('rejects a request from another site', async () => {
+  const r = await req('/api/auth/otp/send', { method: 'POST', body: { phone: '9812345678' }, headers: { Origin: 'https://evil.example' } });
+  assert.equal(r.status, 403);
+});
+
+test('OTP: bad number, send, resend too soon, wrong code, right code', async () => {
+  assert.equal((await req('/api/auth/otp/send', { method: 'POST', body: { phone: '12345' } })).status, 400);
+  const s = await req('/api/auth/otp/send', { method: 'POST', body: { phone: '+91 98123 45678' } });
+  assert.equal(s.status, 200); assert.equal(s.body.phone, '9812345678');
+  const again = await req('/api/auth/otp/send', { method: 'POST', body: { phone: '9812345678' } });
+  assert.equal(again.status, 429);
+  const code = sms.devCodes.get('9812345678');
+  assert.match(code, /^\d{6}$/);
+  const wrong = String((Number(code) + 1) % 1000000).padStart(6, '1');
+  const w = await req('/api/auth/otp/verify', { method: 'POST', body: { phone: '9812345678', code: wrong } });
+  assert.equal(w.status, 400); assert.match(w.body.error, /tries left/);
+  const ok = await req('/api/auth/otp/verify', { method: 'POST', body: { phone: '9812345678', code } });
+  assert.equal(ok.status, 200); assert.equal(ok.body.user.phone, '9812345678');
+  assert.match(ok.headers.get('set-cookie'), /HttpOnly/i);
+  // the code can't be used twice
+  const reuse = await req('/api/auth/otp/verify', { method: 'POST', body: { phone: '9812345678', code } });
+  assert.equal(reuse.status, 400);
+  const me = await req('/api/auth/me');
+  assert.equal(me.body.user.phone, '9812345678');
+});
+
+test('prices are public', async () => {
+  const r = await req('/api/orders/prices');
+  assert.equal(r.body.prices['rent-agreement'].addons.doorstep.amount, 149);
+});
+
+let orderId;
+test('creates an order with server-side pricing and a Cashfree session', async () => {
+  const bad = await req('/api/orders', { method: 'POST', body: { service: 'rent-agreement', draft: { ...draft, rent: '' }, contact: { name: 'Neha' } } });
+  assert.equal(bad.status, 400); assert.match(bad.body.error, /rent/);
+  const noAddr = await req('/api/orders', { method: 'POST', body: { service: 'rent-agreement', draft, addons: ['doorstep'], contact: { name: 'Neha Gupta' } } });
+  assert.equal(noAddr.status, 400);
+  const r = await req('/api/orders', { method: 'POST', body: { service: 'rent-agreement', draft, addons: ['doorstep', 'esign', 'hack'], contact: { name: 'Neha Gupta', email: 'neha@example.com' }, deliveryAddress: '45 Civil Lines, Jaipur 302006', amount: 1 } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  // 349 + 49 + 149 + 25 x 3 signers
+  assert.equal(r.body.order.amount, 349 + 49 + 149 + 75);
+  assert.equal(r.body.payment.sessionId, 'sess_' + r.body.order.id);
+  orderId = r.body.order.id;
+  const sent = JSON.parse(cf.calls.at(-1).opts.body);
+  assert.equal(sent.order_amount, 622); assert.equal(sent.customer_details.customer_phone, '9812345678');
+  assert.match(sent.order_meta.return_url, /rent-agreement-order\?order_id=\{order_id\}/);
+  const leads = await store.listLeads({});
+  assert.equal(leads[0].service, 'Rent agreement (order)'); assert.match(leads[0].notes, new RegExp(orderId));
+});
+
+test('order status stays unpaid until Cashfree says PAID', async () => {
+  let r = await req('/api/orders/' + orderId);
+  assert.equal(r.body.order.status, 'pending'); assert.equal(r.body.canPay, true);
+  cf.orders[orderId].order_status = 'PAID';
+  r = await req('/api/orders/' + orderId);
+  assert.equal(r.body.order.status, 'paid');
+  const leads = await store.listLeads({});
+  assert.equal(leads[0].status, 'in_progress'); assert.match(leads[0].notes, /PAID Rs 622/);
+});
+
+test('another user cannot see the order', async () => {
+  const keep = cookie; cookie = '';
+  await req('/api/auth/otp/send', { method: 'POST', body: { phone: '9000000001' } });
+  await req('/api/auth/otp/verify', { method: 'POST', body: { phone: '9000000001', code: sms.devCodes.get('9000000001') } });
+  const r = await req('/api/orders/' + orderId);
+  assert.equal(r.status, 404);
+  cookie = keep;
+});
+
+test('webhook: rejects a bad signature, accepts a good one', async () => {
+  const o = await req('/api/orders', { method: 'POST', body: { service: 'rent-agreement', draft, contact: { name: 'Neha Gupta' } } });
+  const id = o.body.order.id;
+  const payload = JSON.stringify({ type: 'PAYMENT_SUCCESS_WEBHOOK', data: { order: { order_id: id, order_amount: o.body.order.amount }, payment: { payment_status: 'SUCCESS', cf_payment_id: 777 } } });
+  const ts = String(Date.now());
+  const bad = await req('/api/payments/cashfree/webhook', { method: 'POST', raw: payload, headers: { 'x-webhook-timestamp': ts, 'x-webhook-signature': 'nope' } });
+  assert.equal(bad.status, 401);
+  const sig = crypto.createHmac('sha256', 'cf-secret').update(ts + payload).digest('base64');
+  const good = await req('/api/payments/cashfree/webhook', { method: 'POST', raw: payload, headers: { 'x-webhook-timestamp': ts, 'x-webhook-signature': sig } });
+  assert.equal(good.status, 200);
+  const r = await req('/api/orders/' + id);
+  assert.equal(r.body.order.status, 'paid');
+});
+
+test('logout ends the session', async () => {
+  await req('/api/auth/logout', { method: 'POST' });
+  assert.equal((await req('/api/auth/me')).status, 401);
+});
