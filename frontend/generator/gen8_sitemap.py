@@ -104,3 +104,20 @@ def sitemap():
         t = t.replace('</urlset>', f'<url><loc>{DOMAIN}sitemap.html</loc></url>\n</urlset>')
     open(p, 'w').write(t)
     sitemap_page()
+
+
+def bust_cache():
+    """Add ?v=<content hash> to our CSS/JS links so browsers and the CDN pick up new versions straight after a deploy."""
+    import hashlib, re as _re
+    ver = {}
+    for f in ('site.css', 'site.js', 'data.js', 'rent.js'):
+        p = os.path.join(OUT, f)
+        if os.path.exists(p): ver[f] = hashlib.md5(open(p, 'rb').read()).hexdigest()[:8]
+    rx = _re.compile(r'((?:href|src)=")(/?)(' + '|'.join(_re.escape(k) for k in ver) + r')(")')
+    n = 0
+    for name in os.listdir(OUT):
+        if not name.endswith('.html'): continue
+        p = os.path.join(OUT, name); t = open(p, encoding='utf-8').read()
+        t2 = rx.sub(lambda m: f'{m.group(1)}{m.group(2)}{m.group(3)}?v={ver[m.group(3)]}{m.group(4)}', t)
+        if t2 != t: open(p, 'w', encoding='utf-8').write(t2); n += 1
+    print('cache-busted:', n, 'files', ver)

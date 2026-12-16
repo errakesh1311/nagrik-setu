@@ -381,5 +381,5 @@ for s in S:
 catalog('en'); catalog('hi'); blog_index()
 for a in A: article(a)
 legal_pages(); ads_guide(); data_js(); home('en'); home('hi'); schemes(); tools(); tool_pages(); rent_page(); about(); patch_hsrp(); sitemap(); og_image()
-clean_urls()
+clean_urls(); bust_cache()
 print('pages:', len([f for f in os.listdir(OUT) if f.endswith('.html')]), 'services:', len(S), 'articles:', len(A))
