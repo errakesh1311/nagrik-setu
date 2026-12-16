@@ -55,7 +55,7 @@ if (L) {
   const show = which => {
     $('#lstep1').hidden = which !== 'phone'; $('#lemailf').hidden = which !== 'email'; $('#lstep2').hidden = which !== 'code';
     $('#touse_email').hidden = false; $('#touse_phone').hidden = false;
-    const tabs = $('#ltabs'); if (tabs) { tabs.hidden = which === 'code'; tabs.querySelectorAll('[data-m]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.m === which))); }
+    const tabs = $('#ltabs'); if (tabs) { tabs.hidden = which === 'code'; if (which !== 'code') tabs.dataset.on = which; tabs.querySelectorAll('[data-m]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.m === which))); }
     const code = which === 'code'; $('#lnew').hidden = code; if (opts.google !== undefined) { $('#lor').hidden = code; $('#lgoogle').hidden = code; }
     msg(''); if (code) $('#lcode').focus(); if (which === 'email') $('#lemail').focus();
   };
@@ -93,6 +93,23 @@ if (L) {
   $('#lphone').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
   $('#touse_email').addEventListener('click', () => { mode = 'email'; show('email'); });
   $('#touse_phone').addEventListener('click', () => { mode = 'phone'; show('phone'); $('#lphone').focus(); });
+  // 6 code boxes drawn over the one real input
+  const paintOtp = () => {
+    const inp = $('#lcode'), v = inp.value, foc = document.activeElement === inp;
+    $$('#otpc i').forEach((c, i) => { c.textContent = v[i] || ''; c.classList.toggle('f', !!v[i]); c.classList.toggle('on', foc && i === Math.min(v.length, 5)); });
+  };
+  ['input', 'focus', 'blur', 'keyup', 'click'].forEach(ev => $('#lcode').addEventListener(ev, paintOtp));
+  new MutationObserver(paintOtp).observe($('#lstep2'), { attributes: true });
+  // the floating cards follow the pointer a little
+  const stage = $('.lstage'), hero = $('#lhero');
+  if (stage && hero && matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    let raf = 0;
+    hero.addEventListener('pointermove', e => {
+      const r = hero.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { stage.style.setProperty('--mx', x.toFixed(3)); stage.style.setProperty('--my', y.toFixed(3)); });
+    });
+    hero.addEventListener('pointerleave', () => { stage.style.setProperty('--mx', 0); stage.style.setProperty('--my', 0); });
+  }
   $('#ltabs')?.addEventListener('click', e => { const t = e.target.closest('[data-m]'); if (!t) return; mode = t.dataset.m; show(mode); if (mode === 'phone') $('#lphone').focus(); });
   async function send() {
     let path, body, label;
@@ -112,7 +129,7 @@ if (L) {
     if (!r.ok) { msg(r.error || 'Could not send the code.'); return; }
     $('#lsent').innerHTML = mode === 'email' ? `We've emailed a 6-digit code to <b>${esc(label)}</b>` : `We've sent a 6-digit code to <b>${esc(label)}</b> by SMS`;
     $('#lhelp').textContent = mode === 'email' ? 'Check your inbox and spam folder. No code? Sign in with your phone number instead.' : 'It can take up to a minute. Sometimes the code comes as a phone call instead of an SMS. Still nothing? Use your email instead.';
-    $('#lcode').value = ''; show('code'); countdown(r.resendIn || 30);
+    $('#lcode').value = ''; show('code'); paintOtp(); countdown(r.resendIn || 30);
   }
   function countdown(s) {
     clearInterval(timer); const b = $('#lresend'); b.disabled = true;
@@ -126,7 +143,7 @@ if (L) {
     const r = mode === 'phone' ? await api('/api/auth/otp/verify', { method: 'POST', body: { phone: target, code } })
       : await api('/api/auth/email/verify', { method: 'POST', body: { email: target, code } });
     if (r.ok) { msg('Done. Taking you in…', true); location.replace(nextUrl()); return; }
-    busy(b, false); msg(r.error || 'Wrong code.'); $('#lcode').value = ''; $('#lcode').focus();
+    busy(b, false); msg(r.error || 'Wrong code.'); $('#lcode').value = ''; $('#lcode').focus(); paintOtp(); const w = $('.otpw'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
   }
   $('#lstep1').addEventListener('submit', e => { e.preventDefault(); send(); });
   $('#lemailf').addEventListener('submit', e => { e.preventDefault(); send(); });
