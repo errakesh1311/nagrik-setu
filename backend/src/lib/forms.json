@@ -1,0 +1,896 @@
+{
+ "passport-fresh": {
+  "title": "Passport application details",
+  "intro": "We fill these on the Passport Seva portal with you, so enter them exactly as on your documents.",
+  "kind": "passport",
+  "sections": [
+   {
+    "h": "Passport type",
+    "f": [
+     {
+      "k": "apply",
+      "l": "Applying for",
+      "t": "radio",
+      "req": 1,
+      "d": "fresh",
+      "full": 1,
+      "o": [
+       [
+        "fresh",
+        "Fresh passport",
+        "Your first passport"
+       ],
+       [
+        "reissue",
+        "Re-issue",
+        "Renewal, expired, pages full or change of details"
+       ]
+      ]
+     },
+     {
+      "k": "scheme",
+      "l": "Application type",
+      "t": "radio",
+      "req": 1,
+      "d": "normal",
+      "full": 1,
+      "o": [
+       [
+        "normal",
+        "Normal",
+        "Usual processing time"
+       ],
+       [
+        "tatkaal",
+        "Tatkaal",
+        "Faster, higher official fee"
+       ]
+      ]
+     },
+     {
+      "k": "pages",
+      "l": "Booklet",
+      "t": "radio",
+      "req": 1,
+      "d": "36",
+      "full": 1,
+      "o": [
+       [
+        "36",
+        "36 pages",
+        "Enough for most people"
+       ],
+       [
+        "60",
+        "60 pages",
+        "For frequent travellers"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "h": "Applicant details",
+    "f": [
+     {
+      "k": "given",
+      "l": "Given name",
+      "t": "text",
+      "req": 1,
+      "max": 60,
+      "ph": "First and middle name, no initials"
+     },
+     {
+      "k": "surname",
+      "l": "Surname",
+      "t": "text",
+      "max": 40,
+      "ph": "Leave empty if you have none"
+     },
+     {
+      "k": "dob",
+      "l": "Date of birth",
+      "t": "date",
+      "req": 1
+     },
+     {
+      "k": "gender",
+      "l": "Gender",
+      "t": "select",
+      "req": 1,
+      "o": [
+       "Male",
+       "Female",
+       "Transgender"
+      ]
+     },
+     {
+      "k": "pob",
+      "l": "Place of birth",
+      "t": "text",
+      "req": 1,
+      "max": 60,
+      "ph": "Village, town or city"
+     },
+     {
+      "k": "pobDistrict",
+      "l": "District of birth",
+      "t": "text",
+      "req": 1,
+      "max": 40
+     },
+     {
+      "k": "pobState",
+      "l": "State of birth",
+      "t": "state",
+      "req": 1
+     },
+     {
+      "k": "marital",
+      "l": "Marital status",
+      "t": "select",
+      "req": 1,
+      "o": [
+       "Single",
+       "Married",
+       "Divorced",
+       "Widow or widower",
+       "Separated"
+      ]
+     },
+     {
+      "k": "employment",
+      "l": "Employment",
+      "t": "select",
+      "req": 1,
+      "o": [
+       "Private job",
+       "Government",
+       "PSU",
+       "Self-employed",
+       "Student",
+       "Homemaker",
+       "Retired",
+       "Not employed",
+       "Other"
+      ]
+     },
+     {
+      "k": "edu",
+      "l": "Education",
+      "t": "select",
+      "req": 1,
+      "o": [
+       "7th pass or less",
+       "8th or 9th pass",
+       "10th pass and above",
+       "Graduate and above"
+      ]
+     },
+     {
+      "k": "nonEcr",
+      "l": "Eligible for Non-ECR?",
+      "t": "radio",
+      "d": "unsure",
+      "full": 1,
+      "o": [
+       [
+        "yes",
+        "Yes",
+        "10th pass or above, or another listed reason"
+       ],
+       [
+        "no",
+        "No",
+        "ECR will be printed"
+       ],
+       [
+        "unsure",
+        "Not sure",
+        "We check it with you"
+       ]
+      ]
+     },
+     {
+      "k": "alias",
+      "l": "Known by any other name?",
+      "t": "radio",
+      "d": "no",
+      "o": [
+       [
+        "no",
+        "No",
+        ""
+       ],
+       [
+        "yes",
+        "Yes",
+        ""
+       ]
+      ]
+     },
+     {
+      "k": "aliasName",
+      "l": "Other name",
+      "t": "text",
+      "req": 1,
+      "max": 80,
+      "show": [
+       "alias",
+       "yes"
+      ]
+     },
+     {
+      "k": "mark",
+      "l": "Visible distinguishing mark",
+      "t": "text",
+      "max": 60,
+      "ph": "Optional, e.g. mole on right cheek"
+     }
+    ]
+   },
+   {
+    "h": "Family details",
+    "f": [
+     {
+      "k": "father",
+      "l": "Father's full name",
+      "t": "text",
+      "req": 1,
+      "max": 80
+     },
+     {
+      "k": "mother",
+      "l": "Mother's full name",
+      "t": "text",
+      "req": 1,
+      "max": 80
+     },
+     {
+      "k": "spouse",
+      "l": "Spouse's full name",
+      "t": "text",
+      "req": 1,
+      "max": 80,
+      "show": [
+       "marital",
+       "Married"
+      ]
+     }
+    ]
+   },
+   {
+    "h": "Present address",
+    "f": [
+     {
+      "k": "addr",
+      "l": "House number and street",
+      "t": "textarea",
+      "req": 1,
+      "max": 200,
+      "full": 1
+     },
+     {
+      "k": "city",
+      "l": "Village, town or city",
+      "t": "text",
+      "req": 1,
+      "max": 60
+     },
+     {
+      "k": "district",
+      "l": "District",
+      "t": "text",
+      "req": 1,
+      "max": 40
+     },
+     {
+      "k": "ps",
+      "l": "Police station",
+      "t": "text",
+      "req": 1,
+      "max": 60,
+      "hint": "For your address. Police verification is done from here."
+     },
+     {
+      "k": "pin",
+      "l": "PIN code",
+      "t": "pin",
+      "req": 1
+     },
+     {
+      "k": "since",
+      "l": "Living here since",
+      "t": "month",
+      "req": 1,
+      "hint": "Less than a year? We also need your earlier address."
+     },
+     {
+      "k": "samePerm",
+      "l": "Permanent address same as present?",
+      "t": "radio",
+      "d": "yes",
+      "o": [
+       [
+        "yes",
+        "Yes",
+        ""
+       ],
+       [
+        "no",
+        "No",
+        ""
+       ]
+      ]
+     },
+     {
+      "k": "permAddr",
+      "l": "Permanent address",
+      "t": "textarea",
+      "req": 1,
+      "max": 300,
+      "full": 1,
+      "show": [
+       "samePerm",
+       "no"
+      ],
+      "ph": "House, street, city, district, state, PIN"
+     }
+    ]
+   },
+   {
+    "h": "Emergency contact",
+    "f": [
+     {
+      "k": "emName",
+      "l": "Name",
+      "t": "text",
+      "req": 1,
+      "max": 80
+     },
+     {
+      "k": "emMobile",
+      "l": "Mobile",
+      "t": "mobile",
+      "req": 1
+     },
+     {
+      "k": "emRel",
+      "l": "Relation",
+      "t": "text",
+      "max": 30,
+      "ph": "e.g. Brother"
+     }
+    ]
+   },
+   {
+    "h": "Previous passport",
+    "f": [
+     {
+      "k": "prev",
+      "l": "Ever held or applied for an Indian passport?",
+      "t": "radio",
+      "d": "no",
+      "full": 1,
+      "o": [
+       [
+        "no",
+        "No",
+        ""
+       ],
+       [
+        "held",
+        "Yes, I held one",
+        "Expired or current"
+       ],
+       [
+        "applied",
+        "Applied, not issued",
+        ""
+       ]
+      ]
+     },
+     {
+      "k": "prevNo",
+      "l": "Old passport number",
+      "t": "text",
+      "req": 1,
+      "max": 12,
+      "up": 1,
+      "show": [
+       "prev",
+       "held"
+      ]
+     },
+     {
+      "k": "prevExp",
+      "l": "Old passport expiry",
+      "t": "date",
+      "show": [
+       "prev",
+       "held"
+      ]
+     }
+    ]
+   },
+   {
+    "h": "Other details",
+    "f": [
+     {
+      "k": "legal",
+      "l": "Any criminal case pending against you, or a conviction, in India?",
+      "t": "radio",
+      "d": "no",
+      "full": 1,
+      "o": [
+       [
+        "no",
+        "No",
+        ""
+       ],
+       [
+        "yes",
+        "Yes",
+        "We guide you on the extra documents"
+       ]
+      ]
+     },
+     {
+      "k": "psk",
+      "l": "Preferred Passport Seva Kendra",
+      "t": "text",
+      "max": 80,
+      "ph": "Optional, e.g. PSK in your city"
+     }
+    ]
+   }
+  ]
+ },
+ "passport-renewal": {
+  "title": "Passport application details",
+  "intro": "We fill these on the Passport Seva portal with you, so enter them exactly as on your documents.",
+  "kind": "passport",
+  "sections": [
+   {
+    "h": "Passport type",
+    "f": [
+     {
+      "k": "apply",
+      "l": "Applying for",
+      "t": "radio",
+      "req": 1,
+      "d": "reissue",
+      "full": 1,
+      "o": [
+       [
+        "fresh",
+        "Fresh passport",
+        "Your first passport"
+       ],
+       [
+        "reissue",
+        "Re-issue",
+        "Renewal, expired, pages full or change of details"
+       ]
+      ]
+     },
+     {
+      "k": "scheme",
+      "l": "Application type",
+      "t": "radio",
+      "req": 1,
+      "d": "normal",
+      "full": 1,
+      "o": [
+       [
+        "normal",
+        "Normal",
+        "Usual processing time"
+       ],
+       [
+        "tatkaal",
+        "Tatkaal",
+        "Faster, higher official fee"
+       ]
+      ]
+     },
+     {
+      "k": "pages",
+      "l": "Booklet",
+      "t": "radio",
+      "req": 1,
+      "d": "36",
+      "full": 1,
+      "o": [
+       [
+        "36",
+        "36 pages",
+        "Enough for most people"
+       ],
+       [
+        "60",
+        "60 pages",
+        "For frequent travellers"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "h": "Applicant details",
+    "f": [
+     {
+      "k": "given",
+      "l": "Given name",
+      "t": "text",
+      "req": 1,
+      "max": 60,
+      "ph": "First and middle name, no initials"
+     },
+     {
+      "k": "surname",
+      "l": "Surname",
+      "t": "text",
+      "max": 40,
+      "ph": "Leave empty if you have none"
+     },
+     {
+      "k": "dob",
+      "l": "Date of birth",
+      "t": "date",
+      "req": 1
+     },
+     {
+      "k": "gender",
+      "l": "Gender",
+      "t": "select",
+      "req": 1,
+      "o": [
+       "Male",
+       "Female",
+       "Transgender"
+      ]
+     },
+     {
+      "k": "pob",
+      "l": "Place of birth",
+      "t": "text",
+      "req": 1,
+      "max": 60,
+      "ph": "Village, town or city"
+     },
+     {
+      "k": "pobDistrict",
+      "l": "District of birth",
+      "t": "text",
+      "req": 1,
+      "max": 40
+     },
+     {
+      "k": "pobState",
+      "l": "State of birth",
+      "t": "state",
+      "req": 1
+     },
+     {
+      "k": "marital",
+      "l": "Marital status",
+      "t": "select",
+      "req": 1,
+      "o": [
+       "Single",
+       "Married",
+       "Divorced",
+       "Widow or widower",
+       "Separated"
+      ]
+     },
+     {
+      "k": "employment",
+      "l": "Employment",
+      "t": "select",
+      "req": 1,
+      "o": [
+       "Private job",
+       "Government",
+       "PSU",
+       "Self-employed",
+       "Student",
+       "Homemaker",
+       "Retired",
+       "Not employed",
+       "Other"
+      ]
+     },
+     {
+      "k": "edu",
+      "l": "Education",
+      "t": "select",
+      "req": 1,
+      "o": [
+       "7th pass or less",
+       "8th or 9th pass",
+       "10th pass and above",
+       "Graduate and above"
+      ]
+     },
+     {
+      "k": "nonEcr",
+      "l": "Eligible for Non-ECR?",
+      "t": "radio",
+      "d": "unsure",
+      "full": 1,
+      "o": [
+       [
+        "yes",
+        "Yes",
+        "10th pass or above, or another listed reason"
+       ],
+       [
+        "no",
+        "No",
+        "ECR will be printed"
+       ],
+       [
+        "unsure",
+        "Not sure",
+        "We check it with you"
+       ]
+      ]
+     },
+     {
+      "k": "alias",
+      "l": "Known by any other name?",
+      "t": "radio",
+      "d": "no",
+      "o": [
+       [
+        "no",
+        "No",
+        ""
+       ],
+       [
+        "yes",
+        "Yes",
+        ""
+       ]
+      ]
+     },
+     {
+      "k": "aliasName",
+      "l": "Other name",
+      "t": "text",
+      "req": 1,
+      "max": 80,
+      "show": [
+       "alias",
+       "yes"
+      ]
+     },
+     {
+      "k": "mark",
+      "l": "Visible distinguishing mark",
+      "t": "text",
+      "max": 60,
+      "ph": "Optional, e.g. mole on right cheek"
+     }
+    ]
+   },
+   {
+    "h": "Family details",
+    "f": [
+     {
+      "k": "father",
+      "l": "Father's full name",
+      "t": "text",
+      "req": 1,
+      "max": 80
+     },
+     {
+      "k": "mother",
+      "l": "Mother's full name",
+      "t": "text",
+      "req": 1,
+      "max": 80
+     },
+     {
+      "k": "spouse",
+      "l": "Spouse's full name",
+      "t": "text",
+      "req": 1,
+      "max": 80,
+      "show": [
+       "marital",
+       "Married"
+      ]
+     }
+    ]
+   },
+   {
+    "h": "Present address",
+    "f": [
+     {
+      "k": "addr",
+      "l": "House number and street",
+      "t": "textarea",
+      "req": 1,
+      "max": 200,
+      "full": 1
+     },
+     {
+      "k": "city",
+      "l": "Village, town or city",
+      "t": "text",
+      "req": 1,
+      "max": 60
+     },
+     {
+      "k": "district",
+      "l": "District",
+      "t": "text",
+      "req": 1,
+      "max": 40
+     },
+     {
+      "k": "ps",
+      "l": "Police station",
+      "t": "text",
+      "req": 1,
+      "max": 60,
+      "hint": "For your address. Police verification is done from here."
+     },
+     {
+      "k": "pin",
+      "l": "PIN code",
+      "t": "pin",
+      "req": 1
+     },
+     {
+      "k": "since",
+      "l": "Living here since",
+      "t": "month",
+      "req": 1,
+      "hint": "Less than a year? We also need your earlier address."
+     },
+     {
+      "k": "samePerm",
+      "l": "Permanent address same as present?",
+      "t": "radio",
+      "d": "yes",
+      "o": [
+       [
+        "yes",
+        "Yes",
+        ""
+       ],
+       [
+        "no",
+        "No",
+        ""
+       ]
+      ]
+     },
+     {
+      "k": "permAddr",
+      "l": "Permanent address",
+      "t": "textarea",
+      "req": 1,
+      "max": 300,
+      "full": 1,
+      "show": [
+       "samePerm",
+       "no"
+      ],
+      "ph": "House, street, city, district, state, PIN"
+     }
+    ]
+   },
+   {
+    "h": "Emergency contact",
+    "f": [
+     {
+      "k": "emName",
+      "l": "Name",
+      "t": "text",
+      "req": 1,
+      "max": 80
+     },
+     {
+      "k": "emMobile",
+      "l": "Mobile",
+      "t": "mobile",
+      "req": 1
+     },
+     {
+      "k": "emRel",
+      "l": "Relation",
+      "t": "text",
+      "max": 30,
+      "ph": "e.g. Brother"
+     }
+    ]
+   },
+   {
+    "h": "Previous passport",
+    "f": [
+     {
+      "k": "prev",
+      "l": "Ever held or applied for an Indian passport?",
+      "t": "radio",
+      "d": "held",
+      "full": 1,
+      "o": [
+       [
+        "no",
+        "No",
+        ""
+       ],
+       [
+        "held",
+        "Yes, I held one",
+        "Expired or current"
+       ],
+       [
+        "applied",
+        "Applied, not issued",
+        ""
+       ]
+      ]
+     },
+     {
+      "k": "prevNo",
+      "l": "Old passport number",
+      "t": "text",
+      "req": 1,
+      "max": 12,
+      "up": 1,
+      "show": [
+       "prev",
+       "held"
+      ]
+     },
+     {
+      "k": "prevExp",
+      "l": "Old passport expiry",
+      "t": "date",
+      "show": [
+       "prev",
+       "held"
+      ]
+     }
+    ]
+   },
+   {
+    "h": "Other details",
+    "f": [
+     {
+      "k": "legal",
+      "l": "Any criminal case pending against you, or a conviction, in India?",
+      "t": "radio",
+      "d": "no",
+      "full": 1,
+      "o": [
+       [
+        "no",
+        "No",
+        ""
+       ],
+       [
+        "yes",
+        "Yes",
+        "We guide you on the extra documents"
+       ]
+      ]
+     },
+     {
+      "k": "psk",
+      "l": "Preferred Passport Seva Kendra",
+      "t": "text",
+      "max": 80,
+      "ph": "Optional, e.g. PSK in your city"
+     }
+    ]
+   }
+  ]
+ }
+}

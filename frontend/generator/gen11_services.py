@@ -50,6 +50,14 @@ def svc_catalog():
 
 # Services whose page shows a full booking card instead of the callback form
 BOOKING = {
+  'passport-fresh': {
+    'en': dict(h='Book your passport application', p='Takes about 5 minutes. We check everything, fill the Passport Seva form with you and book your PSK appointment.',
+               ask=['Fresh or re-issue, normal or Tatkaal', "Your details as on your documents, and your parents' names", 'Present address and police station', 'An emergency contact'],
+               btn='Book now →', note='✓ No OTP or password asked · ✓ Pay securely online', wa='Questions first? Chat on WhatsApp'),
+    'hi': dict(h='पासपोर्ट आवेदन बुक करें', p='लगभग 5 मिनट लगते हैं। हम सब जांचते हैं, Passport Seva का फॉर्म आपके साथ भरते हैं और PSK अपॉइंटमेंट बुक करते हैं।',
+               ask=['नया या री-इश्यू, नॉर्मल या तत्काल', 'आपकी जानकारी दस्तावेज़ों के अनुसार, और माता-पिता के नाम', 'मौजूदा पता और पुलिस स्टेशन', 'एक इमरजेंसी संपर्क'],
+               btn='अभी बुक करें →', note='✓ OTP या पासवर्ड नहीं मांगते · ✓ सुरक्षित ऑनलाइन भुगतान', wa='पहले सवाल पूछें? WhatsApp पर बात करें'),
+  },
   'learner-licence': {
     'en': dict(h='Book your learner licence', p='Takes about 2 minutes. We fill the Sarathi (Parivahan) form for you and guide you to the test.',
                ask=['Licence type: scooty, bike with gear or car', "Your name, father's name and date of birth", 'Current address, PIN and nearest RTO', 'Whether your mobile is linked with Aadhaar'],
@@ -59,6 +67,11 @@ BOOKING = {
                btn='अभी बुक करें →', note='✓ OTP या पासवर्ड नहीं मांगते · ✓ सुरक्षित ऑनलाइन भुगतान', wa='पहले सवाल पूछें? WhatsApp पर बात करें'),
   },
 }
+BOOKING['passport-renewal'] = {k: dict(v, h=('Book your passport renewal' if k == 'en' else 'पासपोर्ट रिन्यूअल बुक करें')) for k, v in BOOKING['passport-fresh'].items()}
+
+
+from forms_data import svc_extra
+
 
 def booking_card(s, L='en'):
     b = BOOKING[s['slug']][L]
@@ -66,7 +79,7 @@ def booking_card(s, L='en'):
     hi = L == 'hi'
     return f'''<div class="fcard bkcard" id="lead">
   <h2>{b['h']}</h2><p class="s2">{b['p']}</p>
-  <div class="apcard"><div><small>{'हमारी सर्विस फीस' if hi else 'Our service fee'}</small><b>₹{f:,}</b><span>{'+ सरकारी फीस, Sarathi पर असल दर पर' if hi else '+ official fee, paid on Sarathi at actual'}</span></div></div>
+  <div class="apcard"><div><small>{'हमारी सर्विस फीस' if hi else 'Our service fee'}</small><b>₹{f:,}</b><span>{(('+ सरकारी फीस, ' + ('पासपोर्ट सेवा' if s['slug'].startswith('passport') else 'Sarathi') + ' पर असल दर पर') if hi else ('+ official fee, paid on ' + ('Passport Seva' if s['slug'].startswith('passport') else 'Sarathi') + ' at actual'))}</span></div></div>
   <p class="bkask">{'बुकिंग में हम पूछेंगे:' if hi else "What we'll ask when you book:"}</p>
   <ul class="bklist">{''.join(f'<li>{x}</li>' for x in b['ask'])}</ul>
   <a class="btn y big bkbtn" href="/apply?s={s['slug']}">{b['btn']}</a>
@@ -100,6 +113,8 @@ def apply_page():
     cat = svc_catalog()
     docs = {s['slug']: s.get('docs', [])[:8] for s in S if s['slug'] in cat}
     data = _j.dumps({'s': cat, 'd': docs}, ensure_ascii=False).replace('</', '<\\/')
+    from forms_data import FORMS
+    forms = _j.dumps(FORMS, ensure_ascii=False).replace('</', '<\\/')
     clock_ic = _SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')
     lock_ic = _SV('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>')
     body = f'''<main class="cowrap">
@@ -171,6 +186,7 @@ def apply_page():
      <p class="llmsg apfull" id="llmsg" aria-live="polite" hidden></p>
     </div>
    </div>
+   <div id="apform" hidden></div>
    <div class="cocard apdocs" id="apdocs" hidden><h3>Documents you'll usually need</h3><ul class="list" id="apdoclist"></ul><p class="note">Keep clear photos ready. We tell you exactly what's needed for your case on the call.</p></div>
 
    <div class="cocard conext"><h3>What happens after you apply</h3>
@@ -193,7 +209,7 @@ def apply_page():
  <div class="appcard appempty" id="apmissing" hidden style="max-width:560px;margin:40px auto"><b>Service not found</b><p>Pick a service from our list to apply online.</p><a class="btn rgen" href="services.html">See all services</a></div>
  <div class="cobar" id="apbar" hidden><div><small>Total now</small><b data-total>₹0</b></div><button type="button" class="btn copay" id="appay2">Pay securely →</button></div>
 </main>
-<script>window.BS_SVC={data};</script>'''
+<script>window.BS_SVC={data};window.BS_FORMS={forms};</script>'''
     hveh = ''.join(f'<option value="{k}">{v["label"]} · ₹{v["amount"]:,}</option>' for k, v in HSRP_PACKAGES.items())
     hfuel = ''.join(f'<option>{x}</option>' for x in ['Petrol', 'Diesel', 'CNG', 'Petrol + CNG', 'LPG', 'Electric', 'Hybrid'])
     body = body.replace('{hveh}', hveh).replace('{hfuel}', hfuel).replace('{hhome}', str(HSRP_HOME_FIT))
@@ -202,3 +218,4 @@ def apply_page():
     bdir = os.path.join(here, '..', '..', 'backend', 'src', 'lib')
     if os.path.isdir(bdir):
         open(os.path.join(bdir, 'services.json'), 'w').write(_j.dumps(cat, ensure_ascii=False, indent=1) + '\n')
+        open(os.path.join(bdir, 'forms.json'), 'w').write(_j.dumps(FORMS, ensure_ascii=False, indent=1) + '\n')

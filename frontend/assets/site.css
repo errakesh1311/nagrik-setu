@@ -1611,3 +1611,30 @@ body.appb .odup li::before{background:#8b9bff;box-shadow:0 0 0 3px rgba(139,155,
 .llmsg .ok{background:#eef6ff;color:#1e3a8a;border:1px solid #cfe0ff}
 .llmsg .bad{background:#fff1f1;color:#a61b1b;border:1px solid #f6caca}
 .cocard .hopt input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;width:18px;height:18px;min-height:0;flex:none;margin:2px 0 0;padding:0;border:0;box-shadow:none}
+
+/* v22 passport page sections + booking form sections */
+.pmist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pmc{border:1px solid var(--line);border-radius:18px;padding:20px;background:#fff}.pmc i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--yl);color:var(--n);font:800 14px var(--hd);font-style:normal;margin-bottom:10px}
+.pmc h3{margin:0 0 6px}.pmc p{margin:0;color:var(--mut);font-size:15px}
+.pcmpw{background:#fff;border:1px solid var(--line);border-radius:18px;max-width:900px;margin-inline:auto}
+.pcmp th,.pcmp td{padding:14px 16px}.pcmp tbody th{background:none;color:var(--ink)}.pcmp td{color:var(--mut)}.pcmp td.us{color:var(--n);font-weight:600;background:#fffbe8}
+.pcmp thead th:last-child{background:var(--y);color:var(--n)}.pcmp tr:last-child>*{border-bottom:0}
+.pnote{font-size:14px;color:var(--mut);margin:14px auto 0;max-width:900px;text-align:center}.box .pnote{text-align:left}
+.box .pfee td,.box .pfee th{padding:10px 8px;font:400 15px/1.45 Roboto,Mukta,"Segoe UI",system-ui,sans-serif;color:var(--ink)}.box .pfee th{font:700 14px var(--hd);color:var(--n2)}.box .pfee td b{font:700 16px var(--hd);color:var(--n)}.pfee{margin-top:8px}
+.pstep{list-style:none;padding:0;margin:18px 0 0;counter-reset:ps;display:grid;gap:4px}
+.pstep li{counter-increment:ps;position:relative;padding:4px 0 16px 48px;border-left:2px solid var(--line);margin-left:16px}.pstep li:last-child{border-color:transparent}
+.pstep li:before{content:counter(ps);position:absolute;left:-17px;top:0;width:32px;height:32px;border-radius:50%;background:var(--n);color:#fff;display:grid;place-items:center;font:700 14px var(--hd)}
+.pstep b{display:block;font:700 17px var(--hd);color:var(--n2)}.pstep span{color:var(--mut);font-size:15px}
+.fmsec{margin-top:18px}.fmh{display:flex;align-items:center;gap:10px;font-size:17px;margin:0 0 10px}.fmh i{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--n);color:#fff;font:700 13px var(--hd);font-style:normal}
+.fmsec .codet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}.fmsec .apfull{grid-column:1/-1}.fmsec .fld[hidden]{display:none}
+.fmsec .fld label{display:block;font-weight:600;font-size:14px;margin-bottom:5px}.fmsec .optl{font-weight:400;color:var(--mut)}
+.fmsec input,.fmsec select,.fmsec textarea{width:100%;min-width:0;box-sizing:border-box}.fmsec .hint{display:block;color:var(--mut);font-size:12.5px;margin-top:4px}
+.fmsec .hopts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fmsec .hopts.h2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fmsec .hopt span{display:flex;flex-direction:column}.fmsec .hopt small{color:var(--mut);font-size:12.5px}
+.odkv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin:10px 0}.odkv small{display:block;color:var(--mut);font-size:12px}.odkv span{font-weight:600}
+.odmore summary{cursor:pointer;font-weight:600;margin:6px 0}
+@media(max-width:860px){.pmist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.pmist,.fmsec .codet,.odkv{grid-template-columns:minmax(0,1fr)}.fmsec .hopts{grid-template-columns:minmax(0,1fr)}.fmsec .hopts.h2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+details.odmore{background:transparent;border:1px solid rgba(148,163,184,.25);padding:10px 14px;margin:6px 0 12px}
+body.appb details.odmore summary{color:var(--y)}
+#odnotec .odnotep{font-size:14px;margin-top:6px}

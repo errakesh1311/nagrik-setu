@@ -382,9 +382,10 @@ if (AP) {
     const rows = (fee ? [[`Our service fee`, inr(fee)]] : [['Our help', 'Free']]).concat([['Government fee, if any', '<em>At actual, later</em>']]);
     const paintSvc = () => { $('#apsum').innerHTML = rows.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join(''); if (fee) paintCoupon('#apsum', fee, apCp); };
     paintSvc();
-    if (fee) apCp = couponBox(AP, slug, () => HS ? hsrpTotal : fee, () => HS ? hsrpPrice() : llPaint ? llPaint() : paintSvc()); else { const cb = AP.querySelector('[data-cpbox]'); if (cb) cb.hidden = true; }
+    if (fee) apCp = couponBox(AP, slug, () => HS ? hsrpTotal : fee, () => HS ? hsrpPrice() : llPaint ? llPaint() : fmPaint ? fmPaint() : paintSvc()); else { const cb = AP.querySelector('[data-cpbox]'); if (cb) cb.hidden = true; }
     if (slug === 'hsrp-number-plate' && live.packages) setupHsrp(live);
     if (slug === 'learner-licence') setupLL(fee, paintSvc);
+    if ((window.BS_FORMS || {})[slug]) setupForm(window.BS_FORMS[slug], fee);
     if (!fee) { $('#appaytxt').textContent = 'Submit request'; $('#appay2').textContent = 'Submit →'; $('#appm').textContent = 'No payment needed. We call you to help.'; $('#apgov').textContent = 'We help you file it, no charge'; }
     else if (!payReady) $('#appm').textContent = pr.upi ? 'Place the order, then pay by UPI (PhonePe, Google Pay, Paytm) on the next page.' : 'Online payment is being set up. Place the order and we will call you to complete payment.';
     const docs = DATA.d[slug] || [];
@@ -400,16 +401,98 @@ if (AP) {
     if (name.length < 2) { err.textContent = 'Please enter your name.'; $('#apname').focus(); return; }
     if (!/^[6-9]\d{9}$/.test(phone)) { err.textContent = 'Please enter a valid 10-digit mobile number.'; $('#apphone').focus(); return; }
     if (!state) { err.textContent = 'Please select your state.'; $('#apstate').focus(); return; }
+    let form;
+    if (FM) { form = formValues(); if (form.error) { err.textContent = form.error; if (form.el) { form.el.scrollIntoView({ block: 'center' }); form.el.focus(); } return; } form = form.values; }
     let ll;
     if (LL) { ll = llDetails(); if (ll.error) { err.textContent = ll.error; if (ll.el) $(ll.el).focus(); return; } delete ll.error; }
     let hsrp;
     if (HS) { hsrp = hsrpDetails(); if (hsrp.error) { err.textContent = hsrp.error; if (hsrp.el) $(hsrp.el).focus(); return; } delete hsrp.error; }
     const b = $('#appay'); b.disabled = true; const old = b.innerHTML; b.textContent = 'Placing your order…';
-    const r = await api('/api/orders', { method: 'POST', body: { service: slug, state, note: $('#apnote').value, coupon: apCp.code || '', contact: { name, phone, email }, ...(hsrp ? { hsrp } : {}), ...(ll ? { ll } : {}) } });
+    const r = await api('/api/orders', { method: 'POST', body: { service: slug, state, note: $('#apnote').value, coupon: apCp.code || '', contact: { name, phone, email }, ...(hsrp ? { hsrp } : {}), ...(ll ? { ll } : {}), ...(form ? { form } : {}) } });
     if (!r.ok) { b.disabled = false; b.innerHTML = old; err.textContent = r.error || 'Could not place the order.'; if (r.status === 401) location.replace('/login?next=' + encodeURIComponent('/apply?s=' + slug)); return; }
     if (!r.payment) { location.href = '/my-order?id=' + encodeURIComponent(r.order.id) + '&new=1'; return; }
     b.textContent = 'Opening secure payment…';
     try { await startPay(r.payment); } catch (e) { leftPay(r.order.id, e); }
+  }
+  // ---- Booking forms built from a schema (frontend/generator/forms_data.py) ----
+  let FM = null, fmPaint = null;
+  const STATE_LIST = [...document.querySelectorAll('#apstate option')].map(o => o.value).filter(Boolean);
+  const oV = o => Array.isArray(o) ? o[0] : o, oL = o => Array.isArray(o) ? o[1] : o, oS = o => Array.isArray(o) ? o[2] || '' : '';
+  function fieldHTML(f) {
+    const id = 'fm_' + f.k, req = f.req || f.t === 'radio' ? '' : ' <span class="optl">(optional)</span>', ph = f.ph ? ` placeholder="${esc(f.ph)}"` : '';
+    let inp;
+    if (f.t === 'radio') inp = `<div class="hopts${f.o.length === 2 ? ' h2' : ''}">${f.o.map(o => `<label class="hopt"><input type="radio" name="${id}" value="${esc(oV(o))}"${String(f.d) === oV(o) ? ' checked' : ''}><span><b>${esc(oL(o))}</b>${oS(o) ? `<small>${esc(oS(o))}</small>` : ''}</span></label>`).join('')}</div>`;
+    else if (f.t === 'select' || f.t === 'state') inp = `<select id="${id}"><option value="">Select</option>${(f.t === 'state' ? STATE_LIST.concat(['Outside India']) : f.o).map(o => `<option value="${esc(oV(o))}">${esc(oL(o))}</option>`).join('')}</select>`;
+    else if (f.t === 'textarea') inp = `<textarea id="${id}" rows="2" maxlength="${f.max || 200}"${ph}></textarea>`;
+    else {
+      const type = f.t === 'date' ? 'date' : f.t === 'month' ? 'month' : f.t === 'mobile' ? 'tel' : 'text';
+      const extra = f.t === 'pin' ? ' inputmode="numeric" maxlength="6" placeholder="6 digits"' : f.t === 'mobile' ? ' inputmode="numeric" maxlength="10" placeholder="10-digit mobile"' : ` maxlength="${f.max || 80}"${ph}${f.up ? ' autocapitalize="characters"' : ''}`;
+      inp = `<input id="${id}" type="${type}" autocomplete="off"${extra}>`;
+    }
+    const lab = f.t === 'radio' ? `<label>${esc(f.l)}${req}</label>` : `<label for="${id}">${esc(f.l)}${req}</label>`;
+    return `<div class="fld${f.full || f.t === 'radio' || f.t === 'textarea' ? ' apfull' : ''}" data-fk="${f.k}"${f.show ? ' hidden' : ''}>${lab}${inp}${f.hint ? `<small class="hint">${esc(f.hint)}</small>` : ''}</div>`;
+  }
+  const fmFields = () => FM.sections.flatMap(sec => sec.f.map(f => ({ ...f, sec: sec.h })));
+  function fmVal(f) {
+    if (f.t === 'radio') return (document.querySelector(`input[name="fm_${f.k}"]:checked`) || {}).value || '';
+    const el = $('#fm_' + f.k); if (!el) return '';
+    let v = el.value.trim();
+    if (f.t === 'pin' || f.t === 'mobile') v = v.replace(/\D/g, '');
+    if (f.up) v = v.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return v;
+  }
+  function fmSync() {
+    const vals = {}; fmFields().forEach(f => { vals[f.k] = fmVal(f); });
+    fmFields().forEach(f => { if (f.show) { const w = AP.querySelector(`[data-fk="${f.k}"]`); if (w) w.hidden = vals[f.show[0]] !== f.show[1]; } });
+    return vals;
+  }
+  const ageFrom = v => { if (!v) return null; const d = new Date(v + 'T00:00:00'), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate())) a--; return a; };
+  function passportFee(v) {
+    const age = ageFrom(v.dob), minor = age !== null && age < 18 && v.pages !== '60';
+    if (minor) return v.scheme === 'tatkaal' ? 4250 : 1750;
+    if (v.pages === '60') return v.scheme === 'tatkaal' ? 6000 : 3500;
+    return v.scheme === 'tatkaal' ? 5000 : 2500;
+  }
+  function setupForm(form, fee) {
+    FM = form;
+    const box = $('#apform'); box.hidden = false;
+    box.innerHTML = `<h2 class="coh">${esc(form.title)}</h2><p class="cohint">${esc(form.intro)}</p>` + form.sections.map((sec, i) => `<div class="fmsec"><h3 class="fmh"><i>${i + 1}</i>${esc(sec.h)}</h3><div class="cocard codet">${sec.f.map(fieldHTML).join('')}</div></div>`).join('');
+    $$('#apform input[type=date]').forEach(x => { x.max = new Date().toISOString().slice(0, 10); });
+    $$('#apform input[type=month]').forEach(x => { x.max = new Date().toISOString().slice(0, 7); });
+    if (form.kind === 'passport') {
+      $('.cosub').textContent = 'Fill your details once. We check them, fill the Passport Seva form with you and book your appointment.';
+      $('.coeta b').textContent = 'We start the same working day';
+      $('.coeta p').textContent = 'We check your details and documents on WhatsApp, submit the form on Passport Seva and book your PSK or POPSK slot. You pay the official fee there, at actual.';
+      $('.conext ol').innerHTML = '<li><i>1</i><b>Booking confirmed</b><span>You get an order ID and can track it in My Orders.</span></li><li><i>2</i><b>We check and submit</b><span>Documents on WhatsApp, form on Passport Seva, appointment booked.</span></li><li><i>3</i><b>Your PSK visit</b><span>Carry originals. Then police verification and the passport comes by post.</span></li>';
+      $('#apnote').placeholder = 'e.g. name spelling differs on two documents, need it before a trip date…';
+    }
+    const paint = () => {
+      const v = fmSync();
+      if (form.kind !== 'passport') return;
+      const gov = passportFee(v), est = v.dob ? 'about ' + inr(gov) : 'from ' + inr(v.scheme === 'tatkaal' ? 4250 : 1750);
+      $('#apgov').textContent = `+ official passport fee ${est}, paid on Passport Seva`;
+      $('#apsum').innerHTML = `<div><span>Our service fee</span><b>${inr(fee)}</b></div><div><span>Official fee (${v.scheme === 'tatkaal' ? 'Tatkaal' : 'Normal'}, ${v.pages || 36} pages)</span><b><em>${est}, later</em></b></div>`;
+      paintCoupon('#apsum', fee, apCp);
+    };
+    fmPaint = paint;
+    box.addEventListener('change', paint); box.addEventListener('input', e => { if (e.target.matches('[inputmode=numeric]')) e.target.value = e.target.value.replace(/\D/g, ''); });
+    paint();
+  }
+  function formValues() {
+    const vals = fmSync();
+    for (const f of fmFields()) {
+      const shown = !f.show || vals[f.show[0]] === f.show[1];
+      if (!shown) { vals[f.k] = ''; continue; }
+      const v = vals[f.k], el = f.t === 'radio' ? AP.querySelector(`input[name="fm_${f.k}"]`) : $('#fm_' + f.k);
+      if (f.req && !v) return { error: `Please fill in: ${f.l}.`, el };
+      if (v && f.t === 'pin' && !/^[1-9]\d{5}$/.test(v)) return { error: `Please enter a valid 6-digit ${f.l}.`, el };
+      if (v && f.t === 'mobile' && !/^[6-9]\d{9}$/.test(v)) return { error: `${f.sec}: please enter a valid 10-digit mobile number.`, el };
+    }
+    if (FM.kind === 'passport') {
+      const a = ageFrom(vals.dob);
+      if (a === null || a < 0 || a > 120) return { error: 'Please check the date of birth.', el: $('#fm_dob') };
+    }
+    return { values: vals };
   }
   // ---- Learner licence: the details Sarathi's Form 2 asks for ----
   let LL = false, llPaint = null;
@@ -763,6 +846,12 @@ if (APP) {
         $('#odnotec').hidden = false;
         $('#odnotec').innerHTML = `<b class="appct">Your vehicle</b><div class="odkv">${[['Vehicle number', h.regNo], ['Service', need], ['Fuel', h.fuel], ['Chassis (last 5)', h.chassis5], ['Engine (last 5)', h.engine5], ['Fitment', h.homeFit ? 'At home: ' + h.address : 'At the fitment centre']].map(([k, v]) => `<div><small>${k}</small><span>${esc(v || '')}</span></div>`).join('')}</div>${o.draft.note ? `<p class="odnotep">${esc(o.draft.note)}</p>` : ''}`;
         $('#odgovnote').textContent = 'All included: official plate fee, fitting and our help.';
+      }
+      if (o.draft && Array.isArray(o.draft.formView) && o.draft.formView.length) {
+        const v = o.draft.formView, first = v.slice(0, 8), rest = v.slice(8);
+        const kv = rows => `<div class="odkv">${rows.map(([, k, x]) => `<div><small>${esc(k)}</small><span>${esc(x)}</span></div>`).join('')}</div>`;
+        $('#odnotec').hidden = false;
+        $('#odnotec').innerHTML = `<b class="appct">Your application details</b>${kv(first)}${rest.length ? `<details class="odmore"><summary>Show all details</summary>${kv(rest)}</details>` : ''}${o.draft.govFee ? `<p class="odnotep">Official fee to pay on the portal: about ${inr(o.draft.govFee)}.</p>` : ''}<p class="odnotep">Something wrong? Tell us on WhatsApp before we submit it.</p>`;
       }
       if (o.draft && o.draft.ll) {
         const l = o.draft.ll, COV = { MCWOG: 'Scooty, gearless (MCWOG)', MCWG: 'Bike with gear (MCWG)', LMV: 'Car (LMV)' };

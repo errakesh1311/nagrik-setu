@@ -50,7 +50,7 @@ const router = express.Router();
 const createLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { ok: false, error: 'Too many requests. Please try again later.' } });
 const fail = (res, e, what) => { console.error(`[orders] ${what} failed:`, e.message); res.status(e.status || 500).json({ ok: false, error: e.status ? e.message : 'Something went wrong. Please try again.' }); };
 
-const STATES = new Set(['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chandigarh','Chhattisgarh','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu and Kashmir','Jharkhand','Karnataka','Kerala','Ladakh','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Puducherry','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Dadra and Nagar Haveli and Daman and Diu','Lakshadweep']);
+const STATES = new Set(require('../lib/states'));
 const str = (v, n) => String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f<>]/g, '').trim().slice(0, n);
 const num = (v, max) => { if (v === '' || v === null || v === undefined) return ''; const x = Number(v); return Number.isFinite(x) && x >= 0 && x <= max ? String(x) : ''; };
 const date = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : '';
@@ -169,6 +169,7 @@ function cleanHsrp(h) {
   return { hsrp: out, error: err };
 }
 
+const forms = require('../lib/forms');
 const LL_COV = new Set(['MCWOG', 'MCWG', 'LMV']);
 const LL_REL = new Set(['S/o', 'D/o', 'W/o']);
 function ageOn(dob, now = new Date()) {
@@ -215,6 +216,12 @@ async function createServiceOrder(req, res, b) {
     if (c.error) return res.status(400).json({ ok: false, error: c.error });
     ll = c.ll;
   }
+  let form = null;
+  if (forms.has(slug)) {
+    const c = forms.clean(slug, b.form);
+    if (c.error) return res.status(400).json({ ok: false, error: c.error });
+    form = c;
+  }
   await settings.ready();
   const q = hsrp ? quoteHsrp(hsrp) : quoteService(slug);
   Object.assign(q, await withCoupon(q, b.coupon, slug));
@@ -228,12 +235,13 @@ async function createServiceOrder(req, res, b) {
   if (!STATES.has(state)) return res.status(400).json({ ok: false, error: 'Please select your state.' });
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, error: 'Please enter a valid email, or leave it empty.' });
   if (!req.user.name && name) await users.updateUser(req.user.id, { name });
+  const formInfo = form ? Object.fromEntries(form.view.slice(0, 14).map(([, l, v]) => [l, v])) : {};
   const llInfo = ll ? { licence: ll.cov.join(' + '), father: `${ll.rel} ${ll.father}`, dob: ll.dob, gender: ll.gender, rto: ll.rto, pin: ll.pin, address: ll.address, 'aadhaar-linked mobile': ll.aadhaarMobile } : {};
   const hsrpInfo = hsrp ? { package: q.lines.map(l => l.label).join(' + '), vehicle: hsrp.regNo, fuel: hsrp.fuel, chassis: '...' + hsrp.chassis5, engine: '...' + hsrp.engine5, fitment: hsrp.homeFit ? 'home: ' + hsrp.address : 'fitment centre' } : {};
   const leadId = await store.saveLead({ name, phone, state, service: `${q.title} (order)`, lang: b.lang === 'hi' ? 'hi' : 'en', page: '/apply',
-    details: Object.entries({ amount: q.total ? `Rs ${q.total}` : 'free', ...hsrpInfo, ...llInfo, note, email }).filter(([, v]) => v).map(([k, v]) => `${k}: ${String(v).slice(0, 400)}`).join('; ').slice(0, 1000) })
+    details: Object.entries({ amount: q.total ? `Rs ${q.total}` : 'free', ...hsrpInfo, ...llInfo, ...formInfo, note, email }).filter(([, v]) => v).map(([k, v]) => `${k}: ${String(v).slice(0, 400)}`).join('; ').slice(0, 1000) })
     .catch(e => { console.error('[orders] lead save failed:', e.message); return null; });
-  const draft = hsrp ? { hsrp, ...(note ? { note } : {}) } : ll ? { ll, ...(note ? { note } : {}) } : (note ? { note } : null);
+  const draft = hsrp ? { hsrp, ...(note ? { note } : {}) } : ll ? { ll, ...(note ? { note } : {}) } : form ? { form: form.values, formView: form.view, ...(form.values.dob && slug.startsWith('passport') ? { govFee: forms.passportFee(form.values) } : {}), ...(note ? { note } : {}) } : (note ? { note } : null);
   const order = await orders.create({ userId: req.user.id, service: slug, title: q.title, state, items: q.lines, amount: q.total,
     contact: { name, phone, email }, deliveryAddress: hsrp && hsrp.homeFit ? hsrp.address : '', draft, leadId });
   try { await startPayment(req, res, order, phone, name, email, q.title); } catch (e) { fail(res, e, 'service order'); }

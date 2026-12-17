@@ -196,7 +196,7 @@ def service_page(s, L='en'):
  </div>
 {booking_card(s, L) if s['slug'] in BOOKING else LEADFORM}
 </div></section>
-
+{svc_extra(s, L)}
 <section class="wrap sec"><div class="two">
  <div class="box sky"><h2 style="font-size:26px">{t['who']}</h2><p class="sub" style="font-size:16px">{e(SX(s,L,'w'))}</p></div>
  <div class="box"><h2 style="font-size:26px">{t['docs']}</h2><ul class="list">{''.join(f'<li>{e(d)}</li>' for d in SX(s,L,'d'))}</ul></div>
