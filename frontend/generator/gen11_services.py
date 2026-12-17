@@ -6,6 +6,7 @@
 FEE_BY_CAT = {'Identity': 149, 'Transport': 299, 'Passport': 499, 'Business': 999, 'Money': 499,
               'Legal': 299, 'Certificates': 299, 'Schemes': 99, 'Safety': 0}
 FEE_BY_SLUG = {
+    'rent-agreement': 398,  # drafting ₹349 + platform ₹49, as charged in backend/src/lib/pricing.js
     'learner-licence': 499,
     'pan-aadhaar-link': 99, 'aadhaar-pvc-card': 99, 'abha-health-card': 99, 'aadhaar-bank-seeding': 99, 'apaar-id': 99,
     'aadhaar-mobile-update': 99, 'echallan-payment': 99, 'fastag-kyc': 99, 'hsrp-number-plate': 1199,
@@ -90,16 +91,57 @@ GOV_COLLECT = {
 GOV_COLLECT['passport-renewal'] = GOV_COLLECT['passport-fresh']
 
 
-def booking_card(s, L='en'):
-    b = BOOKING[s['slug']][L]
-    f = svc_fee(s['slug'], s['cat'])
+def booking_info(s, L='en'):
+    """What the booking card says: a service's own text, or the general one every service gets."""
+    if s['slug'] in BOOKING:
+        return BOOKING[s['slug']][L]
     hi = L == 'hi'
+    nm = sname(s, L)
+    free = svc_fee(s['slug'], s['cat']) == 0
+    if s['slug'] == 'rent-agreement':
+        return dict(h='रेंट एग्रीमेंट ऑनलाइन बनाएं' if hi else 'Create your rent agreement online',
+                    p='लगभग 5 मिनट में जानकारी भरें, पूरा ड्राफ्ट देखें, फिर भुगतान करें।' if hi else 'Fill the details in about 5 minutes, see the full draft, then pay.',
+                    ask=(['मकान मालिक और किरायेदार की जानकारी', 'प्रॉपर्टी का पता, किराया और डिपॉज़िट', 'अवधि, लॉक-इन और नोटिस'] if hi else ['Landlord and tenant details', 'Property address, rent and deposit', 'Duration, lock-in and notice period']),
+                    btn='एग्रीमेंट बनाएं →' if hi else 'Create agreement →',
+                    note='✓ OTP या पासवर्ड नहीं मांगते · ✓ भुगतान से पहले पूरा ड्राफ्ट देखें' if hi else '✓ No OTP or password asked · ✓ See the full draft before you pay',
+                    wa='पहले सवाल पूछें? WhatsApp पर बात करें' if hi else 'Questions first? Chat on WhatsApp')
+    if hi:
+        return dict(h=f'{nm}: ऑनलाइन बुक करें',
+                    p=('हमारी मदद मुफ्त है। ' if free else '') + 'लगभग 2 मिनट लगते हैं। हम आपका केस देखते हैं, WhatsApp पर दस्तावेज़ लेते हैं और आधिकारिक पोर्टल पर आपके साथ आवेदन करते हैं।',
+                    ask=['आपका नाम, मोबाइल नंबर और राज्य', 'आपके केस की कोई खास बात (वैकल्पिक)', 'दस्तावेज़: बुकिंग के बाद WhatsApp पर'],
+                    btn='मुफ्त मदद लें →' if free else 'अभी बुक करें →',
+                    note='✓ OTP या पासवर्ड नहीं मांगते · ✓ उसी कार्यदिवस में संपर्क' if free else '✓ OTP या पासवर्ड नहीं मांगते · ✓ सुरक्षित ऑनलाइन भुगतान',
+                    wa='पहले सवाल पूछें? WhatsApp पर बात करें')
+    return dict(h=f'Book {nm} online' if not free else f'Get free help: {nm}',
+                p=('Our help for this is free. ' if free else '') + 'Takes about 2 minutes. We check your case, collect the documents on WhatsApp and apply with you on the official portal.',
+                ask=['Your name, mobile number and state', 'Anything special about your case (optional)', 'Documents: we collect them on WhatsApp after booking'],
+                btn='Get free help →' if free else 'Book now →',
+                note='✓ No OTP or password asked · ✓ We contact you the same working day' if free else '✓ No OTP or password asked · ✓ Pay securely online',
+                wa='Questions first? Chat on WhatsApp')
+
+
+def booking_card(s, L='en'):
+    b = booking_info(s, L)
+    slug = s['slug']
+    hi = L == 'hi'
+    rent = slug == 'rent-agreement'
+    f = 398 if rent else svc_fee(slug, s['cat'])
+    if slug in GOV_COLLECT:
+        sub = GOV_COLLECT[slug][L]['chip']
+    elif rent:
+        sub = '+ स्टांप ड्यूटी असल दर पर' if hi else '+ stamp duty at actual'
+    elif f == 0:
+        sub = 'हमारी मदद मुफ्त' if hi else 'Our help is free'
+    else:
+        sub = '+ सरकारी फीस, अगर हो, असल दर पर' if hi else '+ government fee, if any, at actual'
+    price = ('मुफ्त' if hi else 'Free') if f == 0 else (('₹' + format(f, ',') + (' से' if hi else '')) if rent and hi else (('From ₹' + format(f, ',')) if rent else '₹' + format(f, ',')))
+    url = '/rent-agreement-create' if rent else f'/apply?s={slug}'
     return f'''<div class="fcard bkcard" id="lead">
   <h2>{b['h']}</h2><p class="s2">{b['p']}</p>
-  <div class="apcard"><div><small>{'हमारी सर्विस फीस' if hi else 'Our service fee'}</small><b>₹{f:,}</b><span>{GOV_COLLECT[s['slug']][L]['chip'] if s['slug'] in GOV_COLLECT else (('+ सरकारी फीस, ' + ('पासपोर्ट सेवा' if s['slug'].startswith('passport') else 'Sarathi') + ' पर असल दर पर') if hi else ('+ official fee, paid on ' + ('Passport Seva' if s['slug'].startswith('passport') else 'Sarathi') + ' at actual'))}</span></div></div>
+  <div class="apcard"><div><small>{'हमारी सर्विस फीस' if hi else 'Our service fee'}</small><b>{price}</b><span>{sub}</span></div></div>
   <p class="bkask">{'बुकिंग में हम पूछेंगे:' if hi else "What we'll ask when you book:"}</p>
   <ul class="bklist">{''.join(f'<li>{x}</li>' for x in b['ask'])}</ul>
-  <a class="btn y big bkbtn" href="/apply?s={s['slug']}">{b['btn']}</a>
+  <a class="btn y big bkbtn" href="{url}">{b['btn']}</a>
   <a class="bkwa" href="#" data-wa="Hi BharatScheme, I have a question about {s['name']}.">{b['wa']}</a>
   <p class="note" style="text-align:center;margin:10px 0 0">{b['note']}</p>
  </div>'''

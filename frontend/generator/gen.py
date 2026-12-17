@@ -285,14 +285,7 @@ def legal_pages():
   {addr_card}
   <div class="ccard"><b>Grievance officer</b><span>{GRIEVANCE_NAME}</span><small>{CONTACT_EMAIL} · replies within 7 working days</small></div>
  </div>
- <form class="fcard" id="lead" data-svc="Contact page" novalidate>
-  <h2>Request a call back</h2><p class="s2">Leave your number and we'll call you within one working day.</p>
-  <div class="fld"><label for="lname">Your name</label><input id="lname" autocomplete="name"></div>
-  <div class="row2"><div class="fld"><label for="lphone">Mobile (WhatsApp)</label><input id="lphone" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile"></div><div class="fld"><label for="lstate">State</label><select id="lstate" data-states></select></div></div>
-  <label class="chk"><input type="checkbox" id="lagree"><span>I understand this is a private service.</span></label>
-  <button class="btn y big" type="submit" style="margin-top:8px">Request a call back →</button>
-  <div id="lout" aria-live="polite" style="margin-top:10px"></div>
- </form>
+ {svc_picker('Book a service')}
 </div>
 <p class="note" style="margin-top:24px">BharatScheme is a private assistance service, not a government website. We will never ask for your OTP, password or UPI PIN.</p>
 </section>"""
@@ -469,6 +462,22 @@ $('#copyDocs').addEventListener('click',async e=>{{const[n,l]=D[$('#docSvc').val
 """
     write('tools.html',h+foot())
 
+def svc_picker(title='Start a service'):
+    """A 'pick your service and book' card, used where the old call-back form was."""
+    from collections import OrderedDict
+    g = OrderedDict()
+    for x in S:
+        url = '/' + x['link'].replace('.html', '') if x.get('link') else ('/rent-agreement-create' if x['slug'] == 'rent-agreement' else f"/apply?s={x['slug']}")
+        g.setdefault(x['cat'], []).append(f'<option value="{url}">{e(x["name"])}</option>')
+    opts = ''.join(f'<optgroup label="{e(c)}">' + ''.join(v) + '</optgroup>' for c, v in g.items())
+    return f'''<div class="fcard bkcard" id="lead">
+  <h2>{title}</h2><p class="s2">Pick what you need and book it online in about 2 minutes. We take it from there.</p>
+  <div class="fld"><label for="bkpick">What do you need help with?</label><select id="bkpick"><option value="">Select a service</option>{opts}</select></div>
+  <a class="btn y big bkbtn" id="bkgo" href="/services">See all services →</a>
+  <a class="bkwa" href="#" data-wa="Hi BharatScheme, I have a question.">Questions first? Chat on WhatsApp</a>
+  <p class="note" style="text-align:center;margin:10px 0 0">✓ No OTP or password asked · ✓ Pay securely online</p>
+ </div>'''
+
 def about():
     h=head('About and contact | BharatScheme','Who we are, how we work, and how to reach BharatScheme for help with government services.','about.html')
     h+=f"""<div class="ph"><div class="wrap"><span class="kick">About us</span><h1>Making government paperwork simple</h1><p>Applications get rejected for small reasons: a mismatched name, the wrong address proof, a missed appointment. We help citizens and small businesses get it right the first time.</p></div></div>
@@ -476,15 +485,7 @@ def about():
  <div><h2>How we work</h2><ul class="list"><li>We tell you exactly which documents you need</li><li>We check them before you apply</li><li>We guide you on the official portal, step by step</li><li>We follow up on WhatsApp till your work is done</li></ul>
   <ul class="list x" style="margin-top:12px"><li>We are not a government body or authorised agency</li><li>We never ask for OTPs or passwords</li><li>We never collect official fees on the government's behalf</li></ul>
   <h2 style="margin-top:30px">FAQs</h2>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q,a in GEN_FAQS)}</div>
- <form class="fcard" id="lead" data-svc="a government service" novalidate style="box-shadow:0 20px 40px rgba(2,43,80,.1);border:1px solid var(--line)">
-  <h2>Talk to an expert</h2><p class="s2">We'll call you back within one working day.</p>
-  <div class="fld"><label for="lname">Your name</label><input id="lname" autocomplete="name"></div>
-  <div class="row2"><div class="fld"><label for="lphone">Mobile (WhatsApp)</label><input id="lphone" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile"></div><div class="fld"><label for="lstate">State</label><select id="lstate" data-states></select></div></div>
-  <label class="chk"><input type="checkbox" id="lagree"><span>I understand this is a private service.</span></label>
-  <button class="btn y big" type="submit" style="margin-top:8px">Request a call back →</button>
-  <div id="lout" aria-live="polite" style="margin-top:10px"></div>
-  <p class="note" style="margin-top:14px">Email: {CONTACT_EMAIL} · Phone / WhatsApp: {CONTACT_PHONE}</p>
- </form>
+ {svc_picker()}
 </div></section>
 """
     write('about.html',h+foot())

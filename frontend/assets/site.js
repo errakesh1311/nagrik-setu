@@ -24,6 +24,9 @@ function alertBox(el, msg){ let n = el.parentElement.querySelector('.wa-note'); 
 const STATES = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chandigarh','Chhattisgarh','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu and Kashmir','Jharkhand','Karnataka','Kerala','Ladakh','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Puducherry','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Other'];
 $$('select[data-states]').forEach(s => s.innerHTML = '<option value="">' + (document.documentElement.lang === 'hi' ? 'राज्य चुनें' : 'Select state') + '</option>' + STATES.map(x => `<option>${x}</option>`).join(''));
 
+// service picker (contact and about pages): the button goes to the chosen service's booking page
+const bkp = $('#bkpick');
+if (bkp) bkp.addEventListener('change', () => { const go = $('#bkgo'); go.href = bkp.value || '/services'; go.textContent = bkp.value ? 'Book now →' : 'See all services →'; });
 const lf = $('#lead');
 if (lf) lf.addEventListener('submit', e => {
   e.preventDefault();

@@ -33,11 +33,11 @@ T = {
    weL=['Correct format for your purpose','Stamp paper of the right value for your state','Notary or attestation arranged','Updates on WhatsApp'],
    wenot=['We are not a government body or authorised agency',"We don't collect official fees on the government's behalf",'We never ask for your OTP or passwords'],
    wenotL=["We are not a law firm and don't give legal advice",'We never ask for your OTP or passwords'],
-   gethelp2='Get expert help', clear='Clear pricing', costs='What it costs, and who you pay', offfee='Official fee', asportal='As shown on the official portal',
+   gethelp2='Book now', clear='Clear pricing', costs='What it costs, and who you pay', offfee='Official fee', asportal='As shown on the official portal',
    offsub='Some services are free. Any official fee is paid directly on the official portal.', stamp='Stamp duty and notary', asstate='As per your state', stampsub='Depends on your state and the document. Told to you before you pay.',
    ourfee='BharatScheme service fee', setyour='₹ — set your fee', oursub="For our assistance only. You're told the amount before you pay anything.",
    faq='Frequently asked questions', relg='Related guides', rels='Related services', readg='Read guide →', views='View service →',
-   needhelp='Need help with {x}?', talk='Talk to an expert.', free1='Free first call. No OTP, no password, no confusion.', gh='Get help', docsn='{n} documents', stepsn='{n} simple steps', lang2='Hindi and English help',
+   needhelp='Need help with {x}?', talk='Book it online.', free1='Book online in about 2 minutes. No OTP, no password, no confusion.', gh='Get help', docsn='{n} documents', stepsn='{n} simple steps', lang2='Hindi and English help',
    allsvc='All services', allsub='Pick a service to see who needs it, the documents, how to apply yourself, and how we can help. {n} services and growing.', searchsvc='Search services', searchph='e.g. PAN, licence, GST, affidavit', all='All',
    cant="Can't find your service?", ask='Ask us.', more='We help with many more government processes.',
    gfaq=[("Is this a government website?","No. BharatScheme is a private assistance service and is not affiliated with any government body."),("Can I do this myself without paying you?","Yes. {diy}"),("Will you ask for my OTP or password?","No. You enter OTPs and passwords on the official portal yourself. We never ask you to share them.")],
@@ -61,11 +61,11 @@ T = {
    weL=['आपके काम के लिए सही फॉर्मेट','आपके राज्य के सही मूल्य का स्टांप पेपर','नोटरी या सत्यापन का इंतज़ाम','WhatsApp पर अपडेट'],
    wenot=['हम कोई सरकारी संस्था या अधिकृत एजेंसी नहीं हैं','हम सरकार की ओर से आधिकारिक शुल्क नहीं लेते','हम कभी आपका OTP या पासवर्ड नहीं मांगते'],
    wenotL=['हम लॉ फर्म नहीं हैं और कानूनी सलाह नहीं देते','हम कभी आपका OTP या पासवर्ड नहीं मांगते'],
-   gethelp2='एक्सपर्ट की मदद लें', clear='साफ कीमत', costs='कितना लगेगा और किसे देना है', offfee='आधिकारिक शुल्क', asportal='जितना आधिकारिक पोर्टल पर दिखे',
+   gethelp2='अभी बुक करें', clear='साफ कीमत', costs='कितना लगेगा और किसे देना है', offfee='आधिकारिक शुल्क', asportal='जितना आधिकारिक पोर्टल पर दिखे',
    offsub='कुछ सेवाएं मुफ्त हैं। कोई भी आधिकारिक शुल्क सीधे आधिकारिक पोर्टल पर भरा जाता है।', stamp='स्टांप ड्यूटी और नोटरी', asstate='आपके राज्य के अनुसार', stampsub='राज्य और दस्तावेज़ पर निर्भर। भुगतान से पहले बताया जाता है।',
    ourfee='भारत स्कीम सर्विस फीस', setyour='₹ — अपनी फीस लिखें', oursub='सिर्फ हमारी सहायता के लिए। कुछ भी भरने से पहले राशि बताई जाती है।',
    faq='अक्सर पूछे जाने वाले सवाल', relg='संबंधित गाइड', rels='संबंधित सेवाएं', readg='गाइड पढ़ें →', views='सेवा देखें →',
-   needhelp='{x} में मदद चाहिए?', talk='एक्सपर्ट से बात करें।', free1='पहली कॉल मुफ्त। न OTP, न पासवर्ड, न उलझन।', gh='मदद पाएं', docsn='{n} दस्तावेज़', stepsn='{n} आसान कदम', lang2='हिंदी और अंग्रेज़ी में मदद',
+   needhelp='{x} में मदद चाहिए?', talk='ऑनलाइन बुक करें।', free1='लगभग 2 मिनट में ऑनलाइन बुक करें। न OTP, न पासवर्ड, न उलझन।', gh='मदद पाएं', docsn='{n} दस्तावेज़', stepsn='{n} आसान कदम', lang2='हिंदी और अंग्रेज़ी में मदद',
    allsvc='सभी सेवाएं', allsub='कोई सेवा चुनें और देखें किसे चाहिए, कौन से दस्तावेज़, खुद कैसे आवेदन करें, और हम कैसे मदद करते हैं। {n} सेवाएं, और बढ़ रही हैं।', searchsvc='सेवाएं खोजें', searchph='जैसे पैन, लाइसेंस, GST, एफिडेविट', all='सभी',
    cant='आपकी सेवा नहीं मिली?', ask='हमसे पूछें।', more='हम कई और सरकारी कामों में मदद करते हैं।',
    gfaq=[("क्या यह सरकारी वेबसाइट है?","नहीं। भारत स्कीम एक प्राइवेट सहायता सेवा है और किसी सरकारी संस्था से जुड़ी नहीं है।"),("क्या मैं बिना पैसे दिए खुद कर सकता हूं?","हां। {diy}"),("क्या आप मेरा OTP या पासवर्ड मांगेंगे?","नहीं। OTP और पासवर्ड आप आधिकारिक पोर्टल पर खुद डालते हैं। हम कभी इन्हें शेयर करने को नहीं कहते।")],
@@ -178,10 +178,10 @@ def service_page(s, L='en'):
   <div id="lout" aria-live="polite" style="margin-top:10px"></div>
   <p class="note" style="text-align:center;margin:10px 0 0">{t['noot']}</p>
  </form>'''
-    BK = s['slug'] in BOOKING
-    cta_href = f"/apply?s={s['slug']}" if BK else '#lead'
-    cta_txt = BOOKING[s['slug']][L]['btn'] if BK else t['callback']
-    sticky_txt = ('बुक करें' if L=='hi' else 'Book now') if BK else t['gh']
+    # every service is booked online now: no callback form
+    cta_href = '/rent-agreement-create' if s['slug'] == 'rent-agreement' else f"/apply?s={s['slug']}"
+    cta_txt = booking_info(s, L)['btn']
+    sticky_txt = ('शुरू करें' if L=='hi' else 'Start now') if s['slug'] == 'rent-agreement' else ('बुक करें' if L=='hi' else 'Book now')
     sub_name = s['name'] if L=='hi' else s['hi']
     h += f'''<div class="hd1"><div class="wrap"><span><b>{t['priv']}</b></span>{portal_line}<span>{t['feesep']}</span></div></div>
 <section class="hx svc-hero"><span class="wm" aria-hidden="true">{icon(s['cat'],320)}</span><div class="wrap">
@@ -194,7 +194,7 @@ def service_page(s, L='en'):
   <div class="chips">{''.join(f'<span>{x}</span>' for x in chips)}</div>
   <div class="pricechip"><div><small>{t['fee']}</small><b>{(('मुफ्त' if L=='hi' else 'Free') if svc_fee(s['slug'], s['cat'])==0 else '₹'+format(svc_fee(s['slug'], s['cat']),','))}</b></div><span>{GOV_COLLECT[s['slug']][L]['chip'] if s['slug'] in GOV_COLLECT else (t['plusstamp'] if legal else t['plusoff'])}</span></div>
  </div>
-{booking_card(s, L) if s['slug'] in BOOKING else LEADFORM}
+{booking_card(s, L)}
 </div></section>
 {svc_extra(s, L)}
 <section class="wrap sec"><div class="two">
@@ -211,7 +211,7 @@ def service_page(s, L='en'):
  <div class="box"><h2 style="font-size:26px">{t['youget'] if legal else t['prefer']}</h2>
   <ul class="list">{''.join(f'<li>{x}</li>' for x in (t['weL'] if legal else t['we']))}</ul>
   <ul class="list x" style="margin-top:10px">{''.join(f'<li>{x}</li>' for x in (t['wenotL'] if legal else ([x for x in t['wenot'] if x not in (t['wenot'][1],)] if s['slug'] in GOV_COLLECT else t['wenot'])))}</ul>
-  <a class="btn y" href="#lead" style="margin-top:16px">{t['gethelp2']}</a>
+  <a class="btn y" href="{cta_href}" style="margin-top:16px">{t['gethelp2']}</a>
  </div>
 </div></section>
 
