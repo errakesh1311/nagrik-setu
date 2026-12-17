@@ -60,7 +60,8 @@ def app_pages():
              ('schemes.html', _SV('<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>'), 'Scheme finder', 'See which government schemes you qualify for', 't4')]
     _app_shell('dashboard.html', 'Dashboard | BharatScheme', 'home', f'''<main class="appc dash" id="apphome">
   <section class="dhero">
-   <div class="dhero-tx"><p class="dkick" id="dgreet">Namaste</p><h1 id="dname">Welcome to BharatScheme</h1><p id="dsum">Track your orders and start a new service, all in one place.</p></div>
+   <div class="dhero-tx"><p class="dkick" id="dgreet">Namaste</p><h1 id="dname">Welcome to BharatScheme</h1><p id="dsum">Track your orders and start a new service, all in one place.</p>
+    <button type="button" class="dhsearch" data-create>{_SV('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>')}<span>Search 60+ services: PAN, passport, rent agreement…</span><kbd>/</kbd></button></div>
    <button type="button" class="btn dnew" data-create>{plus}Start a new service</button>
   </section>
   <div class="dalerts" id="dalerts"></div>
@@ -72,11 +73,16 @@ def app_pages():
      <div id="homeolist"><div class="dskel"></div><div class="dskel"></div></div>
     </div>
     <div class="appcard dcard">
-     <div class="dch"><b>Start a service</b></div>
+     <div class="dch"><b>Popular right now</b></div>
      <div class="dtiles">{''.join(f'<a class="dtile {c}" href="{u}"><i>{ic}</i><span><b>{t}</b><small>{d}</small></span>{chev}</a>' for u, ic, t, d, c in tiles)}</div>
-     <label class="appsbox dsbox">{_SV('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>')}<input id="homeq" type="search" placeholder="Search 60+ services, e.g. passport, driving licence" autocomplete="off"></label>
+    </div>
+    <div class="appcard dcard dall" id="dall2">
+     <div class="dch"><b>All services</b><span class="dcount">{len(S)} services</span></div>
+     <div class="dcats" role="tablist">{''.join(f'<button type="button" role="tab" data-cat="{e(c)}" class="{"on" if i == 0 else ""}">{icon(c, 16)}{e(c)}</button>' for i, c in enumerate(CATS))}</div>
+     <div class="dsvcs" id="dsvcs">{''.join(f'<a href="{href(x)}" data-cat="{e(x["cat"])}"{"" if x["cat"] == CATS[0] else " hidden"}><i>{icon(x["cat"], 18)}</i><span><b>{e(x["name"])}</b><small>{e(x["hi"])}</small></span><em>{(lambda f: ("₹" + format(f, ",")) if f else "Free")(svc_fee(x["slug"], x["cat"]) if "svc_fee" in globals() else 0)}</em></a>' for x in S)}</div>
+     <label class="appsbox dsbox">{_SV('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>')}<input id="homeq" type="search" placeholder="Or search, e.g. passport, driving licence" autocomplete="off"></label>
      <div class="appres" id="homeres" hidden></div>
-     <div id="homedef"><p class="appsec2">Popular</p><div class="dchips" id="homepop"></div></div>
+     <div id="homedef" hidden><div class="dchips" id="homepop"></div></div>
     </div>
    </div>
    <aside class="dcol">
@@ -126,7 +132,8 @@ def app_pages():
     </div>
     <div>
      <div class="appcard" id="odpaycard"><b class="appct">Payment</b><div class="cosum" id="oditems"></div><div class="cotot"><span>Total</span><b id="odamt"></b></div><p class="odnote" id="odgovnote">Stamp duty is confirmed by our team and collected separately at actual cost.</p>
-      <button class="btn copay" type="button" id="odpay" hidden>Pay now</button><p class="coerr" id="oderr"></p></div>
+      <button class="btn copay" type="button" id="odpay" hidden>Pay now</button><p class="coerr" id="oderr"></p>
+      <button class="btn odrcpt" type="button" id="odreceipt" hidden>{_SV('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>')}Download receipt</button></div>
      <div class="appcard"><b class="appct">Contact</b><div class="odkv" id="odcontact"></div></div>
      <a class="btn y odwa" data-owa href="#" target="_blank" rel="noopener">Ask about this order on WhatsApp</a>
     </div>

@@ -475,7 +475,10 @@ if (APP) {
     const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
     const PCT = { received: 15, in_review: 35, waiting: 45, processing: 65, ready: 88, completed: 100 };
     $('#homepop').innerHTML = popular().slice(0, 8).map(x => `<a href="${esc(svcUrl(x))}">${esc(x.t)}</a>`).join('');
-    $('#homeq').addEventListener('input', e => { const q = e.target.value.trim(); $('#homedef').hidden = !!q; $('#homeres').hidden = !q; if (q) { const l = search(q); $('#homeres').innerHTML = l.map(item).join('') || '<p class="appnone">Nothing found. Try another word, or ask us on WhatsApp.</p>'; } });
+    $('#homeq').addEventListener('input', e => { const q = e.target.value.trim(); $('#dsvcs').hidden = !!q; $('.dcats').hidden = !!q; $('#homeres').hidden = !q; if (q) { const l = search(q); $('#homeres').innerHTML = l.map(item).join('') || '<p class="appnone">Nothing found. Try another word, or ask us on WhatsApp.</p>'; } });
+    // all services: category tabs
+    $('.dcats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; $$('.dcats button').forEach(x => x.classList.toggle('on', x === b)); $$('#dsvcs a').forEach(a => { a.hidden = a.dataset.cat !== b.dataset.cat; }); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); });
+    addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); document.querySelector('[data-create]').click(); } });
     $('#dmeedit').addEventListener('click', () => $('#appprof').click());
     const h = new Date().getHours();
     $('#dgreet').textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
@@ -487,7 +490,7 @@ if (APP) {
       return `<a class="dord dk-${cls}" href="/my-order?id=${encodeURIComponent(o.id)}">
         <span class="dordt"><b>${esc(o.title)}</b><small>#${esc(o.id)} · ${fmtD(o.created_at)}${o.state ? ' · ' + esc(o.state) : ''}</small></span>
         <span class="dorda">${Number(o.amount) > 0 ? inr(o.amount) : 'Free'}</span>
-        <span class="dprog"><span class="dprogl"><em>${esc(step)}</em><i>${pct}%</i></span><span class="dbar"><span style="width:${pct}%"></span></span></span>
+        <span class="dprog"><span class="dprogl"><em>${esc(step)}</em><i>${pct}%</i></span><span class="ddots">${Object.keys(PCT).map(k => `<b class="${pct >= PCT[k] ? 'on' : ''}${live && (o.progress || 'received') === k ? ' now' : ''}"></b>`).join('')}</span></span>
         <span class="dgo">${pay ? `Pay ${inr(o.amount)}` : 'View'} →</span></a>`;
     };
     document.addEventListener('bs:me', async () => {
@@ -555,6 +558,30 @@ if (APP) {
 
   // ---- order details ----
   if ($('#apporder')) {
+    // printable payment receipt (opens the print dialog; "Save as PDF" downloads it)
+    const receipt = o => {
+      const c = o.contact || {}, w = window.open('', '_blank');
+      if (!w) { alert('Please allow pop-ups to download the receipt.'); return; }
+      const rows = (o.items || []).map(i => `<tr><td>${esc(i.label)}</td><td class="r">${inr(i.amount)}</td></tr>`).join('');
+      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Receipt ${esc(o.id)} · BharatScheme</title><style>
+        body{font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#111827;margin:0;padding:40px;background:#fff}
+        .w{max-width:640px;margin:0 auto}.h{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #022b50;padding-bottom:16px}
+        .b{font:800 22px system-ui;color:#022b50}.b i{font-style:normal;color:#2d4ae8}.h small{display:block;color:#6b7280;font:500 12px system-ui}
+        h1{font-size:18px;margin:24px 0 4px}.m{color:#6b7280;margin:0 0 18px}.g{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 20px}
+        .g div{background:#f6f7fb;border-radius:8px;padding:10px 12px}.g small{display:block;color:#6b7280;font-size:12px}
+        table{width:100%;border-collapse:collapse}td{padding:10px 0;border-bottom:1px solid #eef0f4}.r{text-align:right}
+        tr.t td{font-weight:800;font-size:16px;border-bottom:0;border-top:2px solid #111827}.paid{display:inline-block;background:#ecfdf3;color:#15803d;font-weight:700;padding:3px 10px;border-radius:99px;font-size:12px}
+        .f{margin-top:28px;color:#6b7280;font-size:12px;line-height:1.6}@media print{body{padding:0}.np{display:none}}</style></head><body><div class="w">
+        <div class="h"><div class="b">Bharat<i>Scheme</i><small>Private citizen-services helpdesk · bharatscheme.com</small></div><div style="text-align:right"><span class="paid">PAID</span><small>Receipt for order #${esc(o.id)}</small></div></div>
+        <h1>Payment receipt</h1><p class="m">${esc(o.title)}${o.state ? ' · ' + esc(o.state) : ''}</p>
+        <div class="g"><div><small>Billed to</small>${esc(c.name || '')}<br>${c.phone ? '+91 ' + esc(c.phone) : ''}${c.email ? '<br>' + esc(c.email) : ''}</div>
+        <div><small>Paid on</small>${fmtD(o.paid_at || o.created_at)}<br><small style="margin-top:6px">Payment reference</small>${esc(o.payment_ref || '')}</div></div>
+        <table>${rows}<tr class="t"><td>Total paid</td><td class="r">${inr(o.amount)}</td></tr></table>
+        <p class="f">This is our service fee. Government fees, if any, are paid separately on the official portal at actual cost. BharatScheme is a private service and is not a government website.<br>Questions: WhatsApp +91 84096 32354 · help@bharatscheme.com</p>
+        <p class="np" style="margin-top:20px"><button onclick="print()" style="padding:10px 18px;border:0;border-radius:8px;background:#022b50;color:#fff;font-weight:700;cursor:pointer">Print or save as PDF</button></p>
+        </div><script>setTimeout(function(){print()},300)</script></body></html>`);
+      w.document.close();
+    };
     const upiBox = (o, u) => {
       const amt = Number(o.amount), box = document.createElement('div'); box.className = 'upibox'; box.id = 'upibox';
       $('#oderr').insertAdjacentElement('beforebegin', box);
@@ -599,6 +626,7 @@ if (APP) {
       $('#odstat').outerHTML = badge(o.status).replace('class="appst', 'id="odstat" class="appst stbig');
       const paid = o.status === 'paid';
       const rent = o.service === 'rent-agreement', free = !(Number(o.amount) > 0);
+      if (paid) { const rb = $('#odreceipt'); rb.hidden = false; rb.addEventListener('click', () => receipt(o)); }
       const steps = rent ? [['Order placed', fmtD(o.created_at), true], ['Payment', paid ? `Paid ${fmtD(o.paid_at)}` : (STAT[o.status] || [o.status])[0], paid],
         ['Draft check and stamp duty', paid ? 'Our team is on it. We\'ll WhatsApp you if anything needs a change.' : 'Starts after payment', false], ['Ready to sign', 'PDF on WhatsApp and email, or delivered to your door', false]]
         : [['Request placed', fmtD(o.created_at), true], ...(free ? [] : [['Payment', paid ? `Paid ${fmtD(o.paid_at)}` : (STAT[o.status] || [o.status])[0], paid]]),
