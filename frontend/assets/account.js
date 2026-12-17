@@ -552,6 +552,10 @@ if (APP) {
       const c = o.contact || {};
       $('#odcontact').innerHTML = [['Name', c.name], ['Mobile', c.phone && '+91 ' + c.phone], ['Email', c.email], ['Delivery address', o.delivery_address]].filter(x => x[1]).map(([k, v]) => `<div><small>${k}</small><span>${esc(v)}</span></div>`).join('');
       const w = waLink(`Hi BharatScheme, about my order ${o.id}.`); $$('[data-owa]').forEach(a => { if (w) a.href = w; else a.hidden = true; });
+      if (!r.canPay && !paid && !free && o.status !== 'cancelled') {
+        $('#oderr').className = 'odsoon';
+        $('#oderr').innerHTML = r.payments === false ? '<b>Online payment is starting soon.</b> Your order is saved. Our team will call you to confirm it and help you pay. You can also message us on WhatsApp.' : '<b>This payment link has expired.</b> Message us on WhatsApp and we will help you pay.';
+      }
       if (r.canPay && !paid) {
         const b = $('#odpay'); b.hidden = false; b.textContent = `Pay ₹${Number(o.amount).toLocaleString('en-IN')} now`;
         b.addEventListener('click', async () => { b.disabled = true; const p = await api(`/api/orders/${encodeURIComponent(o.id)}/pay`, { method: 'POST' }); if (p.paid) return location.reload(); if (!p.ok) { b.disabled = false; $('#oderr').textContent = p.error || 'Could not open payment.'; return; } try { await payWithCashfree(p.payment); } catch (_) { b.disabled = false; } });

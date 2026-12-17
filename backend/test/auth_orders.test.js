@@ -263,3 +263,15 @@ test('admin stats: money per day, and enquiries apart from order leads', async (
   const st = (await (await fetch(base + '/api/leads/stats', { headers: H })).json()).stats;
   assert.ok(typeof st.enquiry_new === 'number');
 });
+
+test('an order saved while payment was off can be paid later', async () => {
+  const r = await req('/api/orders', { method: 'POST', body: { service: 'pan-card-new', state: 'Bihar', contact: { name: 'Asha Devi', phone: '9812345670' } } });
+  assert.equal(r.status, 201);
+  const id = r.body.order.id;
+  delete cf.orders[id]; // as if Cashfree was not switched on when the order was placed
+  const g = await req('/api/orders/' + id);
+  assert.equal(g.body.canPay, true); assert.equal(g.body.payments, true);
+  const p = await req(`/api/orders/${id}/pay`, { method: 'POST' });
+  assert.equal(p.status, 200); assert.equal(p.body.payment.sessionId, 'sess_' + id);
+  assert.equal(cf.orders[id].order_amount, 149);
+});

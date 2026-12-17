@@ -1410,3 +1410,4 @@ a.ccard:hover{transform:translateY(-2px);border-color:#c9d3e6;box-shadow:0 14px 
  .dtiles{grid-template-columns:minmax(0,1fr)}
  .dalert{flex-wrap:wrap}.dalert em{margin-left:24px}
 }
+.odsoon{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;color:#78350f;font-size:13.5px;line-height:1.5}.odsoon b{display:block;color:#92400e;margin-bottom:2px}

@@ -179,7 +179,9 @@ router.get('/:id', session.requireUser, async (req, res) => {
     const o = await orders.get(req.params.id);
     if (!o || o.user_id !== Number(req.user.id)) return res.status(404).json({ ok: false, error: 'Order not found.' });
     const r = await refresh(o);
-    res.set('Cache-Control', 'no-store').json({ ok: true, order: { ...r, payment_session_id: undefined }, canPay: !!r.payment_session_id, mode: config.cashfree.env });
+    // canPay: an unpaid order can always be paid once Cashfree is switched on (/pay makes the session if needed)
+    const unpaid = Number(r.amount) > 0 && ['created', 'pending', 'failed'].includes(r.status);
+    res.set('Cache-Control', 'no-store').json({ ok: true, order: { ...r, payment_session_id: undefined }, canPay: unpaid && cashfree.ready(), payments: cashfree.ready(), mode: config.cashfree.env });
   } catch (e) { fail(res, e, 'get'); }
 });
 
@@ -190,7 +192,21 @@ router.post('/:id/pay', session.sameSiteOnly, session.requireUser, async (req, r
     if (!o || o.user_id !== Number(req.user.id)) return res.status(404).json({ ok: false, error: 'Order not found.' });
     const r = await refresh(o);
     if (r.status === 'paid') return res.json({ ok: true, paid: true });
-    if (!r.payment_session_id) return res.status(409).json({ ok: false, error: 'This payment link has expired. Please place the order again from the checkout page.' });
+    if (!cashfree.ready()) return res.status(503).json({ ok: false, error: 'Online payment is not switched on yet. Our team will call you to complete payment.' });
+    if (!(Number(r.amount) > 0) || r.status === 'cancelled') return res.status(409).json({ ok: false, error: 'This order does not need a payment.' });
+    if (!r.payment_session_id) {
+      // the order was saved while online payment was off: make the Cashfree order now
+      let exists = true;
+      try { await cashfree.getOrder(o.id); } catch (e) { if (/Cashfree 404/.test(e.message)) exists = false; else throw e; }
+      if (!exists) {
+        const c = o.contact || {}, phone = c.phone || req.user.phone;
+        if (!phone) return res.status(400).json({ ok: false, error: 'Please add your mobile number to your profile, then try again.' });
+        const cf = await cashfree.createOrder({ orderId: o.id, amount: o.amount, customer: { id: req.user.id, phone, name: c.name, email: c.email }, note: o.title });
+        await orders.setFields(o.id, { status: 'pending' });
+        return res.json({ ok: true, payment: { sessionId: cf.payment_session_id, mode: config.cashfree.env } });
+      }
+      return res.status(409).json({ ok: false, error: 'This payment link has expired. Please message us on WhatsApp and we will help you pay.' });
+    }
     res.json({ ok: true, payment: { sessionId: r.payment_session_id, mode: config.cashfree.env } });
   } catch (e) { fail(res, e, 'pay'); }
 });
