@@ -169,16 +169,19 @@ def _hsrp_apply_link():
     if 'apcard' in t: return
     tag = '<form class="fcard" id="hform" novalidate>'
     if tag not in t: print('HSRP form not found; apply link skipped'); return
-    f = svc_fee('hsrp-number-plate', 'Transport')
-    blk = f'<div class="apcard"><div><small>Book online</small><b>₹{f:,}</b><span>+ plate and fitment price at actual</span></div><a class="btn apbtn" href="/apply?s=hsrp-number-plate">Apply now →</a></div><div class="apor"><span>or fill the form for a free callback</span></div>'
+    f = HSRP_FROM
+    blk = f'<div class="apcard"><div><small>Complete package</small><b>From ₹{f:,}</b><span>Plate, fitting and our help, all included</span></div><a class="btn apbtn" href="/apply?s=hsrp-number-plate">Book now →</a></div><div class="apor"><span>or fill the form for a free callback</span></div>'
     t = t.replace(tag, tag + blk, 1)
     t = t.replace('<button class="btn y" type="button" data-open="signin">Sign In</button>', '<a class="btn y" href="/my-orders">Log in</a>')
-    t = t.replace('<b data-t="pc2">₹ — set fee</b>', f'<b data-t="pc2">₹{f:,}</b>').replace("pc2:'₹ — फीस लिखें'", f"pc2:'₹{f:,}'")
+    t = t.replace('<b data-t="pc2">₹ — set fee</b>', f'<b data-t="pc2">From ₹{f:,}</b>').replace("pc2:'₹ — फीस लिखें'", f"pc2:'₹{f:,} से'")
+    rows = ''.join(f'<li><span>{v["label"]}</span><b>₹{v["amount"]:,}</b></li>' for v in HSRP_PACKAGES.values()) + f'<li><span>Colour sticker only (any vehicle)</span><b>₹{HSRP_STICKER:,}</b></li>'
+    t = t.replace('<b data-t="pr6">₹ — set your fee</b>', f'<b data-t="pr6">From ₹{f:,}</b><ul class="hpk">{rows}</ul>').replace("pr6:'₹ — अपनी फीस लिखें'", f"pr6:'₹{f:,} से'")
     css = ('<style>.apcard{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(120deg,#eef2ff,#e6edff);'
            'border:1px solid #cdd8fb;border-radius:14px;padding:14px 16px;margin:0 0 6px}.apcard small{display:block;font:700 11.5px inherit;letter-spacing:.06em;'
            'text-transform:uppercase;color:#3b55c9}.apcard b{display:block;font-size:24px;font-weight:800;color:#022b50;line-height:1.15}.apcard span{display:block;'
            'font-size:12.5px;color:#4a5568}.apcard .apbtn{flex:none;background:#2d4ae8;color:#fff;padding:12px 16px;border-radius:12px;font-weight:700;'
            'text-decoration:none;white-space:nowrap}.apor{display:flex;align-items:center;gap:10px;margin:10px 0 12px;color:#6b7280;font-size:12.5px;font-weight:600}'
-           '.apor::before,.apor::after{content:"";flex:1;height:1px;background:#e3e8f0}</style>')
+           '.apor::before,.apor::after{content:"";flex:1;height:1px;background:#e3e8f0}'
+           '.hpk{list-style:none;margin:10px 0 12px;padding:0;display:grid;gap:6px}.hpk li{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;padding:7px 10px;border-radius:9px;background:rgba(2,43,80,.05)}.hpk b{font-size:15px!important;display:inline!important;margin:0!important;line-height:1.3!important}.hpk span{line-height:1.3}</style>')
     t = t.replace('</head>', css + '</head>', 1)
     open(p, 'w', encoding='utf-8').write(t)

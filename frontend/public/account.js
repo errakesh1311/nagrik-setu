@@ -300,6 +300,7 @@ if (AP) {
     $$('[data-total]').forEach(x => { x.textContent = fee ? inr(fee) : 'Free'; });
     const rows = (fee ? [[`Our service fee`, inr(fee)]] : [['Our help', 'Free']]).concat([['Government fee, if any', '<em>At actual, later</em>']]);
     $('#apsum').innerHTML = rows.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('');
+    if (slug === 'hsrp-number-plate' && live.packages) setupHsrp(live);
     if (!fee) { $('#appaytxt').textContent = 'Submit request'; $('#appay2').textContent = 'Submit →'; $('#appm').textContent = 'No payment needed. We call you to help.'; $('#apgov').textContent = 'We help you file it, no charge'; }
     else if (!payReady) $('#appm').textContent = 'Online payment is being set up. Place the order and we will call you to complete payment.';
     const docs = DATA.d[slug] || [];
@@ -315,12 +316,49 @@ if (AP) {
     if (name.length < 2) { err.textContent = 'Please enter your name.'; $('#apname').focus(); return; }
     if (!/^[6-9]\d{9}$/.test(phone)) { err.textContent = 'Please enter a valid 10-digit mobile number.'; $('#apphone').focus(); return; }
     if (!state) { err.textContent = 'Please select your state.'; $('#apstate').focus(); return; }
+    let hsrp;
+    if (HS) { hsrp = hsrpDetails(); if (hsrp.error) { err.textContent = hsrp.error; if (hsrp.el) $(hsrp.el).focus(); return; } delete hsrp.error; }
     const b = $('#appay'); b.disabled = true; const old = b.innerHTML; b.textContent = 'Placing your order…';
-    const r = await api('/api/orders', { method: 'POST', body: { service: slug, state, note: $('#apnote').value, contact: { name, phone, email } } });
+    const r = await api('/api/orders', { method: 'POST', body: { service: slug, state, note: $('#apnote').value, contact: { name, phone, email }, ...(hsrp ? { hsrp } : {}) } });
     if (!r.ok) { b.disabled = false; b.innerHTML = old; err.textContent = r.error || 'Could not place the order.'; if (r.status === 401) location.replace('/login?next=' + encodeURIComponent('/apply?s=' + slug)); return; }
     if (!r.payment) { location.href = '/my-order?id=' + encodeURIComponent(r.order.id) + '&new=1'; return; }
     b.textContent = 'Opening secure payment…';
     try { await payWithCashfree(r.payment); } catch (_) { location.href = '/rent-agreement-order?order_id=' + encodeURIComponent(r.order.id); }
+  }
+  // ---- HSRP: all-inclusive package priced by vehicle type ----
+  let HS = null;
+  const hval = n => (document.querySelector(`input[name="${n}"]:checked`) || {}).value;
+  function setupHsrp(live) {
+    HS = live; $('#aphsrp').hidden = false;
+    $('.cosub').textContent = 'Tell us about your vehicle and pay one fixed price. We book it on the official portal for you.';
+    $('.coeta b').textContent = 'We book your plate within one working day';
+    $('.coeta p').textContent = 'We pay the official fee on the portal, book the fitment slot, and send you the receipt and slot details on WhatsApp.';
+    $('.conext ol').innerHTML = '<li><i>1</i><b>Order confirmed</b><span>You get an order ID and can track it in My Orders.</span></li><li><i>2</i><b>We book on the official portal</b><span>We pay the official plate fee and pick the fitment slot with you.</span></li><li><i>3</i><b>Plate fitted</b><span>At the fitment centre, or at home if you chose it.</span></li>';
+    $('#apgov').textContent = 'All included: official plate fee, fitting and our help';
+    $('#apdocs').hidden = true;
+    ['hneed', 'hfit'].forEach(n => $$(`input[name="${n}"]`).forEach(x => x.addEventListener('change', hsrpPrice)));
+    $('#hveh').addEventListener('change', hsrpPrice);
+    ['#hreg', '#hch', '#hen'].forEach(id => $(id).addEventListener('input', e => { const p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9 ]/g, ''); try { e.target.setSelectionRange(p, p); } catch (_) { } }));
+    hsrpPrice();
+  }
+  function hsrpPrice() {
+    const need = hval('hneed'), home = hval('hfit') === 'home' && need !== 'sticker', v = HS.packages[$('#hveh').value];
+    $('#hfitw').hidden = need === 'sticker'; $('#haddrw').hidden = !home;
+    const lines = [];
+    if (v) lines.push([need === 'sticker' ? `Colour sticker only (${v.label})` : `${need === 'replacement' ? 'Replacement plate' : 'New HSRP plates'}, ${v.label}`, need === 'sticker' ? HS.sticker : v.amount]);
+    else lines.push([need === 'sticker' ? 'Colour sticker only' : `HSRP package, from`, need === 'sticker' ? HS.sticker : HS.fee]);
+    if (home) lines.push(['Home fitment', HS.homeFit]);
+    const total = lines.reduce((t, l) => t + l[1], 0);
+    $('#apsum').innerHTML = lines.map(([l, a]) => `<div><span>${esc(l)}</span><b>${inr(a)}</b></div>`).join('') + '<div><span>Official plate fee, fitting, our help</span><b><em>Included</em></b></div>';
+    $$('[data-total]').forEach(x => { x.textContent = (!v && need !== 'sticker' ? 'From ' : '') + inr(total); });
+  }
+  function hsrpDetails() {
+    const need = hval('hneed'), vehicle = $('#hveh').value, fuel = $('#hfuel').value, regNo = $('#hreg').value.replace(/\s/g, ''), chassis5 = $('#hch').value.trim(), engine5 = $('#hen').value.trim(), homeFit = hval('hfit') === 'home' && need !== 'sticker', address = $('#haddr').value.trim();
+    const e = !vehicle ? ['Please choose your vehicle type.', '#hveh'] : !fuel ? ['Please choose the fuel type.', '#hfuel']
+      : !/^[A-Z]{2}[0-9A-Z]{4,10}$/.test(regNo) ? ['Please enter the registration number as on the RC, e.g. DL3CAB1234.', '#hreg']
+      : chassis5.length !== 5 ? ['Please enter the last 5 characters of the chassis number.', '#hch'] : engine5.length !== 5 ? ['Please enter the last 5 characters of the engine number.', '#hen']
+      : homeFit && address.length < 10 ? ['Please enter the full address for home fitment.', '#haddr'] : null;
+    return e ? { error: e[0], el: e[1] } : { need, vehicle, fuel, regNo, chassis5, engine5, homeFit, address: homeFit ? address : '' };
   }
   $('#appay').addEventListener('click', go);
   $('#appay2').addEventListener('click', () => { $('#appay').scrollIntoView({ block: 'center' }); go(); });
@@ -468,6 +506,12 @@ if (APP) {
       if (!rent) $('#odgovnote').textContent = 'Government fee, if any, is paid at actual on the official portal.';
       if (free) $('#odpaycard').hidden = true;
       if (!rent) { $('#oddraftc').hidden = true; if (o.draft && o.draft.note) { $('#odnotec').hidden = false; $('#odnote').textContent = o.draft.note; } }
+      if (o.draft && o.draft.hsrp) {
+        const h = o.draft.hsrp, need = { new: 'New HSRP plates', sticker: 'Colour sticker only', replacement: 'Replacement plate' }[h.need] || h.need;
+        $('#odnotec').hidden = false;
+        $('#odnotec').innerHTML = `<b class="appct">Your vehicle</b><div class="odkv">${[['Vehicle number', h.regNo], ['Service', need], ['Fuel', h.fuel], ['Chassis (last 5)', h.chassis5], ['Engine (last 5)', h.engine5], ['Fitment', h.homeFit ? 'At home: ' + h.address : 'At the fitment centre']].map(([k, v]) => `<div><small>${k}</small><span>${esc(v || '')}</span></div>`).join('')}</div>${o.draft.note ? `<p class="odnotep">${esc(o.draft.note)}</p>` : ''}`;
+        $('#odgovnote').textContent = 'All included: official plate fee, fitting and our help.';
+      }
       if (free && !paid && !o.progress) $('#odstat').outerHTML = '<span id="odstat" class="appst stbig info">Request received</span>';
       if (rent && o.draft && window.BSRent) {
         const host = $('#odpages'), wrap = $('#odpw');

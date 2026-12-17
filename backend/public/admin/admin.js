@@ -156,6 +156,7 @@
           <div class="svc">${esc(o.title)} <span class="amt">${isFree(o) ? 'Free' : inr(o.amount)}</span> <span class="pay p-${esc(o.status)}">${isFree(o) && o.status === 'created' ? 'Free request' : PAY[o.status] || o.status}</span></div>
           <div class="det">${(o.items || []).map(i => `${esc(i.label)} ${inr(i.amount)}`).join(' · ')}</div>
           ${o.delivery_address ? `<div class="det">📦 ${esc(o.delivery_address)}</div>` : ''}
+          ${o.draft && o.draft.hsrp ? `<div class="det">🚗 <b>${esc(o.draft.hsrp.regNo)}</b> · ${esc({ new: 'new plates', sticker: 'colour sticker only', replacement: 'replacement plate' }[o.draft.hsrp.need] || o.draft.hsrp.need)} · ${esc(o.draft.hsrp.fuel)} · chassis …${esc(o.draft.hsrp.chassis5)} · engine …${esc(o.draft.hsrp.engine5)} · ${o.draft.hsrp.homeFit ? 'home fitment' : 'fitment centre'}</div>` : ''}
           ${o.draft && o.draft.note ? `<div class="det">📝 ${esc(o.draft.note)}</div>` : ''}
           ${o.payment_ref ? `<div class="pg">Payment ref: ${esc(o.payment_ref)}</div>` : ''}
           ${o.has_draft && o.service === 'rent-agreement' ? `<button type="button" class="lnkb" data-act="draft">View agreement details</button><div class="draftbox" hidden></div>` : ''}

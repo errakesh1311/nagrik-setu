@@ -220,3 +220,20 @@ test('service order: server price, state required, free services skip payment', 
   const list = await req('/api/orders/mine');
   assert.equal(list.body.orders.length, 2);
 });
+
+test('HSRP package: priced by vehicle type, details checked on the server', async () => {
+  const base = { service: 'hsrp-number-plate', state: 'Delhi', contact: { name: 'Neha Gupta', phone: '9812345678' } };
+  const bad = await req('/api/orders', { method: 'POST', body: { ...base, hsrp: { need: 'new', vehicle: 'four', fuel: 'Petrol', regNo: '12', chassis5: 'AB123', engine5: 'CD456' } } });
+  assert.equal(bad.status, 400); assert.match(bad.body.error, /registration number/);
+  const noAddr = await req('/api/orders', { method: 'POST', body: { ...base, hsrp: { need: 'new', vehicle: 'four', fuel: 'Petrol', regNo: 'dl 3c ab 1234', chassis5: 'ab123', engine5: 'cd456', homeFit: true } } });
+  assert.equal(noAddr.status, 400); assert.match(noAddr.body.error, /address/);
+  const car = await req('/api/orders', { method: 'POST', body: { ...base, amount: 1, hsrp: { need: 'new', vehicle: 'four', fuel: 'Petrol', regNo: 'dl 3c ab 1234', chassis5: 'ab123', engine5: 'cd456', homeFit: true, address: '45 Civil Lines, Delhi 110054' } } });
+  assert.equal(car.status, 201, JSON.stringify(car.body));
+  assert.equal(car.body.order.amount, 1349 + 199);
+  const o = await req('/api/orders/' + car.body.order.id);
+  assert.equal(o.body.order.draft.hsrp.regNo, 'DL3CAB1234'); assert.equal(o.body.order.draft.hsrp.chassis5, 'AB123');
+  const sticker = await req('/api/orders', { method: 'POST', body: { ...base, hsrp: { need: 'sticker', vehicle: 'two', fuel: 'CNG', regNo: 'UP16AB1234', chassis5: 'AB123', engine5: 'CD456', homeFit: true, address: 'ignored for sticker' } } });
+  assert.equal(sticker.body.order.amount, 899);
+  const bike = await req('/api/orders', { method: 'POST', body: { ...base, hsrp: { need: 'replacement', vehicle: 'two', fuel: 'Petrol', regNo: 'UP16AB1234', chassis5: 'AB123', engine5: 'CD456' } } });
+  assert.equal(bike.body.order.amount, 1199);
+});

@@ -1311,3 +1311,16 @@ a.ccard:hover{transform:translateY(-2px);border-color:#c9d3e6;box-shadow:0 14px 
 @media(max-width:900px){.cgrid{grid-template-columns:1fr}}
 @media(max-width:520px){.ccards{grid-template-columns:1fr}}
 .appst.appst::before{content:"";position:static;font-size:0}
+
+/* HSRP package form */
+#aphsrp[hidden]{display:none}
+.hopts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.hopts.h2{grid-template-columns:repeat(2,1fr)}
+.hopt{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1.5px solid #d9dfea;border-radius:12px;cursor:pointer;background:#fff;transition:border-color .15s,box-shadow .15s,background .15s}
+.hopt input{margin-top:3px;accent-color:#2d4ae8}
+.hopt b{display:block;font:700 14.5px var(--hd);color:#101828}.hopt small{display:block;font-size:12.5px;color:#667085;line-height:1.4;margin-top:2px}
+.hopt:has(input:checked){border-color:#2d4ae8;background:#f5f7ff;box-shadow:0 0 0 3px rgba(45,74,232,.1)}
+#hfitw[hidden],#haddrw[hidden]{display:none}
+.hpromise{background:#f0fdf4;border-color:#bbf7d0;color:#14532d;font-size:14.5px;line-height:1.5}
+@media(max-width:700px){.hopts,.hopts.h2{grid-template-columns:1fr}}
+.cocard .hopt{display:flex;flex-direction:row;align-items:flex-start;margin:0}
+.cocard .hopt input[type=radio]{appearance:auto;-webkit-appearance:radio;width:18px;height:18px;min-height:0;flex:none;margin:2px 0 0;padding:0;border:0;box-shadow:none}

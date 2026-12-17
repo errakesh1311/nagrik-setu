@@ -46,4 +46,20 @@ function quoteService(slug) {
   return { title: s.title, lines, total: lines.reduce((t, l) => t + l.amount, 0) };
 }
 
-module.exports = { PRICES, quote, SERVICES, quoteService };
+// HSRP is an all-inclusive package (official plate fee + fitting + our help), priced by
+// vehicle type in services.json. Sticker-only has one price; home fitment is extra.
+const HSRP_NEEDS = { new: 'New HSRP plates', sticker: 'Colour sticker only', replacement: 'Replacement plate' };
+function quoteHsrp({ need, vehicle, homeFit }) {
+  const h = SERVICES['hsrp-number-plate'];
+  if (!h || !h.packages) throw Object.assign(new Error('HSRP booking is not available right now.'), { status: 400 });
+  if (!HSRP_NEEDS[need]) throw Object.assign(new Error('Please choose what you need.'), { status: 400 });
+  const pk = h.packages[vehicle];
+  if (!pk) throw Object.assign(new Error('Please choose your vehicle type.'), { status: 400 });
+  const lines = need === 'sticker'
+    ? [{ key: 'package', label: `HSRP package: colour sticker only (${pk.label})`, amount: h.sticker }]
+    : [{ key: 'package', label: `HSRP package: ${HSRP_NEEDS[need].toLowerCase()}, ${pk.label}`, amount: pk.amount }];
+  if (homeFit && need !== 'sticker') lines.push({ key: 'homefit', label: 'Home fitment', amount: h.homeFit });
+  return { title: `HSRP ${need === 'sticker' ? 'colour sticker' : 'number plate'}`, lines, total: lines.reduce((t, l) => t + l.amount, 0) };
+}
+
+module.exports = { PRICES, quote, SERVICES, quoteService, quoteHsrp, HSRP_NEEDS };

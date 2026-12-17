@@ -111,7 +111,31 @@
   "title": "HSRP number plate",
   "hi": "एचएसआरपी नंबर प्लेट",
   "cat": "Transport",
-  "fee": 199
+  "fee": 1199,
+  "packages": {
+   "two": {
+    "label": "Two-wheeler (bike / scooter)",
+    "amount": 1199
+   },
+   "four": {
+    "label": "Car / SUV",
+    "amount": 1349
+   },
+   "three": {
+    "label": "Three-wheeler (auto / e-rickshaw)",
+    "amount": 1349
+   },
+   "tractor": {
+    "label": "Tractor",
+    "amount": 1349
+   },
+   "commercial": {
+    "label": "Commercial (truck / bus / taxi)",
+    "amount": 1349
+   }
+  },
+  "sticker": 899,
+  "homeFit": 199
  },
  "international-driving-permit": {
   "title": "International driving permit",

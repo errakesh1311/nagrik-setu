@@ -7,7 +7,7 @@ FEE_BY_CAT = {'Identity': 149, 'Transport': 299, 'Passport': 499, 'Business': 99
               'Legal': 299, 'Certificates': 299, 'Schemes': 99, 'Safety': 0}
 FEE_BY_SLUG = {
     'pan-aadhaar-link': 99, 'aadhaar-pvc-card': 99, 'abha-health-card': 99, 'aadhaar-bank-seeding': 99, 'apaar-id': 99,
-    'aadhaar-mobile-update': 99, 'echallan-payment': 99, 'fastag-kyc': 99, 'hsrp-number-plate': 199,
+    'aadhaar-mobile-update': 99, 'echallan-payment': 99, 'fastag-kyc': 99, 'hsrp-number-plate': 1199,
     'international-driving-permit': 499, 'police-clearance-certificate': 399,
     'udyam-registration': 499, 'gst-registration': 999, 'fssai-registration': 999, 'import-export-code': 999,
     'shop-establishment-licence': 999, 'digital-signature': 1499, 'startup-india-dpiit': 1999, 'trademark-registration': 1999,
@@ -18,6 +18,19 @@ FEE_BY_SLUG = {
     'cyber-crime-complaint': 0, 'lost-mobile-block': 0,
 }
 APPLY = 'apply.html'
+
+# HSRP is sold as an all-inclusive package: the official plate fee (we pay it on the
+# official portal), fitting at the centre and our help. Price by vehicle type, in rupees.
+HSRP_PACKAGES = {
+    'two': {'label': 'Two-wheeler (bike / scooter)', 'amount': 1199},
+    'four': {'label': 'Car / SUV', 'amount': 1349},
+    'three': {'label': 'Three-wheeler (auto / e-rickshaw)', 'amount': 1349},
+    'tractor': {'label': 'Tractor', 'amount': 1349},
+    'commercial': {'label': 'Commercial (truck / bus / taxi)', 'amount': 1349},
+}
+HSRP_STICKER = 899      # colour-coded sticker only, any vehicle
+HSRP_HOME_FIT = 199     # extra for home fitment, where the maker offers it
+HSRP_FROM = min(v['amount'] for v in HSRP_PACKAGES.values())
 
 def svc_fee(slug, cat=None):
     if slug in FEE_BY_SLUG: return FEE_BY_SLUG[slug]
@@ -30,6 +43,8 @@ def svc_catalog():
     for s in S:
         if s['slug'] == 'rent-agreement': continue
         out[s['slug']] = {'title': s['name'], 'hi': s.get('hi', ''), 'cat': s['cat'], 'fee': svc_fee(s['slug'], s['cat'])}
+    if 'hsrp-number-plate' in out:
+        out['hsrp-number-plate'].update({'fee': HSRP_FROM, 'packages': HSRP_PACKAGES, 'sticker': HSRP_STICKER, 'homeFit': HSRP_HOME_FIT})
     return out
 
 def apply_block(s, L='en'):
@@ -38,7 +53,10 @@ def apply_block(s, L='en'):
     f = svc_fee(s['slug'], s['cat'])
     hi = L == 'hi'
     url = f"/apply?s={s['slug']}"
-    if f == 0:
+    if s['slug'] == 'hsrp-number-plate':
+        price = (f'₹{HSRP_FROM:,} से' if hi else f'From ₹{HSRP_FROM:,}')
+        sub = 'प्लेट, फिटिंग और हमारी मदद, सब शामिल' if hi else 'Plate, fitting and our help, all included'
+    elif f == 0:
         price = 'मुफ्त' if hi else 'Free'
         sub = 'हम शिकायत दर्ज करने में मदद करेंगे' if hi else 'We help you file it, no charge'
     else:
@@ -74,6 +92,29 @@ def apply_page():
     <div class="fld apfull"><label for="apnote">Anything we should know? <span class="optl">(optional)</span></label><textarea id="apnote" rows="3" maxlength="500" placeholder="e.g. Tatkaal needed, name spelling differs on two documents…"></textarea><small class="hint">Please don't type Aadhaar, PAN or bank numbers here. We collect documents securely later.</small></div>
    </div>
 
+   <div id="aphsrp" hidden>
+    <h2 class="coh">Your vehicle</h2>
+    <div class="cocard codet">
+     <div class="fld apfull"><label>What do you need?</label><div class="hopts">
+      <label class="hopt"><input type="radio" name="hneed" value="new" checked><span><b>New HSRP plates</b><small>Front and rear plates, with the colour sticker</small></span></label>
+      <label class="hopt"><input type="radio" name="hneed" value="sticker"><span><b>Colour sticker only</b><small>Your vehicle already has HSRP plates</small></span></label>
+      <label class="hopt"><input type="radio" name="hneed" value="replacement"><span><b>Replacement plate</b><small>Damaged, lost or stolen plate</small></span></label>
+     </div></div>
+     <div class="fld"><label for="hveh">Vehicle type</label><select id="hveh"><option value="">Select vehicle type</option>{{hveh}}</select></div>
+     <div class="fld"><label for="hfuel">Fuel type</label><select id="hfuel"><option value="">Select fuel</option>{{hfuel}}</select></div>
+     <div class="fld"><label for="hreg">Registration number</label><input id="hreg" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="e.g. DL3CAB1234"></div>
+     <div class="fld"><label for="hch">Chassis number, last 5</label><input id="hch" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="Last 5 characters"></div>
+     <div class="fld"><label for="hen">Engine number, last 5</label><input id="hen" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="Last 5 characters"></div>
+     <div class="fld apfull" id="hfitw"><label>Fitment</label><div class="hopts h2">
+      <label class="hopt"><input type="radio" name="hfit" value="centre" checked><span><b>At the fitment centre</b><small>Included in the package</small></span></label>
+      <label class="hopt"><input type="radio" name="hfit" value="home"><span><b>At home</b><small>+₹{{hhome}} where the maker offers it</small></span></label>
+     </div></div>
+     <div class="fld apfull" id="haddrw" hidden><label for="haddr">Address for home fitment</label><textarea id="haddr" rows="2" maxlength="300" placeholder="House, street, area, city, PIN"></textarea></div>
+     <small class="hint apfull">Copy these exactly from your RC. The official portal checks them before it takes the booking.</small>
+    </div>
+    <div class="cocard hpromise"><b>Price check before we book.</b> If the official fee for your vehicle comes to more than the package covers, we tell you first, and you can cancel for a full refund.</div>
+   </div>
+
    <div class="cocard apdocs" id="apdocs" hidden><h3>Documents you'll usually need</h3><ul class="list" id="apdoclist"></ul><p class="note">Keep clear photos ready. We tell you exactly what's needed for your case on the call.</p></div>
 
    <div class="cocard conext"><h3>What happens after you apply</h3>
@@ -96,6 +137,9 @@ def apply_page():
  <div class="cobar" id="apbar" hidden><div><small>Total now</small><b data-total>₹0</b></div><button type="button" class="btn copay" id="appay2">Pay securely →</button></div>
 </main>
 <script>window.BS_SVC={data};</script>'''
+    hveh = ''.join(f'<option value="{k}">{v["label"]} · ₹{v["amount"]:,}</option>' for k, v in HSRP_PACKAGES.items())
+    hfuel = ''.join(f'<option>{x}</option>' for x in ['Petrol', 'Diesel', 'CNG', 'Petrol + CNG', 'LPG', 'Electric', 'Hybrid'])
+    body = body.replace('{hveh}', hveh).replace('{hfuel}', hfuel).replace('{hhome}', str(HSRP_HOME_FIT))
     _app_page(APPLY, 'Apply online | BharatScheme', body, scripts=('data.js', 'site.js', 'account.js'))
     # Same catalogue for the API, so prices are only ever set here
     bdir = os.path.join(here, '..', '..', 'backend', 'src', 'lib')

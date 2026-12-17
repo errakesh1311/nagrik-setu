@@ -7,7 +7,7 @@ const orders = require('../lib/orders');
 const users = require('../lib/users');
 const cashfree = require('../lib/cashfree');
 const session = require('../lib/session');
-const { PRICES, quote, SERVICES, quoteService } = require('../lib/pricing');
+const { PRICES, quote, SERVICES, quoteService, quoteHsrp } = require('../lib/pricing');
 const { phoneOf } = require('./auth');
 const notify = require('../lib/notify');
 const logEntry = (step, note, by) => ({ at: new Date().toISOString(), step, note: note || '', by: by || 'system' });
@@ -90,10 +90,33 @@ async function startPayment(req, res, order, phone, name, email, title) {
 }
 
 // Any service other than the rent agreement: one service fee, details from the apply page
+const FUELS = new Set(['Petrol', 'Diesel', 'CNG', 'Petrol + CNG', 'LPG', 'Electric', 'Hybrid']);
+// HSRP details as the official portal asks for them (copied from the RC)
+function cleanHsrp(h) {
+  h = h && typeof h === 'object' ? h : {};
+  const up = (v, n) => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, n);
+  const out = { need: str(h.need, 12), vehicle: str(h.vehicle, 12), fuel: str(h.fuel, 20), regNo: up(h.regNo, 12), chassis5: up(h.chassis5, 5), engine5: up(h.engine5, 5),
+    homeFit: h.homeFit === true, address: str(h.address, 300) };
+  if (out.need === 'sticker') out.homeFit = false;
+  if (!out.homeFit) out.address = '';
+  const err = !FUELS.has(out.fuel) ? 'Please choose the fuel type.'
+    : !/^[A-Z]{2}[0-9A-Z]{4,10}$/.test(out.regNo) ? 'Please enter the registration number as on the RC, e.g. DL3CAB1234.'
+    : out.chassis5.length !== 5 ? 'Please enter the last 5 characters of the chassis number.'
+    : out.engine5.length !== 5 ? 'Please enter the last 5 characters of the engine number.'
+    : out.homeFit && out.address.length < 10 ? 'Please enter the full address for home fitment.' : '';
+  return { hsrp: out, error: err };
+}
+
 async function createServiceOrder(req, res, b) {
   const slug = String(b.service || '');
   if (!SERVICES[slug]) return res.status(400).json({ ok: false, error: 'Unknown service.' });
-  const q = quoteService(slug);
+  let hsrp = null;
+  if (slug === 'hsrp-number-plate') {
+    const c = cleanHsrp(b.hsrp);
+    if (c.error) return res.status(400).json({ ok: false, error: c.error });
+    hsrp = c.hsrp;
+  }
+  const q = hsrp ? quoteHsrp(hsrp) : quoteService(slug);
   const name = str(b.contact?.name, 80) || req.user.name || '';
   const phone = req.user.phone || phoneOf(b.contact?.phone);
   const email = str(b.contact?.email, 160).toLowerCase() || req.user.email || '';
@@ -104,11 +127,13 @@ async function createServiceOrder(req, res, b) {
   if (!STATES.has(state)) return res.status(400).json({ ok: false, error: 'Please select your state.' });
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, error: 'Please enter a valid email, or leave it empty.' });
   if (!req.user.name && name) await users.updateUser(req.user.id, { name });
+  const hsrpInfo = hsrp ? { package: q.lines.map(l => l.label).join(' + '), vehicle: hsrp.regNo, fuel: hsrp.fuel, chassis: '...' + hsrp.chassis5, engine: '...' + hsrp.engine5, fitment: hsrp.homeFit ? 'home: ' + hsrp.address : 'fitment centre' } : {};
   const leadId = await store.saveLead({ name, phone, state, service: `${q.title} (order)`, lang: b.lang === 'hi' ? 'hi' : 'en', page: '/apply',
-    details: Object.entries({ amount: q.total ? `Rs ${q.total}` : 'free', note, email }).filter(([, v]) => v).map(([k, v]) => `${k}: ${String(v).slice(0, 400)}`).join('; ').slice(0, 1000) })
+    details: Object.entries({ amount: q.total ? `Rs ${q.total}` : 'free', ...hsrpInfo, note, email }).filter(([, v]) => v).map(([k, v]) => `${k}: ${String(v).slice(0, 400)}`).join('; ').slice(0, 1000) })
     .catch(e => { console.error('[orders] lead save failed:', e.message); return null; });
+  const draft = hsrp ? { hsrp, ...(note ? { note } : {}) } : (note ? { note } : null);
   const order = await orders.create({ userId: req.user.id, service: slug, title: q.title, state, items: q.lines, amount: q.total,
-    contact: { name, phone, email }, deliveryAddress: '', draft: note ? { note } : null, leadId });
+    contact: { name, phone, email }, deliveryAddress: hsrp && hsrp.homeFit ? hsrp.address : '', draft, leadId });
   try { await startPayment(req, res, order, phone, name, email, q.title); } catch (e) { fail(res, e, 'service order'); }
 }
 
