@@ -218,7 +218,7 @@ def service_page(s, L='en'):
 <section class="wrap sec"><div class="ctr" style="margin-bottom:28px"><span class="kick">{t['clear']}</span><h2 class="bar">{t['costs']}</h2></div>
  <div class="fee">
   <div><h3>{t['stamp'] if legal else t['offfee']}</h3><b>{t['asstate'] if legal else t['asportal']}</b><p class="sub" style="font-size:15px">{t['stampsub'] if legal else t['offsub']}</p></div>
-  <div><h3>{t['ourfee']}</h3><b>{t['setyour']}</b><p style="font-size:15px;margin:0">{t['oursub']}</p></div>
+  <div><h3>{t['ourfee']}</h3><b>{(('मुफ्त' if L=='hi' else 'Free') if svc_fee(s['slug'], s['cat'])==0 else '₹'+format(svc_fee(s['slug'], s['cat']),','))}</b><p style="font-size:15px;margin:0">{t['oursub']}</p></div>
  </div>
 </section>
 
