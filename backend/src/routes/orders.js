@@ -62,7 +62,7 @@ const idNo = (type, v) => {
   if (type === 'PAN') return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(v) ? v : '';
   return v.length >= 5 ? v : '';
 };
-const people = (arr, type) => (Array.isArray(arr) ? arr : []).slice(0, 4).map(p => { const t = str(p?.idType, 20); return { name: str(p?.name, 80), idType: t, idNo: idNo(t, p?.idNo), address: str(p?.address, 300) }; }).filter(p => p.name);
+const people = (arr, type) => (Array.isArray(arr) ? arr : []).slice(0, 4).map(p => { const t = str(p?.idType, 20); return { name: str(p?.name, 80), rel: ['S/o', 'D/o', 'W/o'].includes(p?.rel) ? p.rel : 'S/o', father: str(p?.father, 80), idType: t, idNo: idNo(t, p?.idNo), address: str(p?.address, 300) }; }).filter(p => p.name);
 
 // Keep only the fields the agreement uses, cleaned and size-limited
 function cleanDraft(d) {

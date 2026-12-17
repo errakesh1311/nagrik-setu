@@ -1591,3 +1591,7 @@ body.appb .odup li::before{background:#8b9bff;box-shadow:0 0 0 3px rgba(139,155,
 .cpmsg.ok{color:#15803d}.cpmsg.bad{color:#c53030}
 .cprm{border:0;background:none;color:#6b7280;text-decoration:underline;cursor:pointer;font-size:13px;margin-left:4px}
 .cpline span,.cpline b{color:#15803d!important;font-weight:700}
+/* v20 rent: father's name row */
+.relrow{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px}
+.relrow select,.relrow input{width:100%;min-width:0;box-sizing:border-box}
+.frel label .optl{font-weight:400}

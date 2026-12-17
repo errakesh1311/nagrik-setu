@@ -21,7 +21,11 @@ const endD = (d, mo) => { const x = parseD(d); if (!x || !Number(mo)) return '';
 const iso = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 const today = new Date(), nextFirst = iso(new Date(today.getFullYear(), today.getMonth() + 1, 1));
 
-const person = () => ({ name: '', idType: '', idNo: '', address: '' });
+const person = () => ({ name: '', rel: 'S/o', father: '', idType: '', idNo: '', address: '' });
+const RELS = ['S/o', 'D/o', 'W/o'];
+const isPerson = t => t !== 'Company' && t !== 'Partnership';
+const relOf = p => RELS.includes(p.rel) ? p.rel : 'S/o';
+const withFather = p => p.name ? p.name + (p.father ? ` (${relOf(p)} ${p.father})` : '') : '';
 // ID numbers: PAN in full; Aadhaar only its last 4 digits (printed masked, never stored in full)
 const ID_HINT = { PAN: ['10 characters, e.g. ABCDE1234F', 10], Aadhaar: ['Last 4 digits only. Printed as XXXX XXXX 1234', 4], 'Voter ID': ['As on the card', 20], 'Driving Licence': ['As on the licence', 20], Passport: ['As on the passport', 12] };
 const cleanId = (type, v) => { v = String(v || '').toUpperCase(); return type === 'Aadhaar' ? v.replace(/\D/g, '').slice(-4) : v.replace(/[^A-Z0-9\/-]/g, '').slice(0, (ID_HINT[type] || [0, 20])[1]); };
@@ -33,8 +37,8 @@ const SAMPLE = {
   furnished: 'Ceiling fans - 4\nTube lights - 6\nGeyser - 2\nWardrobe - 2\nModular kitchen',
   start: nextFirst, months: '11', rent: '25000', due: '5', deposit: '100000', maint: 'yes', lockin: '6', notice: '1', escalation: '5', latefee: '1.5',
   custom: 'The Tenant shall not keep pets in the Premises without the written consent of the Landlord.',
-  ltype: 'Individual', landlords: [{ name: 'Ramesh Rao', idType: 'PAN', idNo: 'ABCDE1234F', address: '12, 5th Cross, Jayanagar, Bengaluru 560041' }],
-  ttype: 'Individual', tenants: [{ name: 'Priya Sharma', idType: 'Aadhaar', idNo: '1234', address: '45, Civil Lines, Jaipur 302006' }],
+  ltype: 'Individual', landlords: [{ name: 'Ramesh Rao', rel: 'S/o', father: 'Mohan Rao', idType: 'PAN', idNo: 'ABCDE1234F', address: '12, 5th Cross, Jayanagar, Bengaluru 560041' }],
+  ttype: 'Individual', tenants: [{ name: 'Priya Sharma', rel: 'D/o', father: 'Anil Sharma', idType: 'Aadhaar', idNo: '1234', address: '45, Civil Lines, Jaipur 302006' }],
   delivery: 'e-Stamped PDF', who: 'tenant', cname: '', cmobile: '', email: '', police: false, consent: false
 };
 
@@ -49,7 +53,7 @@ function blocks(d) {
       const id = `holding ${p.idType ? esc(p.idType) : 'ID'} No. ${B(idShown(p), '', 80)}`;
       if (type === 'Company') return `${B(p.name, 'Company name', 140)}, a company having its registered office at ${B(p.address, 'office address', 200)}, acting through its authorised signatory`;
       if (type === 'Partnership') return `${B(p.name, 'Firm name', 140)}, a partnership firm having its office at ${B(p.address, 'office address', 200)}, acting through its partner`;
-      return `${ppl.length > 1 ? `(${i + 1}) ` : ''}${B(p.name, `${role === 'LANDLORD' ? 'Landlord' : 'Tenant'} name`, 140)}, ${id}, residing at ${B(p.address, 'address', 200)}`;
+      return `${ppl.length > 1 ? `(${i + 1}) ` : ''}${B(p.name, `${role === 'LANDLORD' ? 'Landlord' : 'Tenant'} name`, 140)}, ${relOf(p)} ${B(p.father, "father's name", 120)}, ${id}, residing at ${B(p.address, 'address', 200)}`;
     };
     return ppl.map(one).join('; ');
   };
@@ -188,7 +192,7 @@ const STEPS = [
 ];
 const filled = k => {
   const v = D[k];
-  if (k === 'landlords' || k === 'tenants') return v.every(p => p.name.trim() && p.idType && idOk(p) && p.address.trim().length >= 6);
+  if (k === 'landlords' || k === 'tenants') { const ind = isPerson(D[k === 'landlords' ? 'ltype' : 'ttype']); return v.every(p => p.name.trim() && (!ind || String(p.father || '').trim()) && p.idType && idOk(p) && p.address.trim().length >= 6); }
   if (k === 'cmobile') return okPh(v);
   if (k === 'address') return String(v || '').trim().length >= 8;
   if (k === 'months') return Number(v) > 0 && Number(v) <= 120;
@@ -208,9 +212,10 @@ function saveLocal(flash) {
 
 // party lists
 function partyHTML(role) {
-  const list = D[role], R = role === 'landlords' ? 'Landlord' : 'Tenant';
+  const list = D[role], R = role === 'landlords' ? 'Landlord' : 'Tenant', ind = isPerson(D[role === 'landlords' ? 'ltype' : 'ttype']);
   return list.map((p, i) => `<div class="pbox" data-role="${role}" data-i="${i}"><div class="pboxh"><span>${R.toUpperCase()} ${i + 1}</span>${i ? `<button type="button" class="lnk rm" data-rm="${role}:${i}">Remove</button>` : ''}</div>
     <div class="fld"><label>${R} ${i + 1} — Full name <i class="req">*</i></label><input data-p="name" value="${esc(p.name)}" placeholder="As written on their ID" autocomplete="off"><small class="rq">Required</small></div>
+    ${ind ? `<div class="fld frel"><label>${R} ${i + 1} — Father's name <i class="req">*</i> <span class="optl">(husband's name if married woman, W/o)</span></label><div class="relrow"><select data-p="rel" aria-label="Relation">${RELS.map(x => `<option value="${x}"${relOf(p) === x ? ' selected' : ''}>${x}</option>`).join('')}</select><input data-p="father" value="${esc(p.father || '')}" placeholder="e.g. Mohan Rao" autocomplete="off"></div><small class="hint">S/o = son of, D/o = daughter of, W/o = wife of</small><small class="rq">Required</small></div>` : ''}
     <div class="fld"><label>${R} ${i + 1} — ID type <i class="req">*</i></label><select data-p="idType">${['', 'Aadhaar', 'PAN', 'Voter ID', 'Driving Licence', 'Passport'].map(x => `<option value="${x}"${p.idType === x ? ' selected' : ''}>${x || 'Select…'}</option>`).join('')}</select><small class="rq">Required</small></div>
     ${p.idType ? `<div class="fld"><label>${R} ${i + 1} — ${esc(p.idType)} number <span class="optl">(optional)</span></label><input data-p="idNo" value="${esc(p.idNo || '')}" maxlength="${p.idType === 'Aadhaar' ? 14 : (ID_HINT[p.idType] || [0, 20])[1]}" ${p.idType === 'Aadhaar' ? 'inputmode="numeric" placeholder="Last 4 digits"' : 'autocapitalize="characters" placeholder="' + esc((ID_HINT[p.idType] || [''])[0]) + '"'} autocomplete="off"><small class="hint">${esc((ID_HINT[p.idType] || [''])[0])}. Leave blank to write it by hand at signing.</small><small class="rq">${p.idType === 'PAN' ? 'Enter a valid PAN, e.g. ABCDE1234F, or leave it blank' : p.idType === 'Aadhaar' ? 'Enter the last 4 digits, or leave it blank' : 'Check the number, or leave it blank'}</small></div>` : ''}
     <div class="fld"><label>${R} ${i + 1} — Current address <i class="req">*</i></label><textarea data-p="address" rows="2" placeholder="House no., street, city, PIN">${esc(p.address)}</textarea><small class="rq">Required</small></div></div>`).join('')
@@ -235,12 +240,13 @@ function readEl(el) {
   }
   const k = el.dataset.k; if (!k) return;
   if (el.type === 'checkbox') D[k] = el.checked; else if (el.type === 'radio') { if (el.checked) D[k] = el.value; } else D[k] = el.value;
+  if ((k === 'ltype' || k === 'ttype') && $('#rland')) drawParties();
 }
 function markReq() {
   // "Required" shows only after the person has tried to move on from that step
   $$('#rbform .rstep').forEach((s, i) => s.classList.toggle('tried', tried.has(i)));
   $$('#rbform [data-k]').forEach(el => { const f = el.closest('.fld,.chk'); if (f && allReq.includes(el.dataset.k)) f.classList.toggle('bad', !filled(el.dataset.k)); });
-  $$('#rbform .pbox [data-p]').forEach(el => { const f = el.closest('.fld'); const v = el.value.trim(); const pb = el.closest('.pbox'); f.classList.toggle('bad', el.dataset.p === 'idNo' ? !idOk(D[pb.dataset.role][Number(pb.dataset.i)]) : el.dataset.p === 'address' ? v.length < 6 : !v); });
+  $$('#rbform .pbox [data-p]').forEach(el => { const f = el.closest('.fld'); const v = el.value.trim(); const pb = el.closest('.pbox'); f.classList.toggle('bad', el.dataset.p === 'idNo' ? !idOk(D[pb.dataset.role][Number(pb.dataset.i)]) : el.dataset.p === 'address' ? v.length < 6 : el.dataset.p === 'rel' ? false : !v); });
 }
 function progress() {
   const n = allReq.filter(filled).length, pct = Math.round(n / allReq.length * 100);
@@ -258,7 +264,7 @@ function preview() {
 }
 function review() {
   const row = (l, v) => `<div><span>${l}</span><b>${v ? esc(v) : '<em>Missing</em>'}</b></div>`;
-  const nm = a => a.map(p => p.name).filter(Boolean).join(', ');
+  const nm = a => a.map(withFather).filter(Boolean).join(', ');
   $('#rsummary').innerHTML = row('Agreement', kindName()) + row('Executed at', [D.city, D.state].filter(Boolean).join(', ')) + row('Property', D.address) + row('Term', D.start && D.months ? `${longD(D.start)}, ${D.months} months` : '') + row('Monthly rent', inr(D.rent)) + row('Security deposit', inr(D.deposit)) + row('Landlord', nm(D.landlords)) + row('Tenant', nm(D.tenants));
 }
 function show(i) {
