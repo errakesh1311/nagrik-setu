@@ -230,6 +230,7 @@
     const stepNow = o.progress || 'received', keys = Object.keys(STEPS), nxt = keys[keys.indexOf(stepNow) + 1];
     $('#dbody').innerHTML = `
       <div class="chips">${payChip(o)}${stepChip(o)}<span class="st mute">Placed ${esc(when(o.created_at))}</span></div>
+      ${o.service === 'rent-agreement' && o.draft ? `<a class="agopen" href="agreement.html?id=${encodeURIComponent(o.id)}" data-agopen><span class="agpg"><i></i><i></i><i></i></span><span><b>View the full rent agreement</b><small>Same format the customer made · print or save as PDF</small></span>${ic('chev')}</a>` : ''}
       <div class="dsec"><h3>Customer</h3>
         <div class="dl"><div><small>Name</small><span>${esc(c.name || '—')}</span></div><div><small>Mobile</small><span>${c.phone ? '+91 ' + esc(c.phone) : '—'}</span></div>
         ${c.email ? `<div class="w"><small>Email</small><span>${esc(c.email)}</span></div>` : ''}${o.delivery_address ? `<div class="w"><small>Delivery / fitment address</small><span>${esc(o.delivery_address)}</span></div>` : ''}</div>
@@ -259,6 +260,8 @@
     if (!cur) return;
     const s = e.target.closest('[data-step]'); if (s) { $$('#dsteps button').forEach(b => b.classList.toggle('on', b === s)); return; }
     const q = e.target.closest('[data-q]'); if (q) { const m = $('#dmsg'); m.value = q.dataset.q; m.focus(); return; }
+    // open in a new tab with window.open, so the tab gets this tab's login (sessionStorage is copied to it)
+    const ag = e.target.closest('[data-agopen]'); if (ag) { e.preventDefault(); if (!window.open(ag.getAttribute('href'), '_blank')) location.href = ag.getAttribute('href'); return; }
     const id = cur.id;
     const nb = e.target.closest('#dnext');
     if (nb) {
