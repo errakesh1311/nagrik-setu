@@ -11,7 +11,7 @@ CONTACT_PHONE = '+91 84096 32354'
 CONTACT_TEL = '+918409632354'
 CONTACT_WA = '918409632354'
 CONTACT_HOURS = 'Monday to Saturday, 10 am to 7 pm'
-CONTACT_ADDRESS = ''          # postal address, e.g. 'Shop 4, Main Road, Patna, Bihar 800001'. Shown wherever it is set.
+CONTACT_ADDRESS = 'Plot No. 108 & 109, 3rd Floor, Om Vihar Phase 1, Nawada (Uttam Nagar), West Delhi, New Delhi, Delhi 110059'
 GRIEVANCE_NAME = 'Rakesh Kumar'
 LEGAL_UPDATED = '17 December 2026'
 os.makedirs(OUT, exist_ok=True)
@@ -269,7 +269,7 @@ def legal_pages():
 
     c = head('Contact us | BharatScheme', 'Contact BharatScheme on WhatsApp, phone or email.', 'contact.html')
     wa_href = f"https://wa.me/{CONTACT_WA}?text=Hi%20BharatScheme%2C%20I%20need%20help."
-    addr_card = f'<div class="ccard"><b>Address</b><span>{e(CONTACT_ADDRESS)}</span></div>' if CONTACT_ADDRESS else ''
+    addr_card = f'<div class="ccard"><b>Address</b><span style="font-size:15px;font-weight:600;line-height:1.45">{e(CONTACT_ADDRESS)}</span><small><a href="https://www.google.com/maps/search/?api=1&amp;query={__import__("urllib.parse").parse.quote(CONTACT_ADDRESS)}" target="_blank" rel="noopener">Open in Google Maps →</a></small></div>' if CONTACT_ADDRESS else ''
     c += f"""<div class="ph"><div class="wrap"><span class="kick">Help</span><h1>Contact us</h1><p>Talk to a real person, in Hindi or English.</p></div></div>
 <section class="wrap sec"><div class="cgrid">
  <div class="ccards">
