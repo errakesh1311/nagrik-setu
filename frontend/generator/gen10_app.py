@@ -21,10 +21,17 @@ def _app_shell(name, title, active, main):
    <div class="appmenu" id="appmenu" hidden><button type="button" id="appprof">Profile</button><a href="index.html">Go to website</a><button type="button" id="applogout" class="danger">Log out</button></div></div>
  </aside>
  <div class="appmain">
-  <div class="apptop"><button type="button" class="appburger" id="appburger" aria-label="Menu">{_SV('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button><a class="rlogo" href="index.html">{LOGO}<span>Bharat<i>Scheme</i></span></a></div>
+  <div class="apptop"><button type="button" class="appburger" id="appburger" aria-label="Menu">{_SV('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button><a class="rlogo" href="index.html">{LOGO}<span>Bharat<i>Scheme</i></span></a><button type="button" class="appav apptopav" id="apptopav" aria-label="Your profile">··</button></div>
   {main}
  </div>
 </div>
+<nav class="appbnav" aria-label="Account">
+ <a href="dashboard.html" class="{"on" if active == "home" else ""}">{_SV('<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>')}Home</a>
+ <a href="my-orders.html" class="{"on" if active == "orders" else ""}">{_SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>')}Orders</a>
+ <button type="button" class="bnew" data-create aria-label="Start a new service"><b>{_SV('<path d="M12 5v14M5 12h14"/>')}</b>New</button>
+ <a href="schemes.html">{_SV('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>')}Schemes</a>
+ <a href="#" data-wa="Hi BharatScheme, I need help with my account.">{_SV('<path d="M4 19l1.5-4A8 8 0 1 1 9 19z"/>')}Help</a>
+</nav>
 <div class="appmodal" id="createmodal" hidden><div class="appmbox"><div class="appmh"><b>Search</b><button type="button" data-close aria-label="Close">×</button></div>
  <input id="createq" type="search" placeholder="Search services, e.g. PAN, passport, rent" autocomplete="off"><p class="appsec2" id="createlbl">Popular services</p><div class="createlist" id="createlist"></div></div></div>
 <div class="appmodal" id="profmodal" hidden><div class="appmbox"><div class="appmh"><b>Your profile</b><button type="button" data-close aria-label="Close">×</button></div>
@@ -42,35 +49,63 @@ def _app_shell(name, title, active, main):
 
 def app_pages():
     plus = _SV('<path d="M12 5v14M5 12h14"/>')
-    cr = f'<button type="button" class="btn appcreate" data-create>{plus}Create document</button>'
-    _app_shell('dashboard.html', 'Dashboard | BharatScheme', 'home', f'''<main class="appc" id="apphome">
-  <div class="apph1"><div><h1>Citizen services made easy</h1><p>Start a rent agreement, apply for documents and track your orders, all in one place.</p></div></div>
-  <div class="appcard appsearch">
-   <label class="appsbox">{_SV('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>')}<input id="homeq" type="search" placeholder="Search for a service, e.g. rent agreement" autocomplete="off"></label>
-   <div class="appres" id="homeres" hidden></div>
-   <div id="homedef">
-    <p class="appsec2">Important links</p>
-    <div class="appquick">
-     <a href="rent-agreement-create.html"><i>{RI['live']}</i><span><b>Make a <em>rent agreement</em></b><small>Live draft, e-stamp, Aadhaar eSign</small></span>{_SV('<path d="M9 6l6 6-6 6"/>')}</a>
-     <a href="hsrp.html"><i>{_SV('<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10"/>')}</i><span><b>Book an <em>HSRP number plate</em></b><small>High security plates for your vehicle</small></span>{_SV('<path d="M9 6l6 6-6 6"/>')}</a>
-     <a href="schemes.html"><i>{_SV('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>')}</i><span><b>Find <em>government schemes</em></b><small>Check which schemes you qualify for</small></span>{_SV('<path d="M9 6l6 6-6 6"/>')}</a>
+    cr = f'<button type="button" class="btn appcreate" data-create>{plus}Start a new service</button>'
+    chev = _SV('<path d="M9 6l6 6-6 6"/>')
+    hs_from = globals().get('HSRP_FROM', 1199)
+    tiles = [('rent-agreement-create.html', RI['live'], 'Rent agreement', 'Draft online, e-stamp paper, doorstep delivery', 't1'),
+             ('apply.html?service=hsrp-number-plate', _SV('<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10"/>'), 'HSRP number plate', f'All-inclusive from ₹{hs_from:,}, fitted for you', 't2'),
+             ('service-pan-card-new.html', _SV('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h3"/>'), 'New PAN card', 'Apply with our help, card at your address', 't3'),
+             ('schemes.html', _SV('<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>'), 'Scheme finder', 'See which government schemes you qualify for', 't4')]
+    _app_shell('dashboard.html', 'Dashboard | BharatScheme', 'home', f'''<main class="appc dash" id="apphome">
+  <section class="dhero">
+   <div class="dhero-tx"><p class="dkick" id="dgreet">Namaste</p><h1 id="dname">Welcome to BharatScheme</h1><p id="dsum">Track your orders and start a new service, all in one place.</p></div>
+   <button type="button" class="btn dnew" data-create>{plus}Start a new service</button>
+  </section>
+  <div class="dalerts" id="dalerts"></div>
+  <div class="dstats" id="dstats" hidden></div>
+  <div class="dgrid">
+   <div class="dcol">
+    <div class="appcard dcard" id="homeorders">
+     <div class="dch"><b>Your orders</b><a href="my-orders.html" id="dall" hidden>See all {chev}</a></div>
+     <div id="homeolist"><div class="dskel"></div><div class="dskel"></div></div>
     </div>
-    <p class="appsec2">Popular services</p>
-    <div class="applist" id="homepop"></div>
+    <div class="appcard dcard">
+     <div class="dch"><b>Start a service</b></div>
+     <div class="dtiles">{''.join(f'<a class="dtile {c}" href="{u}"><i>{ic}</i><span><b>{t}</b><small>{d}</small></span>{chev}</a>' for u, ic, t, d, c in tiles)}</div>
+     <label class="appsbox dsbox">{_SV('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>')}<input id="homeq" type="search" placeholder="Search 60+ services, e.g. passport, driving licence" autocomplete="off"></label>
+     <div class="appres" id="homeres" hidden></div>
+     <div id="homedef"><p class="appsec2">Popular</p><div class="dchips" id="homepop"></div></div>
+    </div>
    </div>
+   <aside class="dcol">
+    <div class="appcard dcard dme" id="dme">
+     <div class="dmeh"><b class="appav dmeav" id="dmeav">··</b><span><b id="dmename">Your account</b><small id="dmesub"></small></span></div>
+     <div class="dmekv" id="dmekv"></div>
+     <button type="button" class="btn dmebtn" id="dmeedit">Edit profile</button>
+    </div>
+    <div class="appcard dcard dhelp">
+     <b>Need help?</b>
+     <p>Real people, {CONTACT_HOURS}. Ask about any service or your order.</p>
+     <a class="btn dwa" href="#" data-wa="Hi BharatScheme, I need help.">{_SV('<path d="M4 19l1.5-4A8 8 0 1 1 9 19z"/>')}Chat on WhatsApp</a>
+     <a class="btn dcall" href="tel:{CONTACT_TEL}">{_SV('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>')}Call {CONTACT_PHONE}</a>
+    </div>
+    <div class="appcard dcard dsafe">
+     <b>Stay safe</b>
+     <ul><li>We never ask for your OTP or passwords.</li><li>Government fees are paid on official portals, at actual cost.</li><li>Pay only on bharatscheme.com, never to a personal UPI ID.</li></ul>
+    </div>
+   </aside>
   </div>
-  <div class="appcard appmini" id="homeorders" hidden><div class="appmh2"><b>Recent orders</b><a href="my-orders.html">See all →</a></div><div id="homeolist"></div></div>
  </main>''')
 
     _app_shell('my-orders.html', 'My orders | BharatScheme', 'orders', f'''<main class="appc" id="apporders">
   <div class="apph1"><div><h1>My Orders</h1><p>Manage your orders and receipts.</p></div>{cr}</div>
-  <div class="appbanner" id="appbanner"><i>{RI['finger']}</i><div><b>Sign without meeting</b><p>Add Aadhaar eSign to your rent agreement at checkout, so the landlord and tenant can sign from their own phones.</p></div><a class="btn rgen" href="rent-agreement-create.html">Make a rent agreement →</a><button type="button" class="appx" id="bannerx" aria-label="Dismiss">×</button></div>
+  <div class="appbanner" id="appbanner"><i>{_SV('<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10"/>')}</i><div><b>HSRP number plate, all included</b><p>Official plate fee, booking and fitting in one price, from ₹{globals().get('HSRP_FROM', 1199):,}. Fitted at the centre or at your home.</p></div><a class="btn rgen" href="apply.html?service=hsrp-number-plate">Book HSRP →</a><button type="button" class="appx" id="bannerx" aria-label="Dismiss">×</button></div>
   <div class="appcard" id="drafts" hidden><div class="appdh"><b>Drafts in progress</b><small>Pick up where you left off. Drafts are saved on this device.</small></div><div id="draftlist"></div></div>
   <label class="appsbox appsbox2">{_SV('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>')}<input id="oq" type="search" placeholder="Search orders…" autocomplete="off"></label>
-  <div class="appfil"><select id="otype"><option value="">All types</option></select><select id="ostat"><option value="">All statuses</option><option value="paid">Paid</option><option value="pending">Payment pending</option><option value="failed">Failed</option><option value="created">Saved</option></select><select id="osort"><option value="new">Newest first</option><option value="old">Oldest first</option></select></div>
+  <div class="appfil"><select id="otype"><option value="">All types</option></select><select id="ostat"><option value="">All statuses</option><option value="paid">Paid</option><option value="pending">Payment pending</option><option value="failed">Failed</option><option value="created">Payment due</option></select><select id="osort"><option value="new">Newest first</option><option value="old">Oldest first</option></select></div>
   <p class="appcount" id="ocount">Loading…</p>
   <div class="appcard apptbl"><div class="appth"><span>Order</span><span>Date</span><span>Status</span><span></span></div><div id="olist"></div>
-   <div class="appempty" id="oempty" hidden><i>{_SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>')}</i><b>No orders yet</b><p>When you place an order, it shows up here.</p><button type="button" class="btn rgen" data-create>Create document</button></div></div>
+   <div class="appempty" id="oempty" hidden><i>{_SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>')}</i><b>No orders yet</b><p>When you place an order, it shows up here.</p><button type="button" class="btn rgen" data-create>Start a new service</button></div></div>
  </main>''')
 
     _app_shell('my-order.html', 'Order details | BharatScheme', 'orders', f'''<main class="appc" id="apporder">

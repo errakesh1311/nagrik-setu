@@ -145,7 +145,10 @@ async function saveLead(lead) {
   return id;
 }
 
-async function listLeads({ limit = 200, status: st, q } = {}) {
+// leads made automatically when someone places an order end in "(order)"
+const isOrderLead = r => /\(order\)$/.test(String(r.service || ''));
+
+async function listLeads({ limit = 200, status: st, q, kind } = {}) {
   await need();
   const n = Math.min(Math.max(Number(limit) || 200, 1), 1000);
   const term = (q || '').trim().slice(0, 60);
@@ -153,6 +156,7 @@ async function listLeads({ limit = 200, status: st, q } = {}) {
     const where = [], args = [];
     if (STATUSES.includes(st)) { where.push('status = ?'); args.push(st); }
     if (term) { where.push('(name LIKE ? OR phone LIKE ? OR service LIKE ? OR details LIKE ?)'); const like = `%${term}%`; args.push(like, like, like, like); }
+    if (kind === 'enquiry') where.push("service NOT LIKE '%(order)'"); else if (kind === 'order') where.push("service LIKE '%(order)'");
     const [rows] = await pool.query(
       `SELECT id, name, phone, state, service, lang, page, details, notes, status, created_at, updated_at FROM leads
        ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY id DESC LIMIT ?`, [...args, n]);
@@ -162,6 +166,7 @@ async function listLeads({ limit = 200, status: st, q } = {}) {
   return readAll().reverse()
     .filter(r => !STATUSES.includes(st) || r.status === st)
     .filter(r => !t || [r.name, r.phone, r.service, r.details].join(' ').toLowerCase().includes(t))
+    .filter(r => kind === 'enquiry' ? !isOrderLead(r) : kind === 'order' ? isOrderLead(r) : true)
     .slice(0, n);
 }
 
@@ -194,7 +199,9 @@ async function stats() {
       SUM(created_at >= UTC_TIMESTAMP() - INTERVAL 7 DAY) week,
       SUM(status = 'new') new_count,
       SUM(status IN ('contacted','in_progress')) working,
-      SUM(status = 'done') done FROM leads`);
+      SUM(status = 'done') done,
+      SUM(status = 'new' AND service NOT LIKE '%(order)') enquiry_new,
+      SUM(service NOT LIKE '%(order)' AND DATE(created_at + INTERVAL 330 MINUTE) = DATE(UTC_TIMESTAMP() + INTERVAL 330 MINUTE)) enquiry_today FROM leads`);
     const [top] = await pool.query(`SELECT service, COUNT(*) n FROM leads WHERE created_at >= UTC_TIMESTAMP() - INTERVAL 30 DAY GROUP BY service ORDER BY n DESC LIMIT 5`);
     const out = {}; for (const k in r) out[k] = Number(r[k]) || 0;
     return { ...out, top: top.map(t => ({ service: t.service, n: Number(t.n) })) };
@@ -209,6 +216,8 @@ async function stats() {
     new_count: rows.filter(r => r.status === 'new').length,
     working: rows.filter(r => ['contacted', 'in_progress'].includes(r.status)).length,
     done: rows.filter(r => r.status === 'done').length,
+    enquiry_new: rows.filter(r => r.status === 'new' && !isOrderLead(r)).length,
+    enquiry_today: rows.filter(r => !isOrderLead(r) && ist(r.created_at) === today).length,
     top: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([service, n]) => ({ service, n }))
   };
 }

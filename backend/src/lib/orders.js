@@ -80,14 +80,33 @@ async function listAll({ status = '', progress = '', q = '', limit = 200 } = {})
   return rows.map(out);
 }
 
+// IST calendar day of a UTC "YYYY-MM-DD HH:MM:SS" string
+const istDay = t => t ? new Date(new Date(String(t).replace(' ', 'T') + (/Z$/.test(String(t)) ? '' : 'Z')).getTime() + 330 * 60000).toISOString().slice(0, 10) : '';
+
 async function stats() {
   const p = await db();
-  const all = p ? (await p.query('SELECT status, progress, amount_paise, created_at FROM orders WHERE created_at > UTC_TIMESTAMP() - INTERVAL 400 DAY'))[0] : fdb.all('orders');
+  const all = p ? (await p.query('SELECT status, progress, amount_paise, title, created_at, paid_at FROM orders WHERE created_at > UTC_TIMESTAMP() - INTERVAL 400 DAY'))[0] : fdb.all('orders');
   const paid = all.filter(r => r.status === 'paid');
   const open = all.filter(r => (r.status === 'paid' || (r.status === 'created' && !Number(r.amount_paise))) && r.progress !== 'completed');
-  return { total: all.length, paid: paid.length, open: open.length, waiting: all.filter(r => r.progress === 'waiting').length,
-    unpaid: all.filter(r => ['created', 'pending'].includes(r.status) && Number(r.amount_paise) > 0).length,
-    revenue: paid.reduce((s, r) => s + Number(r.amount_paise), 0) / 100 };
+  const rs = l => l.reduce((s, r) => s + Number(r.amount_paise), 0) / 100;
+  const today = istDay(new Date().toISOString()), month = today.slice(0, 7);
+  const payDay = r => istDay(r.paid_at || r.created_at);
+  // last 14 days, oldest first, for the chart
+  const series = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = istDay(new Date(Date.now() - i * 864e5).toISOString());
+    const pd = paid.filter(r => payDay(r) === d);
+    series.push({ d, orders: all.filter(r => istDay(r.created_at) === d).length, paid: pd.length, revenue: rs(pd) });
+  }
+  const by = {}; paid.filter(r => Date.now() - new Date(String(r.paid_at || r.created_at).replace(' ', 'T') + 'Z') < 30 * 864e5).forEach(r => { by[r.title] = (by[r.title] || 0) + 1; });
+  return { total: all.length, paid: paid.length, open: open.length, waiting: all.filter(r => r.progress === 'waiting' && r.status !== 'cancelled').length,
+    unpaid: all.filter(r => ['created', 'pending', 'failed'].includes(r.status) && Number(r.amount_paise) > 0).length,
+    completed: all.filter(r => r.progress === 'completed').length,
+    fresh: open.filter(r => !r.progress || r.progress === 'received').length,
+    today: all.filter(r => istDay(r.created_at) === today).length,
+    revenue: rs(paid), revenue_today: rs(paid.filter(r => payDay(r) === today)), revenue_month: rs(paid.filter(r => payDay(r).slice(0, 7) === month)),
+    paid_month: paid.filter(r => payDay(r).slice(0, 7) === month).length,
+    series, top: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([title, n]) => ({ title, n })) };
 }
 
 module.exports = { create, get, listForUser, setFields, listAll, stats };

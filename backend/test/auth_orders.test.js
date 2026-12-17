@@ -248,3 +248,18 @@ test('rent agreement keeps a valid PAN and only the last 4 Aadhaar digits', asyn
   assert.equal(o.body.order.draft.tenants[0].idNo, '9012');
   assert.equal(o.body.order.draft.tenants[1].idNo, '');
 });
+
+test('admin stats: money per day, and enquiries apart from order leads', async () => {
+  const H = { Authorization: 'Bearer ' + process.env.ADMIN_TOKEN };
+  const o = await (await fetch(base + '/api/admin/orders', { headers: H })).json();
+  assert.equal(o.ok, true);
+  assert.equal(o.stats.series.length, 14);
+  assert.ok('revenue_today' in o.stats && 'revenue_month' in o.stats && Array.isArray(o.stats.top));
+  const all = (await (await fetch(base + '/api/leads?limit=500', { headers: H })).json()).leads;
+  const enq = (await (await fetch(base + '/api/leads?kind=enquiry&limit=500', { headers: H })).json()).leads;
+  const ord = (await (await fetch(base + '/api/leads?kind=order&limit=500', { headers: H })).json()).leads;
+  assert.equal(enq.length + ord.length, all.length);
+  assert.ok(ord.every(l => /\(order\)$/.test(l.service)) && enq.every(l => !/\(order\)$/.test(l.service)));
+  const st = (await (await fetch(base + '/api/leads/stats', { headers: H })).json()).stats;
+  assert.ok(typeof st.enquiry_new === 'number');
+});

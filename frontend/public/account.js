@@ -367,7 +367,7 @@ if (AP) {
 /* ============ ACCOUNT AREA (dashboard, my orders, order details) ============ */
 const APP = $('.appb');
 if (APP) {
-  const STAT = { paid: ['Paid', 'ok'], pending: ['Payment pending', 'warn'], created: ['Saved', 'info'], failed: ['Payment failed', 'bad'], cancelled: ['Cancelled', 'bad'] };
+  const STAT = { paid: ['Paid', 'ok'], pending: ['Payment pending', 'warn'], created: ['Payment due', 'warn'], failed: ['Payment failed', 'bad'], cancelled: ['Cancelled', 'bad'] };
   const badge = st => { const [t, c] = STAT[st] || [st, 'info']; return `<span class="appst ${c}">${t}</span>`; };
   const PSTEP = { received: 'Order received', in_review: 'Checking your details', waiting: 'Waiting for you', processing: 'Work in progress', ready: 'Ready', completed: 'Completed' };
   const fmtD = t => { if (!t) return ''; const d = new Date(String(t).replace(' ', 'T') + (String(t).includes('Z') ? '' : 'Z')); return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
@@ -385,6 +385,7 @@ if (APP) {
     $('#appname').textContent = label;
     $('#appsub').textContent = me.name ? (me.phone ? '+91 ' + me.phone : me.email || '') : (me.email || '');
     $('#appav').textContent = (me.name || label).replace(/[^A-Za-z0-9 ]/g, '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'Me';
+    const tav = $('#apptopav'); if (tav) tav.textContent = $('#appav').textContent;
     document.dispatchEvent(new Event('bs:me'));
   })();
 
@@ -407,6 +408,7 @@ if (APP) {
   APP.addEventListener('click', e => { if (e.target.closest('[data-create]')) { fillCreate(); open($('#createmodal')); } });
 
   // profile
+  const tav = $('#apptopav'); if (tav) tav.addEventListener('click', () => $('#appprof').click());
   $('#appprof').addEventListener('click', () => { $('#appmenu').hidden = true; $('#pname').value = me?.name || ''; $('#pphone').value = me?.phone ? '+91 ' + me.phone : 'Not added (logged in with Google)'; $('#pemail').value = me?.email || ''; $('#perr').textContent = ''; open($('#profmodal')); });
   $('#profform').addEventListener('submit', async e => {
     e.preventDefault();
@@ -422,13 +424,63 @@ if (APP) {
   const stOf = o => (o.status === 'paid' || (!(Number(o.amount) > 0) && o.status === 'created')) && o.progress
     ? `<span class="appst ${o.progress === 'completed' ? 'ok' : o.progress === 'waiting' ? 'warn' : 'info'}">${esc(PSTEP[o.progress] || 'In progress')}</span>`
     : !(Number(o.amount) > 0) && o.status === 'created' ? '<span class="appst info">Request received</span>' : badge(o.status);
-  const orderRow = o => `<a class="approw" href="/my-order?id=${encodeURIComponent(o.id)}"><span class="appdoc"><i></i><span><b>${esc(o.title)}${o.state ? ` · ${esc(o.state)}` : ''}</b><small>#${esc(o.id)} · ${Number(o.amount) > 0 ? '₹' + Number(o.amount).toLocaleString('en-IN') : 'Free'}</small></span></span><span class="appdate">${fmtD(o.created_at)}</span><span>${stOf(o)}</span><span class="appgo">${o.status === 'pending' || o.status === 'failed' ? 'Pay' : 'View'} →</span></a>`;
+  const orderRow = o => `<a class="approw" href="/my-order?id=${encodeURIComponent(o.id)}"><span class="appdoc"><i></i><span><b>${esc(o.title)}${o.state ? ` · ${esc(o.state)}` : ''}</b><small>#${esc(o.id)} · ${Number(o.amount) > 0 ? '₹' + Number(o.amount).toLocaleString('en-IN') : 'Free'}</small></span></span><span class="appdate">${fmtD(o.created_at)}</span><span>${stOf(o)}</span><span class="appgo">${needPay(o) ? 'Pay' : 'View'} →</span></a>`;
+  const needPay = o => Number(o.amount) > 0 && ['created', 'pending', 'failed'].includes(o.status);
+  const isLive = o => o.status === 'paid' || (!(Number(o.amount) > 0) && o.status === 'created');
 
   // ---- dashboard home ----
   if ($('#apphome')) {
-    $('#homepop').innerHTML = popular().slice(0, 8).map(x => `<a href="${esc(svcUrl(x))}"><i>📄</i>${esc(x.t)}</a>`).join('');
-    $('#homeq').addEventListener('input', e => { const q = e.target.value.trim(); $('#homedef').hidden = !!q; $('#homeres').hidden = !q; if (q) { const l = search(q); $('#homeres').innerHTML = l.map(item).join('') || '<p class="appnone">Nothing found. Try another word.</p>'; } });
-    document.addEventListener('bs:me', async () => { const r = await api('/api/orders/mine'); if (r.ok && r.orders.length) { $('#homeorders').hidden = false; $('#homeolist').innerHTML = r.orders.slice(0, 3).map(orderRow).join(''); } });
+    const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+    const PCT = { received: 15, in_review: 35, waiting: 45, processing: 65, ready: 88, completed: 100 };
+    $('#homepop').innerHTML = popular().slice(0, 8).map(x => `<a href="${esc(svcUrl(x))}">${esc(x.t)}</a>`).join('');
+    $('#homeq').addEventListener('input', e => { const q = e.target.value.trim(); $('#homedef').hidden = !!q; $('#homeres').hidden = !q; if (q) { const l = search(q); $('#homeres').innerHTML = l.map(item).join('') || '<p class="appnone">Nothing found. Try another word, or ask us on WhatsApp.</p>'; } });
+    $('#dmeedit').addEventListener('click', () => $('#appprof').click());
+    const h = new Date().getHours();
+    $('#dgreet').textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    const card = o => {
+      const live = isLive(o), pay = needPay(o), done = o.progress === 'completed';
+      const pct = o.status === 'cancelled' ? 0 : pay ? 5 : live ? (PCT[o.progress] ?? 10) : 0;
+      const step = o.status === 'cancelled' ? 'Cancelled' : pay ? 'Pay to start' : live ? (PSTEP[o.progress] || 'Order received') : (STAT[o.status] || [o.status])[0];
+      const cls = o.status === 'cancelled' ? 'bad' : pay || o.progress === 'waiting' ? 'warn' : done ? 'ok' : 'info';
+      return `<a class="dord dk-${cls}" href="/my-order?id=${encodeURIComponent(o.id)}">
+        <span class="dordt"><b>${esc(o.title)}</b><small>#${esc(o.id)} · ${fmtD(o.created_at)}${o.state ? ' · ' + esc(o.state) : ''}</small></span>
+        <span class="dorda">${Number(o.amount) > 0 ? inr(o.amount) : 'Free'}</span>
+        <span class="dprog"><span class="dprogl"><em>${esc(step)}</em><i>${pct}%</i></span><span class="dbar"><span style="width:${pct}%"></span></span></span>
+        <span class="dgo">${pay ? `Pay ${inr(o.amount)}` : 'View'} →</span></a>`;
+    };
+    document.addEventListener('bs:me', async () => {
+      const first = (me.name || '').trim().split(/\s+/)[0];
+      $('#dname').textContent = first ? `Namaste, ${first}` : 'Welcome to BharatScheme';
+      // account card
+      $('#dmeav').textContent = $('#appav').textContent;
+      $('#dmename').textContent = me.name || 'Add your name';
+      $('#dmesub').textContent = me.phone ? '+91 ' + me.phone : (me.email || '');
+      $('#dmekv').innerHTML = [['Mobile', me.phone ? '+91 ' + me.phone : 'Not added'], ['Email', me.email || 'Not added. Add it to get receipts.']].map(([k, v]) => `<div><small>${k}</small><span class="${/Not added/.test(v) ? 'dmiss' : ''}">${esc(v)}</span></div>`).join('');
+
+      const r = await api('/api/orders/mine');
+      const all = r.ok ? r.orders : [];
+      // needs attention
+      const al = [];
+      all.filter(needPay).slice(0, 2).forEach(o => al.push(['warn', 'Payment pending', `${o.title} is saved. Pay ${inr(o.amount)} to start work.`, `/my-order?id=${encodeURIComponent(o.id)}`, 'Pay now']));
+      all.filter(o => isLive(o) && o.progress === 'waiting').forEach(o => al.push(['warn', 'We need something from you', `For your ${o.title}. Open the order to see what to send.`, `/my-order?id=${encodeURIComponent(o.id)}`, 'See what']));
+      all.filter(o => isLive(o) && o.progress === 'ready').forEach(o => al.push(['ok', 'Ready', `Your ${o.title} is ready.`, `/my-order?id=${encodeURIComponent(o.id)}`, 'View']));
+      if (hasDraft) al.push(['info', 'Rent agreement draft saved', `${[draft.city, draft.state].filter(Boolean).join(', ') || 'Not finished yet'}${draft._ts ? ' · last edited ' + ago(draft._ts) : ''}. It is saved on this device.`, '/rent-agreement-create', 'Resume']);
+      if (!me.email && all.length) al.push(['info', 'Add your email', 'Get payment receipts and order updates by email.', '#profile', 'Add email']);
+      $('#dalerts').innerHTML = al.map(([c, t, d, u, b]) => `<a class="dalert dk-${c}" href="${u}"><i></i><span><b>${esc(t)}</b><small>${esc(d)}</small></span><em>${b} →</em></a>`).join('');
+      $$('#dalerts a[href="#profile"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); $('#appprof').click(); }));
+
+      if (all.length) {
+        const active = all.filter(o => isLive(o) && o.progress !== 'completed').length, act = all.filter(o => needPay(o) || (isLive(o) && o.progress === 'waiting')).length;
+        const doneN = all.filter(o => o.progress === 'completed').length, spent = all.filter(o => o.status === 'paid').reduce((a, o) => a + Number(o.amount), 0);
+        $('#dstats').hidden = false;
+        $('#dstats').innerHTML = [['In progress', active, 'info'], ['Needs your action', act, act ? 'warn' : ''], ['Completed', doneN, 'ok'], ['Total paid', inr(spent), '']].map(([l, v, c]) => `<div class="dstat${c ? ' dk-' + c : ''}"><small>${l}</small><b>${v}</b></div>`).join('');
+        $('#dsum').textContent = active ? `You have ${active} order${active > 1 ? 's' : ''} in progress.` : 'Track your orders and start a new service, all in one place.';
+        $('#dall').hidden = all.length <= 4;
+        $('#homeolist').innerHTML = all.slice(0, 4).map(card).join('');
+      } else {
+        $('#homeolist').innerHTML = `<div class="dempty"><i>${'📄'}</i><b>No orders yet</b><p>Pick a service below. We check your details, file the application with you and keep you updated here.</p></div>`;
+      }
+    });
   }
 
   // ---- my orders ----
