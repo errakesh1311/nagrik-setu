@@ -40,13 +40,14 @@ test('learner licence: details are required, checked by age, and saved on the or
 
   const r = await order({ ...good(), cov: ['LMV', 'LMV', 'TRUCK'], blood: 'Z+' });
   assert.equal(r.status, 201);
-  // service fee + official Sarathi fee for one class (₹150) + test (₹50)
-  assert.equal(r.body.order.amount, 499 + 200);
-  assert.deepEqual(r.body.order.items.map(i => i.amount), [499, 200]);
+  // only our fee now; the Sarathi fee (₹150 a class + ₹50 test) is collected later
+  assert.equal(r.body.order.amount, 499);
   const two = await order({ ...good(), cov: ['MCWG', 'LMV'] });
-  assert.equal(two.body.order.amount, 499 + 350);
+  assert.equal(two.body.order.amount, 499);
   const g = await req('/api/orders/' + r.body.order.id);
   assert.deepEqual(g.body.order.draft.ll.cov, ['LMV']);
+  assert.equal(g.body.order.draft.govFee, 200);
+  assert.equal((await req('/api/orders/' + two.body.order.id)).body.order.draft.govFee, 350);
   assert.equal(g.body.order.draft.ll.blood, '');
   assert.equal(g.body.order.draft.ll.father, 'Ram Prasad');
   const a = await req('/api/admin/orders/' + r.body.order.id, { headers: { Authorization: 'Bearer admintoken' } });

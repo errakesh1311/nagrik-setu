@@ -226,13 +226,9 @@ async function createServiceOrder(req, res, b) {
   await settings.ready();
   const q = hsrp ? quoteHsrp(hsrp) : quoteService(slug);
   Object.assign(q, await withCoupon(q, b.coupon, slug));
-  // Learner licence: we collect the official Sarathi fee with the booking and pay it on the
-  // portal when we apply (₹150 per vehicle class + ₹50 test). Coupons never touch this part.
-  if (ll) {
-    const gov = LL_GOV_PER_CLASS * ll.cov.length + LL_GOV_TEST;
-    q.lines = [...q.lines, { key: 'govfee', label: `Official Sarathi fee (${ll.cov.length} class${ll.cov.length > 1 ? 'es' : ''} + test)`, amount: gov }];
-    q.total += gov;
-  }
+  // Government fee: not charged now. We work it out so the checkout, My Order and /admin show
+  // how much is collected later, at the time of booking on the official portal.
+  const govFee = ll ? LL_GOV_PER_CLASS * ll.cov.length + LL_GOV_TEST : form && slug.startsWith('passport') ? forms.passportFee(form.values) : 0;
   const name = str(b.contact?.name, 80) || req.user.name || '';
   const phone = req.user.phone || phoneOf(b.contact?.phone);
   const email = str(b.contact?.email, 160).toLowerCase() || req.user.email || '';
@@ -247,9 +243,9 @@ async function createServiceOrder(req, res, b) {
   const llInfo = ll ? { licence: ll.cov.join(' + '), father: `${ll.rel} ${ll.father}`, dob: ll.dob, gender: ll.gender, rto: ll.rto, pin: ll.pin, address: ll.address, 'aadhaar-linked mobile': ll.aadhaarMobile } : {};
   const hsrpInfo = hsrp ? { package: q.lines.map(l => l.label).join(' + '), vehicle: hsrp.regNo, fuel: hsrp.fuel, chassis: '...' + hsrp.chassis5, engine: '...' + hsrp.engine5, fitment: hsrp.homeFit ? 'home: ' + hsrp.address : 'fitment centre' } : {};
   const leadId = await store.saveLead({ name, phone, state, service: `${q.title} (order)`, lang: b.lang === 'hi' ? 'hi' : 'en', page: '/apply',
-    details: Object.entries({ amount: q.total ? `Rs ${q.total}` : 'free', ...hsrpInfo, ...llInfo, ...formInfo, note, email }).filter(([, v]) => v).map(([k, v]) => `${k}: ${String(v).slice(0, 400)}`).join('; ').slice(0, 1000) })
+    details: Object.entries({ amount: q.total ? `Rs ${q.total}` : 'free', ...(govFee ? { 'govt fee later': `Rs ${govFee}` } : {}), ...hsrpInfo, ...llInfo, ...formInfo, note, email }).filter(([, v]) => v).map(([k, v]) => `${k}: ${String(v).slice(0, 400)}`).join('; ').slice(0, 1000) })
     .catch(e => { console.error('[orders] lead save failed:', e.message); return null; });
-  const draft = hsrp ? { hsrp, ...(note ? { note } : {}) } : ll ? { ll, ...(note ? { note } : {}) } : form ? { form: form.values, formView: form.view, ...(form.values.dob && slug.startsWith('passport') ? { govFee: forms.passportFee(form.values) } : {}), ...(note ? { note } : {}) } : (note ? { note } : null);
+  const draft = hsrp ? { hsrp, ...(note ? { note } : {}) } : ll ? { ll, govFee, ...(note ? { note } : {}) } : form ? { form: form.values, formView: form.view, ...(govFee ? { govFee } : {}), ...(note ? { note } : {}) } : (note ? { note } : null);
   const order = await orders.create({ userId: req.user.id, service: slug, title: q.title, state, items: q.lines, amount: q.total,
     contact: { name, phone, email }, deliveryAddress: hsrp && hsrp.homeFit ? hsrp.address : '', draft, leadId });
   try { await startPayment(req, res, order, phone, name, email, q.title); } catch (e) { fail(res, e, 'service order'); }

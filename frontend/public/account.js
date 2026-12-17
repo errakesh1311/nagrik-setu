@@ -60,6 +60,11 @@ function couponBox(root, service, baseTotal, repaint) {
   return st;
 }
 // a "Coupon" line under the summary, and the totals after the discount
+// Government fee rows under the order summary: shown, not charged now
+function govRows(sumSel, fee, cp, gov, label, note) {
+  const net = Math.max(0, fee - (cp && cp.off || 0));
+  $(sumSel).insertAdjacentHTML('beforeend', `<div class="govl"><span>${label}<small>${note}</small></span><b>${gov ? inr(gov) : '—'}</b></div><div class="govt"><span>Total fee</span><b>${inr(net + (gov || 0))}</b></div>`);
+}
 function paintCoupon(sumSel, base, cp, prefix = '', extra = 0) {
   if (cp && cp.off) $(sumSel).insertAdjacentHTML('beforeend', `<div class="cpline"><span>Coupon ${esc(cp.code)}</span><b>−${inr(cp.off)}</b></div>`);
   $$('[data-total]').forEach(x => { x.textContent = prefix + inr(Math.max(0, base - (cp && cp.off || 0)) + extra); });
@@ -462,17 +467,18 @@ if (AP) {
     if (form.kind === 'passport') {
       $('.cosub').textContent = 'Fill your details once. We check them, fill the Passport Seva form with you and book your appointment.';
       $('.coeta b').textContent = 'We start the same working day';
-      $('.coeta p').textContent = 'We check your details and documents on WhatsApp, submit the form on Passport Seva and book your PSK or POPSK slot. You pay the official fee there, at actual.';
+      $('.coeta p').textContent = 'We check your details and documents on WhatsApp, fill the Passport Seva form with you and book your PSK or POPSK slot. You pay only our fee now. The government fee is collected later, at the time of appointment booking.';
       $('.conext ol').innerHTML = '<li><i>1</i><b>Booking confirmed</b><span>You get an order ID and can track it in My Orders.</span></li><li><i>2</i><b>We check and submit</b><span>Documents on WhatsApp, form on Passport Seva, appointment booked.</span></li><li><i>3</i><b>Your PSK visit</b><span>Carry originals. Then police verification and the passport comes by post.</span></li>';
       $('#apnote').placeholder = 'e.g. name spelling differs on two documents, need it before a trip date…';
     }
     const paint = () => {
       const v = fmSync();
       if (form.kind !== 'passport') return;
-      const gov = passportFee(v), est = v.dob ? 'about ' + inr(gov) : 'from ' + inr(v.scheme === 'tatkaal' ? 4250 : 1750);
-      $('#apgov').textContent = `+ official passport fee ${est}, paid on Passport Seva`;
-      $('#apsum').innerHTML = `<div><span>Our service fee</span><b>${inr(fee)}</b></div><div><span>Official fee (${v.scheme === 'tatkaal' ? 'Tatkaal' : 'Normal'}, ${v.pages || 36} pages)</span><b><em>${est}, later</em></b></div>`;
+      const gov = passportFee(v);
+      $('#apgov').textContent = `Only our fee now. Government fee ${inr(gov)} is collected later, at the time of appointment booking.`;
+      $('#apsum').innerHTML = `<div><span>Our service fee</span><b>${inr(fee)}</b></div>`;
       paintCoupon('#apsum', fee, apCp);
+      govRows('#apsum', fee, apCp, gov, `Government fee (${v.scheme === 'tatkaal' ? 'Tatkaal' : 'Normal'}, ${v.pages || 36} pages${ageFrom(v.dob) !== null && ageFrom(v.dob) < 18 && v.pages !== '60' ? ', minor' : ''})`, 'Pay later, at the time of appointment booking');
     };
     fmPaint = paint;
     box.addEventListener('change', paint); box.addEventListener('input', e => { if (e.target.matches('[inputmode=numeric]')) e.target.value = e.target.value.replace(/\D/g, ''); });
@@ -503,14 +509,14 @@ if (AP) {
     LL = true; $('#apll').hidden = false;
     $('.cosub').textContent = 'Tell us what licence you need. We fill the Sarathi form for you and guide you to the test.';
     $('.coeta b').textContent = 'We start the same working day';
-    $('.coeta p').textContent = 'We check your details, fill the form on Sarathi with you and book the test. The official fee is included in this payment, and we pay it on Sarathi for you.';
+    $('.coeta p').textContent = 'We check your details, fill the form on Sarathi with you and book the test. You pay only our fee now. The government fee is collected later, at the time of booking.';
     $('.conext ol').innerHTML = '<li><i>1</i><b>Booking confirmed</b><span>You get an order ID and can track it in My Orders.</span></li><li><i>2</i><b>We fill the form with you</b><span>On WhatsApp, we check your documents and apply on Sarathi.</span></li><li><i>3</i><b>You take the test</b><span>Online from home where allowed, or at the RTO. We tell you how.</span></li>';
     const paint = () => {
       const n = llCov().length, gov = n ? LLFEE * n + LLTEST : 0;
-      $('#apgov').textContent = n ? `Includes the official Sarathi fee of ${inr(gov)}. We pay it on Sarathi when we apply.` : 'Pick a licence to see the official Sarathi fee.';
+      $('#apgov').textContent = n ? `Only our fee now. Government fee ${inr(gov)} is collected later, at the time of booking on Sarathi.` : 'Only our fee now. The government fee is collected later, at the time of booking on Sarathi.';
       $('#apsum').innerHTML = `<div><span>Our service fee</span><b>${inr(fee)}</b></div>`;
-      paintCoupon('#apsum', fee, apCp, '', gov);
-      $('#apsum').insertAdjacentHTML('beforeend', `<div><span>Official Sarathi fee${n ? ` (${n} class${n > 1 ? 'es' : ''} + test)` : ''}</span><b>${n ? inr(gov) : '—'}</b></div>`);
+      paintCoupon('#apsum', fee, apCp);
+      govRows('#apsum', fee, apCp, gov, `Government fee${n ? ` (${n} class${n > 1 ? 'es' : ''} + test)` : ''}`, 'Pay later, at the time of booking on Sarathi');
       const age = ageOf($('#lldob').value), c = llCov(), m = $('#llmsg'), notes = [];
       if (age !== null && age < 16) notes.push(['bad', 'You must be at least 16 to apply for a learner licence.']);
       else if (age !== null && age < 18 && c.some(x => x !== 'MCWOG')) notes.push(['bad', 'Under 18, you can only apply for a gearless two-wheeler up to 50cc, with a parent\'s consent.']);
@@ -806,7 +812,7 @@ if (APP) {
         ['Draft check and stamp duty', paid ? 'Our team is on it. We\'ll WhatsApp you if anything needs a change.' : 'Starts after payment', false], ['Ready to sign', 'PDF on WhatsApp and email, or delivered to your door', false]]
         : [['Request placed', fmtD(o.created_at), true], ...(free ? [] : [['Payment', paid ? `Paid ${fmtD(o.paid_at)}` : (STAT[o.status] || [o.status])[0], paid]]),
         ['We call you', (paid || free) ? 'Usually the same working day. We check your case and collect documents on WhatsApp.' : 'After payment', false],
-        ['Application filed', ((o.items || []).some(i => i.key === 'govfee') ? 'On the official portal, with you. We pay the official fee there from this payment.' : 'On the official portal, with you. Government fees are paid at actual.'), false], ['Done', 'You get the receipt or document, and we close the order', false]];
+        ['Application filed', (o.draft && o.draft.govFee ? 'On the official portal, with you. The government fee is collected at this step.' : 'On the official portal, with you. Government fees are paid at actual.'), false], ['Done', 'You get the receipt or document, and we close the order', false]];
       // the team's work step (set in /admin) moves the timeline forward
       const PG = { received: 0, in_review: 1, waiting: 1, processing: 2, ready: 3, completed: 4 }, pr = o.progress && (paid || free) ? PG[o.progress] ?? 0 : -1;
       const log = (o.progress_log || []).filter(h => h.by === 'team' || h.note);
@@ -839,7 +845,7 @@ if (APP) {
         const b = $('#odpay'); b.hidden = false; b.textContent = `Pay ₹${Number(o.amount).toLocaleString('en-IN')} now`;
         b.addEventListener('click', async () => { b.disabled = true; const p = await api(`/api/orders/${encodeURIComponent(o.id)}/pay`, { method: 'POST' }); if (p.paid) return location.reload(); if (!p.ok) { b.disabled = false; $('#oderr').textContent = p.error || 'Could not open payment.'; return; } try { await startPay(p.payment); } catch (e) { b.disabled = false; $('#oderr').textContent = (e && e.message && !/^load /.test(e.message)) ? e.message : 'Could not open payment. Please try again.'; } });
       }
-      if (!rent) $('#odgovnote').textContent = (o.items || []).some(i => i.key === 'govfee') ? 'Includes the official fee. We pay it on the official portal for you when we apply.' : 'Government fee, if any, is paid at actual on the official portal.';
+      if (!rent) $('#odgovnote').textContent = o.draft && o.draft.govFee ? `Government fee of ${inr(o.draft.govFee)} is not included. It is collected later, at the time of booking on the official portal.` : 'Government fee, if any, is paid at actual on the official portal.';
       if (free) $('#odpaycard').hidden = true;
       if (!rent) { $('#oddraftc').hidden = true; if (o.draft && o.draft.note) { $('#odnotec').hidden = false; $('#odnote').textContent = o.draft.note; } }
       if (o.draft && o.draft.hsrp) {
@@ -852,12 +858,12 @@ if (APP) {
         const v = o.draft.formView, first = v.slice(0, 8), rest = v.slice(8);
         const kv = rows => `<div class="odkv">${rows.map(([, k, x]) => `<div><small>${esc(k)}</small><span>${esc(x)}</span></div>`).join('')}</div>`;
         $('#odnotec').hidden = false;
-        $('#odnotec').innerHTML = `<b class="appct">Your application details</b>${kv(first)}${rest.length ? `<details class="odmore"><summary>Show all details</summary>${kv(rest)}</details>` : ''}${o.draft.govFee ? `<p class="odnotep">Official fee to pay on the portal: about ${inr(o.draft.govFee)}.</p>` : ''}<p class="odnotep">Something wrong? Tell us on WhatsApp before we submit it.</p>`;
+        $('#odnotec').innerHTML = `<b class="appct">Your application details</b>${kv(first)}${rest.length ? `<details class="odmore"><summary>Show all details</summary>${kv(rest)}</details>` : ''}${o.draft.govFee ? `<p class="odnotep">Government fee to pay later, at the time of appointment booking: <b>${inr(o.draft.govFee)}</b>.</p>` : ''}<p class="odnotep">Something wrong? Tell us on WhatsApp before we submit it.</p>`;
       }
       if (o.draft && o.draft.ll) {
         const l = o.draft.ll, COV = { MCWOG: 'Scooty, gearless (MCWOG)', MCWG: 'Bike with gear (MCWG)', LMV: 'Car (LMV)' };
         $('#odnotec').hidden = false;
-        $('#odnotec').innerHTML = `<b class="appct">Your learner licence details</b><div class="odkv">${[['Licence for', (l.cov || []).map(x => COV[x] || x).join(', ')], ['Name', o.contact && o.contact.name], ['Relation', `${l.rel || ''} ${l.father || ''}`], ['Date of birth', l.dob], ['City / RTO', l.rto], ['Address', `${l.address || ''}${l.pin ? ', ' + l.pin : ''}`]].map(([k, v]) => `<div><small>${k}</small><span>${esc(v || '')}</span></div>`).join('')}</div><p class="odnotep">Something wrong? Tell us on WhatsApp before we submit it on Sarathi.</p>`;
+        $('#odnotec').innerHTML = `<b class="appct">Your learner licence details</b><div class="odkv">${[['Licence for', (l.cov || []).map(x => COV[x] || x).join(', ')], ['Name', o.contact && o.contact.name], ['Relation', `${l.rel || ''} ${l.father || ''}`], ['Date of birth', l.dob], ['City / RTO', l.rto], ['Address', `${l.address || ''}${l.pin ? ', ' + l.pin : ''}`]].map(([k, v]) => `<div><small>${k}</small><span>${esc(v || '')}</span></div>`).join('')}</div>${o.draft.govFee ? `<p class="odnotep">Government fee to pay later, at the time of booking on Sarathi: <b>${inr(o.draft.govFee)}</b>.</p>` : ''}<p class="odnotep">Something wrong? Tell us on WhatsApp before we submit it on Sarathi.</p>`;
       }
       if (free && !paid && !o.progress) $('#odstat').outerHTML = '<span id="odstat" class="appst stbig info">Request received</span>';
       if (rent && o.draft && window.BSRent) {

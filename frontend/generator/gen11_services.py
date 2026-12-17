@@ -75,12 +75,19 @@ from forms_data import svc_extra
 # Services where we collect the official fee with the booking and pay it on the portal ourselves
 GOV_COLLECT = {
   'learner-licence': {
-    'en': dict(chip='+ official Sarathi fee (₹150 per vehicle + ₹50 test), paid with your booking',
-               off='₹150 per vehicle class + ₹50 test', offsub="Paid with your booking. We pay it on Sarathi for you when we apply. If your state's fee is different, we tell you before applying."),
-    'hi': dict(chip='+ सरकारी Sarathi फीस (₹150 प्रति वाहन + ₹50 टेस्ट), बुकिंग के साथ',
-               off='₹150 प्रति वाहन क्लास + ₹50 टेस्ट', offsub='बुकिंग के साथ भुगतान। आवेदन के समय हम Sarathi पर आपकी तरफ से भरते हैं। अगर आपके राज्य की फीस अलग है, तो आवेदन से पहले बता देंगे।'),
+    'en': dict(chip='+ government Sarathi fee (₹150 per vehicle + ₹50 test), paid later at booking',
+               off='₹150 per vehicle class + ₹50 test', offsub="Not part of the booking payment. It's collected later, at the time of booking on Sarathi. If your state's fee is different, we tell you first."),
+    'hi': dict(chip='+ सरकारी Sarathi फीस (₹150 प्रति वाहन + ₹50 टेस्ट), बाद में बुकिंग के समय',
+               off='₹150 प्रति वाहन क्लास + ₹50 टेस्ट', offsub='बुकिंग पेमेंट में शामिल नहीं। यह बाद में Sarathi पर बुकिंग के समय लिया जाता है। अगर आपके राज्य की फीस अलग है, तो पहले बता देंगे।'),
+  },
+  'passport-fresh': {
+    'en': dict(chip='+ government passport fee (₹2,500 for most adults), paid later at appointment booking',
+               off='₹2,500 for most adults (36 pages, Normal)', offsub="Not part of the booking payment. It's collected later, at the time of appointment booking. The full fee table is above."),
+    'hi': dict(chip='+ सरकारी पासपोर्ट फीस (ज़्यादातर वयस्कों के लिए ₹2,500), बाद में अपॉइंटमेंट बुकिंग के समय',
+               off='ज़्यादातर वयस्कों के लिए ₹2,500 (36 पेज, नॉर्मल)', offsub='बुकिंग पेमेंट में शामिल नहीं। यह बाद में अपॉइंटमेंट बुकिंग के समय लिया जाता है। पूरी फीस टेबल ऊपर है।'),
   },
 }
+GOV_COLLECT['passport-renewal'] = GOV_COLLECT['passport-fresh']
 
 
 def booking_card(s, L='en'):

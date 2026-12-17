@@ -64,7 +64,7 @@ function clean(slug, input) {
 
 // Official passport fee (Passports (Amendment) Rules, 2026), shown as an estimate only.
 function passportFee(v) {
-  const age = ageOn(v.dob);
+  const age = v.dob ? ageOn(v.dob) : null;
   const minor = age !== null && age < 18 && v.pages !== '60';
   if (minor) return v.scheme === 'tatkaal' ? 4250 : 1750;
   if (v.pages === '60') return v.scheme === 'tatkaal' ? 6000 : 3500;

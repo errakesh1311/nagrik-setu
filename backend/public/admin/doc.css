@@ -1638,3 +1638,7 @@ body.appb .odup li::before{background:#8b9bff;box-shadow:0 0 0 3px rgba(139,155,
 details.odmore{background:transparent;border:1px solid rgba(148,163,184,.25);padding:10px 14px;margin:6px 0 12px}
 body.appb details.odmore summary{color:var(--y)}
 #odnotec .odnotep{font-size:14px;margin-top:6px}
+
+/* v23 government fee rows in the order summary */
+.govl{align-items:flex-start}.govl span small{display:block;font-size:12.5px;font-style:italic;color:var(--mut);margin-top:2px}
+.govt{border-top:1px dashed var(--line);padding-top:10px;margin-top:4px}.govt span,.govt b{font-weight:700;color:var(--n2)}
