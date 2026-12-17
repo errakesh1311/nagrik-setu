@@ -6,6 +6,7 @@
 FEE_BY_CAT = {'Identity': 149, 'Transport': 299, 'Passport': 499, 'Business': 999, 'Money': 499,
               'Legal': 299, 'Certificates': 299, 'Schemes': 99, 'Safety': 0}
 FEE_BY_SLUG = {
+    'learner-licence': 499,
     'pan-aadhaar-link': 99, 'aadhaar-pvc-card': 99, 'abha-health-card': 99, 'aadhaar-bank-seeding': 99, 'apaar-id': 99,
     'aadhaar-mobile-update': 99, 'echallan-payment': 99, 'fastag-kyc': 99, 'hsrp-number-plate': 1199,
     'international-driving-permit': 499, 'police-clearance-certificate': 399,
