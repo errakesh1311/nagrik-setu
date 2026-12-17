@@ -53,7 +53,7 @@ def app_pages():
     chev = _SV('<path d="M9 6l6 6-6 6"/>')
     hs_from = globals().get('HSRP_FROM', 1199)
     tiles = [('rent-agreement-create.html', RI['live'], 'Rent agreement', 'Draft online, e-stamp paper, doorstep delivery', 't1'),
-             ('apply.html?service=hsrp-number-plate', _SV('<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10"/>'), 'HSRP number plate', f'All-inclusive from ₹{hs_from:,}, fitted for you', 't2'),
+             ('apply.html?s=hsrp-number-plate', _SV('<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10"/>'), 'HSRP number plate', f'All-inclusive from ₹{hs_from:,}, fitted for you', 't2'),
              ('service-pan-card-new.html', _SV('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h3"/>'), 'New PAN card', 'Apply with our help, card at your address', 't3'),
              ('schemes.html', _SV('<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>'), 'Scheme finder', 'See which government schemes you qualify for', 't4')]
     _app_shell('dashboard.html', 'Dashboard | BharatScheme', 'home', f'''<main class="appc dash" id="apphome">
@@ -99,7 +99,7 @@ def app_pages():
 
     _app_shell('my-orders.html', 'My orders | BharatScheme', 'orders', f'''<main class="appc" id="apporders">
   <div class="apph1"><div><h1>My Orders</h1><p>Manage your orders and receipts.</p></div>{cr}</div>
-  <div class="appbanner" id="appbanner"><i>{_SV('<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10"/>')}</i><div><b>HSRP number plate, all included</b><p>Official plate fee, booking and fitting in one price, from ₹{globals().get('HSRP_FROM', 1199):,}. Fitted at the centre or at your home.</p></div><a class="btn rgen" href="apply.html?service=hsrp-number-plate">Book HSRP →</a><button type="button" class="appx" id="bannerx" aria-label="Dismiss">×</button></div>
+  <div class="appbanner" id="appbanner"><i>{_SV('<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10"/>')}</i><div><b>HSRP number plate, all included</b><p>Official plate fee, booking and fitting in one price, from ₹{globals().get('HSRP_FROM', 1199):,}. Fitted at the centre or at your home.</p></div><a class="btn rgen" href="apply.html?s=hsrp-number-plate">Book HSRP →</a><button type="button" class="appx" id="bannerx" aria-label="Dismiss">×</button></div>
   <div class="appcard" id="drafts" hidden><div class="appdh"><b>Drafts in progress</b><small>Pick up where you left off. Drafts are saved on this device.</small></div><div id="draftlist"></div></div>
   <label class="appsbox appsbox2">{_SV('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>')}<input id="oq" type="search" placeholder="Search orders…" autocomplete="off"></label>
   <div class="appfil"><select id="otype"><option value="">All types</option></select><select id="ostat"><option value="">All statuses</option><option value="paid">Paid</option><option value="pending">Payment pending</option><option value="failed">Failed</option><option value="created">Payment due</option></select><select id="osort"><option value="new">Newest first</option><option value="old">Oldest first</option></select></div>

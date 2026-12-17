@@ -278,7 +278,8 @@ if (OS) {
 const AP = $('#applyw');
 if (AP) {
   const DATA = window.BS_SVC || { s: {}, d: {} };
-  const slug = new URLSearchParams(location.search).get('s') || '';
+  const qsA = new URLSearchParams(location.search);
+  const slug = (qsA.get('s') || qsA.get('service') || '').trim().toLowerCase(); // ?service= also works
   const svc = DATA.s[slug];
   const ICON = { Identity: '🪪', Transport: '🚗', Passport: '🛂', Business: '🏢', Money: '💰', Legal: '⚖️', Certificates: '📜', Schemes: '🏛️', Safety: '🛡️' };
   (async () => {
