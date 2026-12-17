@@ -39,10 +39,20 @@ function quote(service, addons = [], signers = 2) {
 let SERVICES = {};
 try { SERVICES = require('./services.json'); } catch (_) { console.warn('[pricing] services.json missing: only the rent agreement can be ordered'); }
 
+// Fee changes made in /admin (settings 'fees': { slug: ₹ }) win over services.json
+const settings = require('./settings');
+const feeOf = slug => { const o = settings.peek('fees', {})[slug]; return Number.isFinite(o) && o >= 0 ? o : (SERVICES[slug] || {}).fee; };
+function servicesView() {
+  const out = {};
+  for (const [k, v] of Object.entries(SERVICES)) out[k] = { ...v, fee: feeOf(k) };
+  return out;
+}
+
 function quoteService(slug) {
   const s = SERVICES[slug];
   if (!s) throw Object.assign(new Error('Unknown service'), { status: 400 });
-  const lines = s.fee > 0 ? [{ key: 'service', label: `Service fee: ${s.title}`, amount: s.fee }] : [];
+  const fee = feeOf(slug);
+  const lines = fee > 0 ? [{ key: 'service', label: `Service fee: ${s.title}`, amount: fee }] : [];
   return { title: s.title, lines, total: lines.reduce((t, l) => t + l.amount, 0) };
 }
 
@@ -62,4 +72,4 @@ function quoteHsrp({ need, vehicle, homeFit }) {
   return { title: `HSRP ${need === 'sticker' ? 'colour sticker' : 'number plate'}`, lines, total: lines.reduce((t, l) => t + l.amount, 0) };
 }
 
-module.exports = { PRICES, quote, SERVICES, quoteService, quoteHsrp, HSRP_NEEDS };
+module.exports = { PRICES, quote, SERVICES, servicesView, feeOf, quoteService, quoteHsrp, HSRP_NEEDS };

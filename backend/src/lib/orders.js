@@ -18,8 +18,11 @@ const out = o => o && ({
   contact: { name: o.contact_name, phone: o.contact_phone, email: o.contact_email }, delivery_address: o.delivery_address,
   draft: o.draft ? (typeof o.draft === 'string' ? JSON.parse(o.draft) : o.draft) : null,
   created_at: o.created_at, paid_at: o.paid_at, user_id: Number(o.user_id), lead_id: o.lead_id ? Number(o.lead_id) : null,
-  progress: o.progress || null, progress_log: parseLog(o.progress_log), payment_ref: o.payment_ref || null, updated_at: o.updated_at || null
+  progress: o.progress || null, progress_log: parseLog(o.progress_log), payment_ref: o.payment_ref || null, updated_at: o.updated_at || null,
+  admin_notes: parseLog(o.admin_notes)
 });
+// what a customer may see of their order (never the team's own notes)
+const forCustomer = o => { if (!o) return o; const { admin_notes, ...rest } = o; return rest; };
 function parseLog(v) { if (!v) return []; if (Array.isArray(v)) return v; try { const a = JSON.parse(v); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
 
 async function create(o) {
@@ -45,12 +48,13 @@ async function listForUser(userId) {
   const p = await db();
   const rows = p ? (await p.query('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 50', [Number(userId)]))[0]
     : fdb.all('orders').filter(r => Number(r.user_id) === Number(userId)).reverse().slice(0, 50);
-  return rows.map(out).map(o => ({ ...o, draft: undefined }));
+  return rows.map(out).map(o => ({ ...forCustomer(o), draft: undefined }));
 }
 
 async function setFields(id, f) {
-  const allowed = ['status', 'payment_ref', 'lead_id', 'progress', 'progress_log'];
+  const allowed = ['status', 'payment_ref', 'lead_id', 'progress', 'progress_log', 'admin_notes'];
   if (Array.isArray(f.progress_log)) f = { ...f, progress_log: JSON.stringify(f.progress_log.slice(-50)) };
+  if (Array.isArray(f.admin_notes)) f = { ...f, admin_notes: JSON.stringify(f.admin_notes.slice(-100)) };
   const keys = Object.keys(f).filter(k => allowed.includes(k));
   const p = await db();
   if (p) {
@@ -115,6 +119,7 @@ async function stats() {
     avg: paid.length ? Math.round(rs(paid) / paid.length) : 0,
     // share of paid-service orders that got paid
     conversion: charged.length ? Math.round(charged.filter(r => r.status === 'paid').length / charged.length * 100) : 0,
+    refunded: rs(all.filter(r => r.status === 'refunded')), refunded_n: all.filter(r => r.status === 'refunded').length,
     week: rs(paid.filter(r => Date.now() - new Date(String(r.paid_at || r.created_at).replace(' ', 'T') + 'Z') < 7 * 864e5)) };
 }
 
@@ -135,4 +140,4 @@ async function customers({ q = '', limit = 300 } = {}) {
     .sort((a, b) => String(b.last).localeCompare(String(a.last))).slice(0, Math.min(Number(limit) || 300, 1000));
 }
 
-module.exports = { customers, create, get, listForUser, setFields, listAll, stats };
+module.exports = { forCustomer, customers, create, get, listForUser, setFields, listAll, stats };

@@ -2,7 +2,7 @@
 (() => {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+const inr = n => (Number(n) < 0 ? '−₹' : '₹') + Math.abs(Number(n || 0)).toLocaleString('en-IN');
 const C = typeof CFG !== 'undefined' ? CFG : {};
 let API = (C.api || '').replace(/\/$/, '');
 try { if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem('bs_api_override')) API = localStorage.getItem('bs_api_override'); } catch (_) { }
@@ -37,6 +37,34 @@ async function startPay(p) {
 }
 // Razorpay Standard Checkout. Success -> our server checks the signature -> order status page.
 // Closing the window (or a failed attempt) rejects, so the caller can show a message and a Try again button.
+// Coupon box on the checkout pages. The server checks the code again when the order is placed.
+function couponBox(root, service, baseTotal, repaint) {
+  const st = { code: '', off: 0, base: 0, recheck() { if (st.code && baseTotal() !== st.base) check(st.code, true); } };
+  const box = root && root.querySelector('[data-cpbox]'); if (!box) return st;
+  const msg = box.querySelector('.cpmsg'), inp = box.querySelector('.cpin'), link = box.querySelector('.cplink');
+  const clear = () => { st.code = ''; st.off = 0; msg.className = 'cpmsg'; msg.textContent = ''; };
+  async function check(code, quiet) {
+    code = String(code || '').trim(); if (!code) { inp.focus(); return; }
+    const btn = box.querySelector('.cpbtn'); btn.disabled = true;
+    const base = baseTotal(), r = await api('/api/orders/coupon', { method: 'POST', body: { code, service, total: base } });
+    btn.disabled = false;
+    if (!r.ok) { clear(); msg.className = 'cpmsg bad'; msg.textContent = r.error || 'This coupon is not valid.'; }
+    else { st.code = r.code; st.off = r.discount; st.base = base; msg.className = 'cpmsg ok'; msg.innerHTML = `✓ <b>${esc(r.code)}</b> applied, you save ${inr(r.discount)} <button type="button" class="cprm">Remove</button>`; if (!quiet) inp.blur(); }
+    repaint();
+  }
+  link.addEventListener('click', () => { link.hidden = true; box.querySelector('.cprow').hidden = false; inp.focus(); });
+  box.querySelector('.cpbtn').addEventListener('click', () => check(inp.value));
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(inp.value); } });
+  inp.addEventListener('input', () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+  msg.addEventListener('click', e => { if (e.target.closest('.cprm')) { clear(); inp.value = ''; repaint(); } });
+  return st;
+}
+// a "Coupon" line under the summary, and the totals after the discount
+function paintCoupon(sumSel, base, cp, prefix = '') {
+  if (cp && cp.off) $(sumSel).insertAdjacentHTML('beforeend', `<div class="cpline"><span>Coupon ${esc(cp.code)}</span><b>−${inr(cp.off)}</b></div>`);
+  $$('[data-total]').forEach(x => { x.textContent = prefix + inr(Math.max(0, base - (cp && cp.off || 0))); });
+}
+
 // closed the payment window: go to the order's status page with the reason
 function leftPay(orderId, e) {
   try { if (e && e.message && !/^load /.test(e.message)) sessionStorage.setItem('bs_pay_msg', e.message); } catch (_) { }
@@ -207,6 +235,7 @@ if (CO) {
   const line = k => { const a = P.addons[k]; return a.perSigner ? a.amount * signers() : a.amount; };
   const total = () => P.base.reduce((s, b) => s + b.amount, 0) + [...chosen].reduce((s, k) => s + (P.addons[k] ? line(k) : 0), 0);
 
+  let cp = { off: 0 };
   function render() {
     $$('[data-addon]').forEach(card => {
       const k = card.dataset.addon, a = P.addons[k], on = chosen.has(k);
@@ -219,7 +248,7 @@ if (CO) {
     const rows = [...P.base.map(b => [b.label, inr(b.amount)]), ...[...chosen].filter(k => P.addons[k]).map(k => [P.addons[k].label + (P.addons[k].perSigner ? ` × ${signers()}` : ''), inr(line(k))])];
     rows.push([`Stamp duty (${esc(draft.state || 'your state')})`, '<em>At actual, later</em>']);
     $('#cosum').innerHTML = rows.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('');
-    $$('[data-total]').forEach(x => { x.textContent = inr(total()); });
+    paintCoupon('#cosum', total(), cp);
     try { sessionStorage.setItem('bs_co_addons', JSON.stringify([...chosen])); } catch (_) { }
   }
 
@@ -244,6 +273,7 @@ if (CO) {
     $('#codaddr').value = sessionStorage.getItem('bs_co_addr') || '';
     // thumbnail of page 1
     if (window.BSRent) { const host = $('#cothumb'); window.BSRent.render(host, draft, 'Draft'); [...host.children].slice(1).forEach(x => x.remove()); const sc = host.parentElement.clientWidth / 794; host.style.transform = `scale(${sc})`; }
+    cp = couponBox(CO, 'rent-agreement', total, render);
     if (!payReady) $('#copaynote').textContent = pr.upi ? 'Place the order, then pay by UPI (PhonePe, Google Pay, Paytm) on the next page.' : 'Online payment is being set up. Place the order and we will call you to complete payment.';
     render();
   })();
@@ -253,7 +283,7 @@ if (CO) {
     if (!card || e.target.closest('textarea,input')) return;
     const k = card.dataset.addon;
     if (e.target.closest('.corm')) chosen.delete(k); else if (e.target.closest('.coadd')) chosen.has(k) ? chosen.delete(k) : chosen.add(k); else return;
-    render();
+    render(); cp.recheck && cp.recheck();
   });
   $('#copay2').addEventListener('click', () => { $('#copay').scrollIntoView({ block: 'center' }); $('#copay').click(); });
   $('#codaddr').addEventListener('input', e => { try { sessionStorage.setItem('bs_co_addr', e.target.value); } catch (_) { } });
@@ -267,7 +297,7 @@ if (CO) {
     if (!/^[6-9]\d{9}$/.test(phone)) { err.textContent = 'Please enter a valid 10-digit mobile number.'; $('#cophone').focus(); return; }
     if (chosen.has('doorstep') && $('#codaddr').value.trim().length < 10) { err.textContent = 'Please enter the delivery address.'; $('#codaddr').focus(); return; }
     const b = $('#copay'); b.disabled = true; const old = b.innerHTML; b.textContent = 'Creating your order…';
-    const r = await api('/api/orders', { method: 'POST', body: { service: 'rent-agreement', draft, addons: [...chosen], contact: { name, phone, email }, deliveryAddress: $('#codaddr').value } });
+    const r = await api('/api/orders', { method: 'POST', body: { service: 'rent-agreement', draft, addons: [...chosen], coupon: cp.code || '', contact: { name, phone, email }, deliveryAddress: $('#codaddr').value } });
     if (!r.ok) { b.disabled = false; b.innerHTML = old; err.textContent = r.error || 'Could not create the order.'; if (r.status === 401) location.replace('/login?next=/rent-agreement-checkout'); return; }
     if (!r.payment) { location.href = '/rent-agreement-order?order_id=' + encodeURIComponent(r.order.id); return; }
     b.textContent = 'Opening secure payment…';
@@ -341,7 +371,9 @@ if (AP) {
     $('#apic').textContent = ICON[svc.cat] || '📄';
     $$('[data-total]').forEach(x => { x.textContent = fee ? inr(fee) : 'Free'; });
     const rows = (fee ? [[`Our service fee`, inr(fee)]] : [['Our help', 'Free']]).concat([['Government fee, if any', '<em>At actual, later</em>']]);
-    $('#apsum').innerHTML = rows.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('');
+    const paintSvc = () => { $('#apsum').innerHTML = rows.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join(''); if (fee) paintCoupon('#apsum', fee, apCp); };
+    paintSvc();
+    if (fee) apCp = couponBox(AP, slug, () => HS ? hsrpTotal : fee, () => HS ? hsrpPrice() : paintSvc()); else { const cb = AP.querySelector('[data-cpbox]'); if (cb) cb.hidden = true; }
     if (slug === 'hsrp-number-plate' && live.packages) setupHsrp(live);
     if (!fee) { $('#appaytxt').textContent = 'Submit request'; $('#appay2').textContent = 'Submit →'; $('#appm').textContent = 'No payment needed. We call you to help.'; $('#apgov').textContent = 'We help you file it, no charge'; }
     else if (!payReady) $('#appm').textContent = pr.upi ? 'Place the order, then pay by UPI (PhonePe, Google Pay, Paytm) on the next page.' : 'Online payment is being set up. Place the order and we will call you to complete payment.';
@@ -361,14 +393,14 @@ if (AP) {
     let hsrp;
     if (HS) { hsrp = hsrpDetails(); if (hsrp.error) { err.textContent = hsrp.error; if (hsrp.el) $(hsrp.el).focus(); return; } delete hsrp.error; }
     const b = $('#appay'); b.disabled = true; const old = b.innerHTML; b.textContent = 'Placing your order…';
-    const r = await api('/api/orders', { method: 'POST', body: { service: slug, state, note: $('#apnote').value, contact: { name, phone, email }, ...(hsrp ? { hsrp } : {}) } });
+    const r = await api('/api/orders', { method: 'POST', body: { service: slug, state, note: $('#apnote').value, coupon: apCp.code || '', contact: { name, phone, email }, ...(hsrp ? { hsrp } : {}) } });
     if (!r.ok) { b.disabled = false; b.innerHTML = old; err.textContent = r.error || 'Could not place the order.'; if (r.status === 401) location.replace('/login?next=' + encodeURIComponent('/apply?s=' + slug)); return; }
     if (!r.payment) { location.href = '/my-order?id=' + encodeURIComponent(r.order.id) + '&new=1'; return; }
     b.textContent = 'Opening secure payment…';
     try { await startPay(r.payment); } catch (e) { leftPay(r.order.id, e); }
   }
   // ---- HSRP: all-inclusive package priced by vehicle type ----
-  let HS = null;
+  let HS = null, hsrpTotal = 0, apCp = { off: 0 };
   const hval = n => (document.querySelector(`input[name="${n}"]:checked`) || {}).value;
   function setupHsrp(live) {
     HS = live; $('#aphsrp').hidden = false;
@@ -392,7 +424,9 @@ if (AP) {
     if (home) lines.push(['Home fitment', HS.homeFit]);
     const total = lines.reduce((t, l) => t + l[1], 0);
     $('#apsum').innerHTML = lines.map(([l, a]) => `<div><span>${esc(l)}</span><b>${inr(a)}</b></div>`).join('') + '<div><span>Official plate fee, fitting, our help</span><b><em>Included</em></b></div>';
-    $$('[data-total]').forEach(x => { x.textContent = (!v && need !== 'sticker' ? 'From ' : '') + inr(total); });
+    hsrpTotal = total;
+    paintCoupon('#apsum', total, apCp, !v && need !== 'sticker' ? 'From ' : '');
+    if (apCp.recheck) apCp.recheck();
   }
   function hsrpDetails() {
     const need = hval('hneed'), vehicle = $('#hveh').value, fuel = $('#hfuel').value, regNo = $('#hreg').value.replace(/\s/g, ''), chassis5 = $('#hch').value.trim(), engine5 = $('#hen').value.trim(), homeFit = hval('hfit') === 'home' && need !== 'sticker', address = $('#haddr').value.trim();
@@ -409,7 +443,7 @@ if (AP) {
 /* ============ ACCOUNT AREA (dashboard, my orders, order details) ============ */
 const APP = $('.appb');
 if (APP) {
-  const STAT = { paid: ['Paid', 'ok'], pending: ['Payment pending', 'warn'], created: ['Payment due', 'warn'], failed: ['Payment failed', 'bad'], cancelled: ['Cancelled', 'bad'] };
+  const STAT = { paid: ['Paid', 'ok'], pending: ['Payment pending', 'warn'], created: ['Payment due', 'warn'], failed: ['Payment failed', 'bad'], cancelled: ['Cancelled', 'bad'], refunded: ['Refunded', 'info'] };
   const badge = st => { const [t, c] = STAT[st] || [st, 'info']; return `<span class="appst ${c}">${t}</span>`; };
   const PSTEP = { received: 'Order received', in_review: 'Checking your details', waiting: 'Waiting for you', processing: 'Work in progress', ready: 'Ready', completed: 'Completed' };
   const fmtD = t => { if (!t) return ''; const d = new Date(String(t).replace(' ', 'T') + (String(t).includes('Z') ? '' : 'Z')); return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
@@ -472,7 +506,7 @@ if (APP) {
 
   // ---- dashboard home ----
   if ($('#apphome')) {
-    const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+    const inr = n => (Number(n) < 0 ? '−₹' : '₹') + Math.abs(Number(n || 0)).toLocaleString('en-IN');
     const PCT = { received: 15, in_review: 35, waiting: 45, processing: 65, ready: 88, completed: 100 };
     $('#homepop').innerHTML = popular().slice(0, 8).map(x => `<a href="${esc(svcUrl(x))}">${esc(x.t)}</a>`).join('');
     $('#homeq').addEventListener('input', e => { const q = e.target.value.trim(); $('#dsvcs').hidden = !!q; $('.dcats').hidden = !!q; $('#homeres').hidden = !q; if (q) { const l = search(q); $('#homeres').innerHTML = l.map(item).join('') || '<p class="appnone">Nothing found. Try another word, or ask us on WhatsApp.</p>'; } });

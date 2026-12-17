@@ -129,6 +129,7 @@ def apply_page():
    <p class="copm" id="appm">UPI · Cards · Netbanking · Wallets, secure checkout</p>
    <h3>Order summary</h3>
    <div class="cosum" id="apsum"></div>
+   <div class="cpbox" data-cpbox><button type="button" class="cplink">Have a coupon code?</button><div class="cprow" hidden><input class="cpin" maxlength="20" placeholder="Enter code" autocomplete="off" aria-label="Coupon code"><button type="button" class="btn cpbtn">Apply</button></div><p class="cpmsg" aria-live="polite"></p></div>
    <div class="cotot"><span>Total now</span><b data-total>₹0</b></div>
    <p class="coacct">Logged in as <b id="apwho"></b> · <a href="/my-orders">My Orders</a></p>
   </div></aside>

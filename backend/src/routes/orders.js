@@ -9,6 +9,10 @@ const cashfree = require('../lib/cashfree');
 const payu = require('../lib/payu');
 const razorpay = require('../lib/razorpay');
 const gateway = require('../lib/gateway');
+const coupons = require('../lib/coupons');
+const settings = require('../lib/settings');
+// a coupon code from the checkout becomes a negative line on the order (checked on the server)
+const withCoupon = async (q, code, service) => { const r = await coupons.apply(q.lines, code, service); return { lines: r.lines, total: r.total }; };
 // which gateway is on (PAYMENT_GATEWAY, or the first with keys)
 const gatewayReady = () => !!gateway.active();
 async function payuStart(order, user, c) {
@@ -37,7 +41,7 @@ async function startGateway(order, user, c) {
   return null;
 }
 const session = require('../lib/session');
-const { PRICES, quote, SERVICES, quoteService, quoteHsrp } = require('../lib/pricing');
+const { PRICES, quote, SERVICES, servicesView, quoteService, quoteHsrp } = require('../lib/pricing');
 const { phoneOf } = require('./auth');
 const notify = require('../lib/notify');
 const logEntry = (step, note, by) => ({ at: new Date().toISOString(), step, note: note || '', by: by || 'system' });
@@ -76,12 +80,25 @@ function cleanDraft(d) {
   return { draft: out, missing: miss };
 }
 
-router.get('/prices', (req, res) => res.set('Cache-Control', 'public, max-age=300').json({ ok: true, prices: PRICES, services: SERVICES, payments: gatewayReady(), gateway: gateway.active(), upi: !gatewayReady() && !!config.upi, mode: gateway.mode() }));
+router.get('/prices', async (req, res) => { await settings.ready().catch(() => {}); res.set('Cache-Control', 'public, max-age=120').json({ ok: true, prices: PRICES, services: servicesView(), payments: gatewayReady(), gateway: gateway.active(), upi: !gatewayReady() && !!config.upi, mode: gateway.mode() }); });
+
+// Coupon preview for the checkout page. The real discount is worked out again when the order is made.
+const couponLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false, message: { ok: false, error: 'Too many tries. Please wait a few minutes.' } });
+router.post('/coupon', couponLimiter, async (req, res) => {
+  try {
+    const b = req.body || {}, service = String(b.service || '').slice(0, 60);
+    let total = Math.round(Number(b.total) || 0);
+    if (service !== 'rent-agreement' && SERVICES[service] && service !== 'hsrp-number-plate') total = quoteService(service).total;
+    if (!(total > 1)) return res.status(400).json({ ok: false, error: 'This order has nothing to discount.' });
+    const r = await coupons.check(b.code, service, total);
+    res.json({ ok: true, code: r.code, discount: r.discount, total: total - r.discount });
+  } catch (e) { res.status(e.status || 500).json({ ok: false, error: e.status ? e.message : 'Could not check the coupon.' }); }
+});
 
 router.post('/', session.sameSiteOnly, createLimiter, session.requireUser, async (req, res) => {
   try {
     const b = req.body || {};
-    if (b.service !== 'rent-agreement') return createServiceOrder(req, res, b);
+    if (b.service !== 'rent-agreement') return await createServiceOrder(req, res, b);
     const { draft, missing } = cleanDraft(b.draft);
     if (missing.length) return res.status(400).json({ ok: false, error: `Your agreement is missing: ${missing.join(', ')}. Please go back and fill it in.` });
     const addons = (Array.isArray(b.addons) ? b.addons : []).map(String).filter(k => PRICES['rent-agreement'].addons[k]);
@@ -97,6 +114,7 @@ router.post('/', session.sameSiteOnly, createLimiter, session.requireUser, async
 
     const signers = draft.landlords.length + draft.tenants.length;
     const q = quote('rent-agreement', addons, signers);
+    Object.assign(q, await withCoupon(q, b.coupon, 'rent-agreement'));
     const title = `${draft.kind} Rent Agreement`;
 
     // Also shows up in the leads dashboard, so the team can follow up
@@ -116,21 +134,21 @@ async function startPayment(req, res, order, phone, name, email, title) {
     if (order.lead_id) store.updateLead(order.lead_id, { appendNote: `Order ${order.id} (free help)` }).catch(() => {});
     await orders.setFields(order.id, { progress: 'received', progress_log: [logEntry('received')] }).catch(e => console.error('[orders] progress:', e.message));
     notify.orderCreated(order).catch(() => {});
-    return res.status(201).json({ ok: true, order: { ...order, draft: undefined }, payment: null, free: true, message: 'Request received. Our team will call you.' });
+    return res.status(201).json({ ok: true, order: { ...orders.forCustomer(order), draft: undefined }, payment: null, free: true, message: 'Request received. Our team will call you.' });
   }
   if (order.lead_id) store.updateLead(order.lead_id, { appendNote: `Order ${order.id} created, Rs ${order.amount}, waiting for payment` }).catch(() => {});
   notify.orderCreated(order).catch(() => {});
   if (gatewayReady() && gateway.active() !== 'cashfree') {
     let payment = null;
     try { payment = await startGateway(order, req.user, { name, email, phone }); }
-    catch (e) { return res.status(201).json({ ok: true, order: { ...order, draft: undefined }, payment: null, message: e.message }); }
-    return res.status(201).json({ ok: true, order: { ...order, status: 'pending', draft: undefined }, payment });
+    catch (e) { return res.status(201).json({ ok: true, order: { ...orders.forCustomer(order), draft: undefined }, payment: null, message: e.message }); }
+    return res.status(201).json({ ok: true, order: { ...orders.forCustomer(order), status: 'pending', draft: undefined }, payment });
   }
-  if (!gatewayReady()) return res.status(201).json({ ok: true, order: { ...order, draft: undefined }, payment: null,
+  if (!gatewayReady()) return res.status(201).json({ ok: true, order: { ...orders.forCustomer(order), draft: undefined }, payment: null,
     message: 'Online payment is being set up. We have saved your order and will call you to complete it.' });
   const cf = await cashfree.createOrder({ orderId: order.id, amount: order.amount, customer: { id: req.user.id, phone, name, email }, note: title });
   await orders.setFields(order.id, { status: 'pending' });
-  res.status(201).json({ ok: true, order: { ...order, status: 'pending', draft: undefined }, payment: { sessionId: cf.payment_session_id, mode: config.cashfree.env } });
+  res.status(201).json({ ok: true, order: { ...orders.forCustomer(order), status: 'pending', draft: undefined }, payment: { sessionId: cf.payment_session_id, mode: config.cashfree.env } });
 }
 
 // Any service other than the rent agreement: one service fee, details from the apply page
@@ -160,7 +178,9 @@ async function createServiceOrder(req, res, b) {
     if (c.error) return res.status(400).json({ ok: false, error: c.error });
     hsrp = c.hsrp;
   }
+  await settings.ready();
   const q = hsrp ? quoteHsrp(hsrp) : quoteService(slug);
+  Object.assign(q, await withCoupon(q, b.coupon, slug));
   const name = str(b.contact?.name, 80) || req.user.name || '';
   const phone = req.user.phone || phoneOf(b.contact?.phone);
   const email = str(b.contact?.email, 160).toLowerCase() || req.user.email || '';
@@ -193,6 +213,8 @@ async function markPaid(order, ref, how = 'online') {
   await orders.setFields(order.id, { status: 'paid', payment_ref: String(ref || '').slice(0, 80), ...(fresh.progress ? {} : { progress: 'received', progress_log: log }) });
   if (order.lead_id) await store.updateLead(order.lead_id, { status: 'in_progress', appendNote: `PAID Rs ${order.amount} ${how === 'manual' ? 'offline (marked by team)' : `online (Cashfree ${ref || order.id})`}` }).catch(() => {});
   const done = await orders.get(order.id);
+  const cp = ((done || fresh).items || []).find(l => l.key === 'coupon');
+  if (cp) coupons.markUsed(String(cp.label).replace(/^Coupon /, '')).catch(() => {});
   if (done) notify.orderPaid(done).catch(() => {});
 }
 
@@ -236,7 +258,7 @@ router.get('/:id', session.requireUser, async (req, res) => {
     const r = await refresh(o);
     // canPay: an unpaid order can always be paid once Cashfree is switched on (/pay makes the session if needed)
     const unpaid = Number(r.amount) > 0 && ['created', 'pending', 'failed'].includes(r.status);
-    res.set('Cache-Control', 'no-store').json({ ok: true, order: { ...r, payment_session_id: undefined }, canPay: unpaid && gatewayReady(), payments: gatewayReady(),
+    res.set('Cache-Control', 'no-store').json({ ok: true, order: { ...orders.forCustomer(r), payment_session_id: undefined }, canPay: unpaid && gatewayReady(), payments: gatewayReady(),
       upi: unpaid && !gatewayReady() && config.upi ? config.upi : null, mode: gateway.mode() });
   } catch (e) { fail(res, e, 'get'); }
 });
@@ -281,7 +303,7 @@ router.post('/:id/upi-ref', session.sameSiteOnly, session.requireUser, async (re
     if (o.lead_id) store.updateLead(o.lead_id, { appendNote: `Customer says paid by UPI, UTR ${utr}` }).catch(() => {});
     const cur = await orders.get(o.id);
     notify.upiClaim(cur).catch(() => {});
-    res.json({ ok: true, order: { ...cur, draft: undefined } });
+    res.json({ ok: true, order: { ...orders.forCustomer(cur), draft: undefined } });
   } catch (e) { fail(res, e, 'upi ref'); }
 });
 

@@ -9,6 +9,9 @@ const notify = require('../lib/notify');
 const { STEPS, isStep } = require('../lib/progress');
 const { markPaid, logEntry } = require('./orders');
 const store = require('../lib/store');
+const coupons = require('../lib/coupons');
+const settings = require('../lib/settings');
+const { SERVICES, feeOf } = require('../lib/pricing');
 
 const router = express.Router();
 
@@ -58,9 +61,18 @@ router.patch('/orders/:id', admin, async (req, res) => {
     const b = req.body || {};
     const note = String(b.note ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, 500);
     if (b.progress !== undefined && !isStep(b.progress)) return res.status(400).json({ ok: false, error: 'Unknown step.' });
-    if (b.status !== undefined && !['paid', 'cancelled'].includes(b.status)) return res.status(400).json({ ok: false, error: 'Status can only be set to paid or cancelled.' });
+    if (b.status !== undefined && !['paid', 'cancelled', 'refunded'].includes(b.status)) return res.status(400).json({ ok: false, error: 'Status can only be set to paid, cancelled or refunded.' });
+    if (b.status === 'refunded' && o.status !== 'paid') return res.status(400).json({ ok: false, error: 'Only a paid order can be marked refunded.' });
+    // the team's own notes (the customer never sees these)
+    const anote = String(b.admin_note ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, 1000);
+    if (anote) await orders.setFields(o.id, { admin_notes: [...(o.admin_notes || []), { at: new Date().toISOString(), text: anote }] });
 
     if (b.status === 'paid' && o.status !== 'paid') await markPaid(o, String(b.ref || 'manual').slice(0, 80), 'manual');
+    if (b.status === 'refunded') {
+      // records it here; the money itself is refunded from the payment gateway's dashboard
+      await orders.setFields(o.id, { status: 'refunded', admin_notes: [...((await orders.get(o.id)).admin_notes || []), { at: new Date().toISOString(), text: `Marked refunded${b.ref ? ' · ' + String(b.ref).slice(0, 80) : ''}` }] });
+      if (o.lead_id) store.updateLead(o.lead_id, { appendNote: `Order ${o.id} refunded` }).catch(() => {});
+    }
     if (b.status === 'cancelled' && o.status !== 'cancelled') {
       await orders.setFields(o.id, { status: 'cancelled' });
       if (o.lead_id) store.updateLead(o.lead_id, { appendNote: `Order ${o.id} cancelled by team` }).catch(() => {});
@@ -75,6 +87,54 @@ router.patch('/orders/:id', admin, async (req, res) => {
     }
     res.json({ ok: true, order: await orders.get(o.id), mailed });
   } catch (e) { fail(res, e, 'order update'); }
+});
+
+// ---- orders report (CSV, opens in Excel) ----
+const csvCell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const istStr = t => { if (!t) return ''; const d = new Date(String(t).replace(' ', 'T') + (/Z$/.test(String(t)) ? '' : 'Z')); return isNaN(d) ? '' : new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 16).replace('T', ' '); };
+router.get('/export/orders.csv', admin, async (req, res) => {
+  try {
+    const from = /^\d{4}-\d{2}-\d{2}$/.test(req.query.from || '') ? req.query.from : '', to = /^\d{4}-\d{2}-\d{2}$/.test(req.query.to || '') ? req.query.to : '';
+    const list = (await orders.listAll({ limit: 5000, internal: true })).filter(o => { const d = istStr(o.created_at).slice(0, 10); return (!from || d >= from) && (!to || d <= to); });
+    const head = ['Order ID', 'Placed (IST)', 'Service', 'State', 'Customer', 'Mobile', 'Email', 'Amount (Rs)', 'Coupon', 'Status', 'Paid on (IST)', 'Payment ref', 'Work step'];
+    const rows = list.map(o => { const c = o.contact || {}, cp = (o.items || []).find(l => l.key === 'coupon');
+      return [o.id, istStr(o.created_at), o.title, o.state, c.name, c.phone, c.email, o.amount, cp ? cp.label.replace(/^Coupon /, '') + ' (' + cp.amount + ')' : '', o.status, istStr(o.paid_at), o.payment_ref, STEPS[o.progress] || ''].map(csvCell).join(','); });
+    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="bharatscheme-orders-${from || 'all'}-${to || 'today'}.csv"`, 'Cache-Control': 'no-store' })
+      .send('\uFEFF' + [head.join(','), ...rows].join('\r\n'));
+  } catch (e) { fail(res, e, 'orders export'); }
+});
+
+// ---- coupons ----
+router.get('/coupons', admin, async (req, res) => { try { res.set('Cache-Control', 'no-store').json({ ok: true, coupons: await coupons.list() }); } catch (e) { fail(res, e, 'coupons'); } });
+router.post('/coupons', admin, async (req, res) => {
+  try {
+    const c = coupons.clean(req.body || {}), l = await coupons.list(), i = l.findIndex(x => x.code === c.code);
+    if (i >= 0) l[i] = { ...l[i], ...c, used: l[i].used || 0 }; else l.unshift({ ...c, used: 0, created: new Date().toISOString() });
+    await coupons.save(l); res.json({ ok: true, coupons: l });
+  } catch (e) { fail(res, e, 'coupon save'); }
+});
+router.delete('/coupons/:code', admin, async (req, res) => {
+  try { const k = coupons.norm(req.params.code), l = (await coupons.list()).filter(x => x.code !== k); await coupons.save(l); res.json({ ok: true, coupons: l }); }
+  catch (e) { fail(res, e, 'coupon delete'); }
+});
+
+// ---- service fees (override services.json without a redeploy) ----
+router.get('/fees', admin, async (req, res) => {
+  try {
+    const ov = await settings.get('fees', {});
+    const list = Object.entries(SERVICES).filter(([k]) => k !== 'hsrp-number-plate').map(([slug, s]) => ({ slug, title: s.title, cat: s.cat, base: s.fee, fee: feeOf(slug), changed: slug in ov }));
+    res.set('Cache-Control', 'no-store').json({ ok: true, fees: list });
+  } catch (e) { fail(res, e, 'fees'); }
+});
+router.put('/fees', admin, async (req, res) => {
+  try {
+    const slug = String(req.body?.slug || ''); if (!SERVICES[slug] || slug === 'hsrp-number-plate') return res.status(400).json({ ok: false, error: 'Unknown service.' });
+    const ov = { ...(await settings.get('fees', {})) }, v = req.body.fee;
+    if (v === null || v === '' || v === undefined) delete ov[slug];
+    else { const n = Math.round(Number(v)); if (!(n >= 0 && n <= 100000)) return res.status(400).json({ ok: false, error: 'Fee must be between ₹0 and ₹1,00,000.' }); ov[slug] = n; }
+    await settings.set('fees', ov);
+    res.json({ ok: true, slug, fee: feeOf(slug), changed: slug in ov });
+  } catch (e) { fail(res, e, 'fee save'); }
 });
 
 module.exports = router;

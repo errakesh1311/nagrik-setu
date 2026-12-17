@@ -1581,3 +1581,13 @@ body.appb .appbnav .bnew b{background:linear-gradient(135deg,#fcd209,#f59e0b);co
 body.appb .cosum b{color:#fff}body.appb .cosum em{color:var(--dmut)}
 body.appb .odup b{color:#fff}body.appb .odup small{color:var(--dmut2)}body.appb .odup p{color:var(--dink2)}
 body.appb .odup li::before{background:#8b9bff;box-shadow:0 0 0 3px rgba(139,155,255,.2),0 0 10px rgba(139,155,255,.6)}
+/* v19 coupon box at checkout */
+.cpbox{margin:12px 0 4px}
+.cplink{border:0;background:none;padding:0;color:#2d4ae8;font:600 14px var(--hd);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.cprow{display:flex;gap:8px}.cprow[hidden]{display:none}
+.cpin{flex:1;min-width:0;min-height:44px;border-radius:10px;text-transform:uppercase;font-weight:700;letter-spacing:.05em}
+.btn.cpbtn{flex:none;min-height:44px;padding:0 16px;background:#022b50;color:#fff;border:0}
+.cpmsg{margin:6px 0 0;font-size:13.5px;min-height:0}.cpmsg:empty{display:none}
+.cpmsg.ok{color:#15803d}.cpmsg.bad{color:#c53030}
+.cprm{border:0;background:none;color:#6b7280;text-decoration:underline;cursor:pointer;font-size:13px;margin-left:4px}
+.cpline span,.cpline b{color:#15803d!important;font-weight:700}

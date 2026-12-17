@@ -4,7 +4,7 @@ const mailer = require('./mailer');
 const { STEPS } = require('./progress');
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const inr = n => 'Rs ' + Number(n || 0).toLocaleString('en-IN');
+const inr = n => (Number(n) < 0 ? '-Rs ' : 'Rs ') + Math.abs(Number(n) || 0).toLocaleString('en-IN');
 const orderUrl = o => `${config.siteUrl}/my-order?id=${encodeURIComponent(o.id)}`;
 const adminUrl = () => `${config.apiUrl || ''}/admin/`;
 

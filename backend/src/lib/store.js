@@ -69,8 +69,15 @@ async function migrate(p) {
   // v0.6: work progress that the team updates and the customer sees
   const [ocols] = await p.query('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', ['orders']);
   const ohave = new Set(ocols.map(c => c.COLUMN_NAME));
-  const oadd = { progress: 'VARCHAR(20) NULL', progress_log: 'TEXT NULL' };
+  const oadd = { progress: 'VARCHAR(20) NULL', progress_log: 'TEXT NULL', admin_notes: 'TEXT NULL' };
   for (const [c, def] of Object.entries(oadd)) if (!ohave.has(c)) await p.query(`ALTER TABLE orders ADD COLUMN ${c} ${def}`);
+  // v1.0: refunds
+  const [[st]] = await p.query("SELECT COLUMN_TYPE t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'status'");
+  if (st && !/refunded/.test(st.t)) await p.query("ALTER TABLE orders MODIFY status ENUM('created','pending','paid','failed','cancelled','refunded') NOT NULL DEFAULT 'created'");
+  // v1.0: small settings the team changes in /admin (coupons, fee changes)
+  await p.query(`CREATE TABLE IF NOT EXISTS settings (
+    k VARCHAR(40) PRIMARY KEY, v MEDIUMTEXT NOT NULL, updated_at DATETIME NOT NULL
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
 }
 
 function connect() {
