@@ -34,7 +34,8 @@ function checkoutForm({ orderId, amount, title, name, email, phone }) {
 function verifyResponse(b) {
   if (!ready() || !b || !b.hash || b.key !== cfg().key) return false;
   const tail = [b.status, '', '', '', '', '', b.udf5 || '', b.udf4 || '', b.udf3 || '', b.udf2 || '', b.udf1 || '', b.email || '', b.firstname || '', b.productinfo || '', b.amount || '', b.txnid || '', b.key].join('|');
-  const want = sha512((b.additionalCharges ? b.additionalCharges + '|' : '') + cfg().salt + '|' + tail);
+  const extra = b.additionalCharges || b.additional_charges || '';
+  const want = sha512((extra ? extra + '|' : '') + cfg().salt + '|' + tail);
   const a = Buffer.from(want), g = Buffer.from(String(b.hash).toLowerCase());
   return a.length === g.length && crypto.timingSafeEqual(a, g);
 }

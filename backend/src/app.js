@@ -25,7 +25,8 @@ app.get('/api/health', async (req, res) => {
   const sms = require('./lib/sms'), cf = require('./lib/cashfree');
   res.set('Cache-Control', 'no-store').json({ ok: true, db, config: store.info(), version: require('../package.json').version, started: STARTED,
     login: { otp: sms.ready() ? config.sms.provider : 'not set up', email: config.smtp.host ? 'smtp' : (config.isProd ? 'not set up' : 'console'), google: !!config.googleClientId, secret_set: config.authSecretSet, cookie_domain: config.cookieDomain || null },
-    payments: cf.ready() ? `cashfree ${config.cashfree.env}` : require('./lib/payu').ready() ? `payu ${config.payu.env}` : 'not set up' });
+    payments: cf.ready() ? `cashfree ${config.cashfree.env}` : require('./lib/payu').ready() ? `payu ${config.payu.env}` : 'not set up',
+    upi: config.upi ? 'set' : 'not set', team_email: config.adminEmails.length ? 'set' : 'not set' });
 });
 app.get('/', (req, res) => res.json({ ok: true, service: 'BharatScheme API' }));
 app.use('/api/leads', require('./routes/leads'));

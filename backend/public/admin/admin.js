@@ -252,7 +252,7 @@
       await patchOrder(id, { progress: $('#dsteps .on')?.dataset.step || 'received', note: $('#dmsg').value.trim(), notify: $('#dnotify').checked }, 'Update saved');
       b.disabled = false;
     }
-    if (e.target.closest('#dpaid')) { const ref = prompt('Mark this order as paid. Payment reference (UPI ref / cash / note):', cur.payment_ref || 'UPI '); if (ref === null) return; patchOrder(id, { status: 'paid', ref: ref.trim() || 'manual' }, 'Marked as paid'); }
+    if (e.target.closest('#dpaid')) { const ref = prompt('Mark this order as paid. Payment reference (UPI ref / cash / note):', /^UTR /.test(cur.payment_ref || '') ? cur.payment_ref : 'UPI '); if (ref === null) return; patchOrder(id, { status: 'paid', ref: ref.trim() || 'manual' }, 'Marked as paid'); }
     if (e.target.closest('#dcancel')) { if (!confirm('Cancel this order? The customer will see it as cancelled.')) return; patchOrder(id, { status: 'cancelled' }, 'Order cancelled'); }
   });
   async function patchOrder(id, body, okMsg) {
@@ -327,7 +327,22 @@
     token = ''; sessionStorage.removeItem('bs_tok'); localStorage.removeItem('bs_tok'); clearInterval(timer); closeOrder();
     show('login'); $('#lerr').textContent = msg || ''; $('#tok').value = ''; $('#tok').focus();
   }
+  // what is switched on (from /api/health), so you can see your keys worked after a redeploy
+  async function setupStatus() {
+    try {
+      const h = await (await fetch('/api/health', { cache: 'no-store' })).json();
+      const pay = String(h.payments || 'not set up'), live = /production/.test(pay);
+      const rows = [
+        ['Payments', /not set/.test(pay) ? (h.upi === 'set' ? 'UPI only (no gateway)' : 'Off') : pay.replace('payu', 'PayU').replace('cashfree', 'Cashfree').replace('production', 'live').replace(/sandbox|test/, 'test mode'), /not set/.test(pay) ? (h.upi === 'set' ? 'warn' : 'bad') : live ? 'ok' : 'warn'],
+        ['SMS OTP', h.login && h.login.otp !== 'not set up' ? h.login.otp : 'Off', h.login && h.login.otp !== 'not set up' ? 'ok' : 'bad'],
+        ['Emails', h.login && h.login.email === 'smtp' ? 'On' : 'Off', h.login && h.login.email === 'smtp' ? 'ok' : 'warn'],
+        ['Order emails to you', h.team_email === 'set' ? 'On' : 'Off (set ADMIN_EMAIL)', h.team_email === 'set' ? 'ok' : 'warn']
+      ];
+      $('#setup').innerHTML = rows.map(([k, v, c]) => `<div><span>${k}</span><b class="${c}">${esc(v)}</b></div>`).join('');
+    } catch (_) { }
+  }
   function start() {
+    setupStatus();
     show('app');
     const h = location.hash.slice(1); if (['overview', 'orders', 'leads'].includes(h)) view = h;
     setView(view); refresh();

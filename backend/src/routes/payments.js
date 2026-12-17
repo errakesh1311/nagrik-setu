@@ -49,7 +49,7 @@ router.post('/payu/return', form, async (req, res) => {
   // the order page asks the server again, so even a lost check here sorts itself out
   res.redirect(303, id ? `${config.siteUrl}/rent-agreement-order?order_id=${encodeURIComponent(id)}` : `${config.siteUrl}/my-orders`);
 });
-router.post('/payu/webhook', form, async (req, res) => {
+router.post('/payu/webhook', form, express.json({ limit: '32kb' }), async (req, res) => {
   try { const r = await payuResult(req.body || {}); res.status(r.ok ? 200 : 401).json({ ok: r.ok }); }
   catch (e) { console.error('[payments] payu webhook failed:', e.message); res.status(500).json({ ok: false }); }
 });
