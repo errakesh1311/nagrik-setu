@@ -318,12 +318,21 @@ if (OS) {
     $('#osload').hidden = true;
     if (!r.ok) { show('missing', {}); return; }
     const o = r.order;
-    if (o.status === 'paid') return show('paid', o);
+    if (o.status === 'paid') { adsConversion(o); return show('paid', o); }
     if (o.status === 'created' && !r.canPay) return show('saved', o);
     if ((o.status === 'pending' || o.status === 'created') && tries < 6) { show('checking', o); tries++; setTimeout(load, 4000); return; }
     show(r.canPay ? 'unpaid' : 'failed', o, r);
     if (left) $('#oserr').textContent = sessionStorage.getItem('bs_pay_msg') || 'Payment was not completed. You can try again.';
     sessionStorage.removeItem('bs_pay_msg');
+  }
+  // Google Ads purchase conversion: once per paid order, with the real amount.
+  function adsConversion(o) {
+    try {
+      const amt = Number(o.amount) || 0, key = 'bs_conv_' + o.id;
+      if (!(amt > 0) || !window.gtag || !window.BS_ADS || localStorage.getItem(key)) return;
+      window.gtag('event', 'conversion', { send_to: window.BS_ADS.purchase, value: amt, currency: 'INR', transaction_id: String(o.id) });
+      localStorage.setItem(key, '1');
+    } catch (e) { /* tracking must never break the page */ }
   }
   function show(kind, o) {
     $$('[data-os]').forEach(x => { x.hidden = x.dataset.os !== kind; });

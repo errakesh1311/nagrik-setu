@@ -106,6 +106,7 @@ def head(title, desc, canon, extra='', noindex=False, active='', L='en'):
 <html lang="{L}">
 <head>
 <meta charset="utf-8">
+{GTAG}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">

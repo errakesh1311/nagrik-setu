@@ -46,6 +46,11 @@ def href(s): return s.get('link') or f"service-{s['slug']}.html"
 
 LOGO = '<svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#fcd209"/><path d="M7 27c5-11 21-11 26 0" stroke="#022b50" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M13 27v-5M20 27v-8M27 27v-5" stroke="#022b50" stroke-width="2.8" stroke-linecap="round"/><path d="M6 30.5h28" stroke="#022b50" stroke-width="3.2" stroke-linecap="round"/></svg>'
 
+GADS_ID = 'AW-17574817091'
+GADS_PURCHASE = 'M8r6CJa41c4dEMPaqbxB'
+GTAG = f'''<script async src="https://www.googletagmanager.com/gtag/js?id={GADS_ID}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag('js',new Date());gtag('config','{GADS_ID}');window.BS_ADS={{purchase:'{GADS_ID}/{GADS_PURCHASE}'}};</script>'''
+
 def mega():
     cols=''.join(f'<div><h4>{icon(c,18)}{c}</h4>' + ''.join(f'<a href="{href(x)}">{e(x["name"])}</a>' for x in S if x["cat"]==c) + '</div>' for c in CATS)
     return f'<div class="mega" id="mega"><div class="wrap">{cols}<a class="all" href="services.html">View all {len(S)} services →</a></div></div>'
@@ -61,6 +66,7 @@ def head(title, desc, canon, extra='', noindex=False, active=''):
 <html lang="en">
 <head>
 <meta charset="utf-8">
+{GTAG}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
@@ -226,7 +232,7 @@ def legal_pages():
 <h2>How we use your data</h2><ul><li>To provide the service you asked for and keep you updated on it by WhatsApp, call, SMS or email</li><li>To process payments and send receipts</li><li>To keep records required by law and to resolve complaints</li></ul>
 <h2>Consent and your rights</h2><p>We process your personal data with your consent, in line with the Digital Personal Data Protection Act, 2023. You can ask us to access, correct or delete your data, or withdraw consent, by writing to <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>.</p>
 <h2>Sharing</h2><p>We don't sell your data. We share it only with service providers who help us run the service (for example hosting, messaging, payment processing, stamp paper vendors, notaries and couriers for orders that need them), under confidentiality, or when required by law.</p>
-<h2>Retention</h2><p>We keep your data only as long as needed for your request and our legal obligations, then delete it.</p>
+<h2>Cookies and advertising</h2><p>We use the Google tag (Google Ads) to measure whether our ads lead to orders. It sets cookies in your browser and tells Google when an order is paid, with the order number and amount only. We do not send your name, mobile number, email or documents to Google. You can turn off personalised ads at <a href="https://adssettings.google.com" rel="noopener">adssettings.google.com</a> or block cookies in your browser; the site will still work.</p><h2>Retention</h2><p>We keep your data only as long as needed for your request and our legal obligations, then delete it.</p>
 <h2>Security</h2><p>We use reasonable safeguards to protect your data. No online system is fully secure, so please share only what's needed.</p>
 <h2>Grievance officer</h2><p>{GRIEVANCE_NAME} · <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a> · {CONTACT_PHONE}{addr}. We reply within 7 working days.</p>
 </div></section>"""
@@ -495,7 +501,7 @@ def patch_hsrp():
     # pass the WhatsApp number and API URL from site.js to the HSRP page
     js=open(os.path.join(here,'..','assets','site.js')).read()
     wa=(re.search(r"whatsapp:\s*'([^']*)'",js) or [None,''])[1]; api=(re.search(r"api:\s*'([^']*)'",js) or [None,''])[1]
-    t=t.replace('</head>',f'<script>window.BS_CFG={json.dumps({"whatsapp":wa,"api":api})};</script>\n</head>',1)
+    t=t.replace('</head>',f'<script>window.BS_CFG={json.dumps({"whatsapp":wa,"api":api})};</script>\n{GTAG}\n</head>',1)
     write('hsrp.html',t)
 
 here = os.path.dirname(__file__)
