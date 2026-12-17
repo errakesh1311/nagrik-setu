@@ -126,7 +126,7 @@ def apply_page():
    <div class="cototal"><small>Total payable</small><b data-total>₹0</b><span id="apgov">+ government fee, if any, at actual</span></div>
    <button type="button" class="btn copay" id="appay">{lock_ic}<span id="appaytxt">Pay securely</span> →</button>
    <p class="coerr" id="aperr" aria-live="polite"></p>
-   <p class="copm" id="appm">UPI · Cards · Netbanking · Wallets, via Cashfree</p>
+   <p class="copm" id="appm">UPI · Cards · Netbanking · Wallets, secure checkout</p>
    <h3>Order summary</h3>
    <div class="cosum" id="apsum"></div>
    <div class="cotot"><span>Total now</span><b data-total>₹0</b></div>

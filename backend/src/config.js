@@ -55,6 +55,12 @@ module.exports = {
     secret: process.env.CASHFREE_SECRET_KEY || '',
     env: (process.env.CASHFREE_ENV || 'sandbox').toLowerCase() === 'production' ? 'production' : 'sandbox'
   },
+  // ---- payments (PayU India), used when Cashfree keys are empty ----
+  payu: {
+    key: (process.env.PAYU_KEY || '').trim(),
+    salt: (process.env.PAYU_SALT || '').trim(),
+    env: (process.env.PAYU_ENV || 'test').toLowerCase() === 'production' ? 'production' : 'test'
+  },
   // Pay by UPI while no gateway is on: your business UPI ID (e.g. bharatscheme@ybl) and the name it shows
   upi: (() => { const id = (process.env.UPI_ID || '').trim(); return /^[\w.\-]{2,256}@[A-Za-z][\w.\-]{1,64}$/.test(id) ? { id, name: (process.env.UPI_NAME || 'BharatScheme').trim().slice(0, 60) } : null; })(),
   // Public addresses, used for payment return and webhook links

@@ -6,6 +6,14 @@ const store = require('../lib/store');
 const orders = require('../lib/orders');
 const users = require('../lib/users');
 const cashfree = require('../lib/cashfree');
+const payu = require('../lib/payu');
+// Cashfree first; PayU when Cashfree is not set up
+const gatewayReady = () => cashfree.ready() || payu.ready();
+async function payuStart(order, user, c) {
+  const form = payu.checkoutForm({ orderId: order.id, amount: order.amount, title: order.title, name: c.name, email: c.email, phone: c.phone || user.phone });
+  await orders.setFields(order.id, { status: 'pending', payment_ref: 'payu:' + form.fields.txnid });
+  return form;
+}
 const session = require('../lib/session');
 const { PRICES, quote, SERVICES, quoteService, quoteHsrp } = require('../lib/pricing');
 const { phoneOf } = require('./auth');
@@ -46,7 +54,7 @@ function cleanDraft(d) {
   return { draft: out, missing: miss };
 }
 
-router.get('/prices', (req, res) => res.set('Cache-Control', 'public, max-age=300').json({ ok: true, prices: PRICES, services: SERVICES, payments: cashfree.ready(), upi: !cashfree.ready() && !!config.upi, mode: config.cashfree.env }));
+router.get('/prices', (req, res) => res.set('Cache-Control', 'public, max-age=300').json({ ok: true, prices: PRICES, services: SERVICES, payments: gatewayReady(), gateway: cashfree.ready() ? 'cashfree' : payu.ready() ? 'payu' : null, upi: !gatewayReady() && !!config.upi, mode: config.cashfree.env }));
 
 router.post('/', session.sameSiteOnly, createLimiter, session.requireUser, async (req, res) => {
   try {
@@ -90,6 +98,10 @@ async function startPayment(req, res, order, phone, name, email, title) {
   }
   if (order.lead_id) store.updateLead(order.lead_id, { appendNote: `Order ${order.id} created, Rs ${order.amount}, waiting for payment` }).catch(() => {});
   notify.orderCreated(order).catch(() => {});
+  if (!cashfree.ready() && payu.ready()) {
+    const form = await payuStart(order, req.user, { name, email, phone });
+    return res.status(201).json({ ok: true, order: { ...order, status: 'pending', draft: undefined }, payment: form });
+  }
   if (!cashfree.ready()) return res.status(201).json({ ok: true, order: { ...order, draft: undefined }, payment: null,
     message: 'Online payment is being set up. We have saved your order and will call you to complete it.' });
   const cf = await cashfree.createOrder({ orderId: order.id, amount: order.amount, customer: { id: req.user.id, phone, name, email }, note: title });
@@ -162,7 +174,16 @@ async function markPaid(order, ref, how = 'online') {
 
 // Ask Cashfree for the real status, so a page reload never trusts the browser
 async function refresh(order) {
-  if (order.status === 'paid' || !cashfree.ready()) return order;
+  if (order.status === 'paid') return order;
+  if (!cashfree.ready() && payu.ready() && /^payu:/.test(order.payment_ref || '')) {
+    try {
+      const v = await payu.verifyPayment(order.payment_ref.slice(5));
+      if (v.status === 'success' && v.amount + 0.001 >= Number(order.amount)) { await markPaid(order, v.mihpayid || order.payment_ref.slice(5)); return await orders.get(order.id); }
+      if (['failure', 'failed', 'dropped', 'bounced', 'usercancelled'].includes(v.status) && order.status !== 'failed') await orders.setFields(order.id, { status: 'failed' });
+      return await orders.get(order.id);
+    } catch (e) { console.error('[orders] payu verify failed:', e.message); return order; }
+  }
+  if (!cashfree.ready()) return order;
   try {
     const cf = await cashfree.getOrder(order.id);
     if (cf.order_status === 'PAID') {
@@ -181,8 +202,8 @@ router.get('/:id', session.requireUser, async (req, res) => {
     const r = await refresh(o);
     // canPay: an unpaid order can always be paid once Cashfree is switched on (/pay makes the session if needed)
     const unpaid = Number(r.amount) > 0 && ['created', 'pending', 'failed'].includes(r.status);
-    res.set('Cache-Control', 'no-store').json({ ok: true, order: { ...r, payment_session_id: undefined }, canPay: unpaid && cashfree.ready(), payments: cashfree.ready(),
-      upi: unpaid && !cashfree.ready() && config.upi ? config.upi : null, mode: config.cashfree.env });
+    res.set('Cache-Control', 'no-store').json({ ok: true, order: { ...r, payment_session_id: undefined }, canPay: unpaid && gatewayReady(), payments: gatewayReady(),
+      upi: unpaid && !gatewayReady() && config.upi ? config.upi : null, mode: config.cashfree.env });
   } catch (e) { fail(res, e, 'get'); }
 });
 
@@ -193,8 +214,9 @@ router.post('/:id/pay', session.sameSiteOnly, session.requireUser, async (req, r
     if (!o || o.user_id !== Number(req.user.id)) return res.status(404).json({ ok: false, error: 'Order not found.' });
     const r = await refresh(o);
     if (r.status === 'paid') return res.json({ ok: true, paid: true });
-    if (!cashfree.ready()) return res.status(503).json({ ok: false, error: 'Online payment is not switched on yet. Our team will call you to complete payment.' });
+    if (!gatewayReady()) return res.status(503).json({ ok: false, error: 'Online payment is not switched on yet. Our team will call you to complete payment.' });
     if (!(Number(r.amount) > 0) || r.status === 'cancelled') return res.status(409).json({ ok: false, error: 'This order does not need a payment.' });
+    if (!cashfree.ready()) return res.json({ ok: true, payment: await payuStart(r, req.user, r.contact || {}) });
     if (!r.payment_session_id) {
       // the order was saved while online payment was off: make the Cashfree order now
       let exists = true;
@@ -215,7 +237,7 @@ router.post('/:id/pay', session.sameSiteOnly, session.requireUser, async (req, r
 // Paid by UPI (no gateway): the customer sends the 12-digit UTR, the team checks it and marks the order paid in /admin
 router.post('/:id/upi-ref', session.sameSiteOnly, session.requireUser, async (req, res) => {
   try {
-    if (!config.upi || cashfree.ready()) return res.status(409).json({ ok: false, error: 'Please use the Pay now button.' });
+    if (!config.upi || gatewayReady()) return res.status(409).json({ ok: false, error: 'Please use the Pay now button.' });
     const o = await orders.get(req.params.id);
     if (!o || o.user_id !== Number(req.user.id)) return res.status(404).json({ ok: false, error: 'Order not found.' });
     if (!(Number(o.amount) > 0) || !['created', 'pending', 'failed'].includes(o.status)) return res.status(409).json({ ok: false, error: 'This order does not need a payment.' });

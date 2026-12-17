@@ -129,7 +129,7 @@ def account_pages():
    <div class="cototal"><small>Total payable</small><b data-total>₹0</b><span>+ stamp duty at actual</span></div>
    <button type="button" class="btn copay" id="copay">{_SV('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>')}<span>Pay <span data-total>₹0</span> securely</span> →</button>
    <p class="coerr" id="coerr" aria-live="polite"></p>
-   <p class="copm" id="copaynote">UPI · Cards · Netbanking · Wallets, via Cashfree</p>
+   <p class="copm" id="copaynote">UPI · Cards · Netbanking · Wallets, secure checkout</p>
    <h3>Order summary</h3>
    <div class="cosum" id="cosum"></div>
    <div class="cotot"><span>Total now</span><b data-total>₹0</b></div>

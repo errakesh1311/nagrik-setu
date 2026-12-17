@@ -94,3 +94,14 @@ Set these on the **api** app and redeploy:
 - `UPI_NAME`: the name customers see in their UPI app, for example `BharatScheme`.
 
 The order page then shows a UPI QR code, a "Pay with PhonePe, Google Pay or Paytm" button on phones, and a box for the 12-digit UTR. You get an email, and the order shows "UPI paid? Check UTR" in the admin panel. Check the money arrived in your UPI or bank app, then click **Mark as paid**. When Cashfree (or another gateway) is switched on, the UPI box goes away by itself.
+
+## PayU payments
+
+Used automatically when the Cashfree keys are empty. Set these on the **api** app and redeploy:
+
+- `PAYU_KEY` and `PAYU_SALT`: from the PayU dashboard (Developers / API keys). Never put them in GitHub or chat.
+- `PAYU_ENV`: `test` while you try it with PayU's test keys, then `production` with the live keys once your account is activated.
+
+In the PayU dashboard, set the **webhook** (payment success and failure) to `https://api.bharatscheme.com/api/payments/payu/webhook`.
+
+How it works: the customer is sent to PayU's payment page (UPI, cards, net banking, wallets) and comes back to `/rent-agreement-order?order_id=…`. The server checks PayU's hash and then asks PayU's verify API before it marks an order paid, so a faked "success" can't mark anything paid. When a gateway is on, the UPI box on the order page goes away by itself.

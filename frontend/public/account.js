@@ -24,6 +24,16 @@ const safeNext = n => (n && /^\/(?!\/)[\w\-/?=&%.]*$/.test(n)) ? n : '/dashboard
 const nextUrl = () => safeNext(new URLSearchParams(location.search).get('next'));
 const waLink = text => /^\d{10,15}$/.test(C.whatsapp || '') ? `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(text)}` : '';
 function loadScript(src) { return new Promise((ok, no) => { if ($(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('load ' + src)); document.head.appendChild(s); }); }
+// PayU: post a form to PayU's payment page; Cashfree: open its checkout
+async function startPay(p) {
+  if (p && p.gateway === 'payu') {
+    const f = document.createElement('form'); f.method = 'POST'; f.action = p.action; f.style.display = 'none';
+    Object.entries(p.fields || {}).forEach(([k, v]) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; f.appendChild(i); });
+    document.body.appendChild(f); f.submit();
+    return new Promise(() => { });
+  }
+  return payWithCashfree(p);
+}
 async function payWithCashfree(p) {
   await loadScript('https://sdk.cashfree.com/js/v3/cashfree.js');
   const cf = window.Cashfree({ mode: p.mode === 'production' ? 'production' : 'sandbox' });
@@ -233,7 +243,7 @@ if (CO) {
     if (!r.ok) { b.disabled = false; b.innerHTML = old; err.textContent = r.error || 'Could not create the order.'; if (r.status === 401) location.replace('/login?next=/rent-agreement-checkout'); return; }
     if (!r.payment) { location.href = '/rent-agreement-order?order_id=' + encodeURIComponent(r.order.id); return; }
     b.textContent = 'Opening secure payment…';
-    try { await payWithCashfree(r.payment); }
+    try { await startPay(r.payment); }
     catch (_) { location.href = '/rent-agreement-order?order_id=' + encodeURIComponent(r.order.id); }
   });
 }
@@ -269,7 +279,7 @@ if (OS) {
     const r = await api(`/api/orders/${encodeURIComponent(id)}/pay`, { method: 'POST' });
     if (r.paid) return load();
     if (!r.ok) { b.disabled = false; b.textContent = 'Try again'; $('#oserr').textContent = r.error || 'Could not open payment.'; return; }
-    try { await payWithCashfree(r.payment); } catch (_) { b.disabled = false; b.textContent = 'Try again'; }
+    try { await startPay(r.payment); } catch (_) { b.disabled = false; b.textContent = 'Try again'; }
   }));
   if (!id) show('missing', {}); else load();
 }
@@ -324,7 +334,7 @@ if (AP) {
     if (!r.ok) { b.disabled = false; b.innerHTML = old; err.textContent = r.error || 'Could not place the order.'; if (r.status === 401) location.replace('/login?next=' + encodeURIComponent('/apply?s=' + slug)); return; }
     if (!r.payment) { location.href = '/my-order?id=' + encodeURIComponent(r.order.id) + '&new=1'; return; }
     b.textContent = 'Opening secure payment…';
-    try { await payWithCashfree(r.payment); } catch (_) { location.href = '/rent-agreement-order?order_id=' + encodeURIComponent(r.order.id); }
+    try { await startPay(r.payment); } catch (_) { location.href = '/rent-agreement-order?order_id=' + encodeURIComponent(r.order.id); }
   }
   // ---- HSRP: all-inclusive package priced by vehicle type ----
   let HS = null;
@@ -593,7 +603,7 @@ if (APP) {
       }
       if (r.canPay && !paid) {
         const b = $('#odpay'); b.hidden = false; b.textContent = `Pay ₹${Number(o.amount).toLocaleString('en-IN')} now`;
-        b.addEventListener('click', async () => { b.disabled = true; const p = await api(`/api/orders/${encodeURIComponent(o.id)}/pay`, { method: 'POST' }); if (p.paid) return location.reload(); if (!p.ok) { b.disabled = false; $('#oderr').textContent = p.error || 'Could not open payment.'; return; } try { await payWithCashfree(p.payment); } catch (_) { b.disabled = false; } });
+        b.addEventListener('click', async () => { b.disabled = true; const p = await api(`/api/orders/${encodeURIComponent(o.id)}/pay`, { method: 'POST' }); if (p.paid) return location.reload(); if (!p.ok) { b.disabled = false; $('#oderr').textContent = p.error || 'Could not open payment.'; return; } try { await startPay(p.payment); } catch (_) { b.disabled = false; } });
       }
       if (!rent) $('#odgovnote').textContent = 'Government fee, if any, is paid at actual on the official portal.';
       if (free) $('#odpaycard').hidden = true;
