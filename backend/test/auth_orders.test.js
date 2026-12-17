@@ -237,3 +237,14 @@ test('HSRP package: priced by vehicle type, details checked on the server', asyn
   const bike = await req('/api/orders', { method: 'POST', body: { ...base, hsrp: { need: 'replacement', vehicle: 'two', fuel: 'Petrol', regNo: 'UP16AB1234', chassis5: 'AB123', engine5: 'CD456' } } });
   assert.equal(bike.body.order.amount, 1199);
 });
+
+test('rent agreement keeps a valid PAN and only the last 4 Aadhaar digits', async () => {
+  const d = { ...draft, landlords: [{ name: 'Sunil Verma', idType: 'PAN', idNo: 'abcde1234f', address: 'Ghaziabad' }],
+    tenants: [{ name: 'Neha Gupta', idType: 'Aadhaar', idNo: '1234 5678 9012', address: 'Jaipur' }, { name: 'Riya Jain', idType: 'PAN', idNo: 'BAD', address: 'Delhi' }] };
+  const r = await req('/api/orders', { method: 'POST', body: { service: 'rent-agreement', draft: d, contact: { name: 'Neha Gupta', phone: '9812345678' } } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const o = await req('/api/orders/' + r.body.order.id);
+  assert.equal(o.body.order.draft.landlords[0].idNo, 'ABCDE1234F');
+  assert.equal(o.body.order.draft.tenants[0].idNo, '9012');
+  assert.equal(o.body.order.draft.tenants[1].idNo, '');
+});

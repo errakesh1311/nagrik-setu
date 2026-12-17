@@ -21,15 +21,20 @@ const endD = (d, mo) => { const x = parseD(d); if (!x || !Number(mo)) return '';
 const iso = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 const today = new Date(), nextFirst = iso(new Date(today.getFullYear(), today.getMonth() + 1, 1));
 
-const person = () => ({ name: '', idType: '', address: '' });
+const person = () => ({ name: '', idType: '', idNo: '', address: '' });
+// ID numbers: PAN in full; Aadhaar only its last 4 digits (printed masked, never stored in full)
+const ID_HINT = { PAN: ['10 characters, e.g. ABCDE1234F', 10], Aadhaar: ['Last 4 digits only. Printed as XXXX XXXX 1234', 4], 'Voter ID': ['As on the card', 20], 'Driving Licence': ['As on the licence', 20], Passport: ['As on the passport', 12] };
+const cleanId = (type, v) => { v = String(v || '').toUpperCase(); return type === 'Aadhaar' ? v.replace(/\D/g, '').slice(-4) : v.replace(/[^A-Z0-9\/-]/g, '').slice(0, (ID_HINT[type] || [0, 20])[1]); };
+const idOk = p => { const v = cleanId(p.idType, p.idNo); if (!v) return true; if (p.idType === 'PAN') return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(v); if (p.idType === 'Aadhaar') return /^\d{4}$/.test(v); return v.length >= 5; };
+const idShown = p => { const v = cleanId(p.idType, p.idNo); return !v ? '' : p.idType === 'Aadhaar' ? 'XXXX XXXX ' + v : v; };
 const SAMPLE = {
   kind: 'Residential', agDate: iso(today), city: 'Bengaluru', state: 'Karnataka',
   address: 'Flat 204, Lake View Apartments, 27th Main, HSR Layout, Bengaluru 560102',
   furnished: 'Ceiling fans - 4\nTube lights - 6\nGeyser - 2\nWardrobe - 2\nModular kitchen',
   start: nextFirst, months: '11', rent: '25000', due: '5', deposit: '100000', maint: 'yes', lockin: '6', notice: '1', escalation: '5', latefee: '1.5',
   custom: 'The Tenant shall not keep pets in the Premises without the written consent of the Landlord.',
-  ltype: 'Individual', landlords: [{ name: 'Ramesh Rao', idType: 'PAN', address: '12, 5th Cross, Jayanagar, Bengaluru 560041' }],
-  ttype: 'Individual', tenants: [{ name: 'Priya Sharma', idType: 'Aadhaar', address: '45, Civil Lines, Jaipur 302006' }],
+  ltype: 'Individual', landlords: [{ name: 'Ramesh Rao', idType: 'PAN', idNo: 'ABCDE1234F', address: '12, 5th Cross, Jayanagar, Bengaluru 560041' }],
+  ttype: 'Individual', tenants: [{ name: 'Priya Sharma', idType: 'Aadhaar', idNo: '1234', address: '45, Civil Lines, Jaipur 302006' }],
   delivery: 'e-Stamped PDF', who: 'tenant', cname: '', cmobile: '', email: '', police: false, consent: false
 };
 
@@ -41,7 +46,7 @@ function blocks(d) {
   const party = (list, type, role) => {
     const ppl = (list || []).filter((p, i) => i === 0 || p.name || p.address);
     const one = (p, i) => {
-      const id = `holding ${p.idType ? esc(p.idType) : 'ID'} No. ${B('', '', 80)}`;
+      const id = `holding ${p.idType ? esc(p.idType) : 'ID'} No. ${B(idShown(p), '', 80)}`;
       if (type === 'Company') return `${B(p.name, 'Company name', 140)}, a company having its registered office at ${B(p.address, 'office address', 200)}, acting through its authorised signatory`;
       if (type === 'Partnership') return `${B(p.name, 'Firm name', 140)}, a partnership firm having its office at ${B(p.address, 'office address', 200)}, acting through its partner`;
       return `${ppl.length > 1 ? `(${i + 1}) ` : ''}${B(p.name, `${role === 'LANDLORD' ? 'Landlord' : 'Tenant'} name`, 140)}, ${id}, residing at ${B(p.address, 'address', 200)}`;
@@ -183,7 +188,7 @@ const STEPS = [
 ];
 const filled = k => {
   const v = D[k];
-  if (k === 'landlords' || k === 'tenants') return v.every(p => p.name.trim() && p.idType && p.address.trim().length >= 6);
+  if (k === 'landlords' || k === 'tenants') return v.every(p => p.name.trim() && p.idType && idOk(p) && p.address.trim().length >= 6);
   if (k === 'cmobile') return okPh(v);
   if (k === 'address') return String(v || '').trim().length >= 8;
   if (k === 'months') return Number(v) > 0 && Number(v) <= 120;
@@ -206,7 +211,8 @@ function partyHTML(role) {
   const list = D[role], R = role === 'landlords' ? 'Landlord' : 'Tenant';
   return list.map((p, i) => `<div class="pbox" data-role="${role}" data-i="${i}"><div class="pboxh"><span>${R.toUpperCase()} ${i + 1}</span>${i ? `<button type="button" class="lnk rm" data-rm="${role}:${i}">Remove</button>` : ''}</div>
     <div class="fld"><label>${R} ${i + 1} — Full name <i class="req">*</i></label><input data-p="name" value="${esc(p.name)}" placeholder="As written on their ID" autocomplete="off"><small class="rq">Required</small></div>
-    <div class="fld"><label>${R} ${i + 1} — ID type <i class="req">*</i></label><select data-p="idType">${['', 'Aadhaar', 'PAN', 'Voter ID', 'Driving Licence', 'Passport'].map(x => `<option value="${x}"${p.idType === x ? ' selected' : ''}>${x || 'Select…'}</option>`).join('')}</select><small class="rq">Required</small><small class="hint">Only the type for now. The ID number is written in at the time of signing.</small></div>
+    <div class="fld"><label>${R} ${i + 1} — ID type <i class="req">*</i></label><select data-p="idType">${['', 'Aadhaar', 'PAN', 'Voter ID', 'Driving Licence', 'Passport'].map(x => `<option value="${x}"${p.idType === x ? ' selected' : ''}>${x || 'Select…'}</option>`).join('')}</select><small class="rq">Required</small></div>
+    ${p.idType ? `<div class="fld"><label>${R} ${i + 1} — ${esc(p.idType)} number <span class="optl">(optional)</span></label><input data-p="idNo" value="${esc(p.idNo || '')}" maxlength="${p.idType === 'Aadhaar' ? 14 : (ID_HINT[p.idType] || [0, 20])[1]}" ${p.idType === 'Aadhaar' ? 'inputmode="numeric" placeholder="Last 4 digits"' : 'autocapitalize="characters" placeholder="' + esc((ID_HINT[p.idType] || [''])[0]) + '"'} autocomplete="off"><small class="hint">${esc((ID_HINT[p.idType] || [''])[0])}. Leave blank to write it by hand at signing.</small><small class="rq">${p.idType === 'PAN' ? 'Enter a valid PAN, e.g. ABCDE1234F, or leave it blank' : p.idType === 'Aadhaar' ? 'Enter the last 4 digits, or leave it blank' : 'Check the number, or leave it blank'}</small></div>` : ''}
     <div class="fld"><label>${R} ${i + 1} — Current address <i class="req">*</i></label><textarea data-p="address" rows="2" placeholder="House no., street, city, PIN">${esc(p.address)}</textarea><small class="rq">Required</small></div></div>`).join('')
     + (list.length < 4 ? `<button type="button" class="addp" data-add="${role}">+ Add another ${R.toLowerCase()}</button>` : '');
 }
@@ -221,7 +227,12 @@ function bindForm() {
 }
 function readEl(el) {
   const pb = el.closest('.pbox');
-  if (pb && el.dataset.p) { D[pb.dataset.role][Number(pb.dataset.i)][el.dataset.p] = el.value; return; }
+  if (pb && el.dataset.p) {
+    const p = D[pb.dataset.role][Number(pb.dataset.i)];
+    if (el.dataset.p === 'idNo') { const c = cleanId(p.idType, el.value); if (c !== el.value) { const pos = el.selectionStart; el.value = c; try { el.setSelectionRange(pos, pos); } catch (_) { } } p.idNo = c; return; }
+    if (el.dataset.p === 'idType' && p.idType !== el.value) { p.idType = el.value; p.idNo = ''; drawParties(); return; }
+    p[el.dataset.p] = el.value; return;
+  }
   const k = el.dataset.k; if (!k) return;
   if (el.type === 'checkbox') D[k] = el.checked; else if (el.type === 'radio') { if (el.checked) D[k] = el.value; } else D[k] = el.value;
 }
@@ -229,7 +240,7 @@ function markReq() {
   // "Required" shows only after the person has tried to move on from that step
   $$('#rbform .rstep').forEach((s, i) => s.classList.toggle('tried', tried.has(i)));
   $$('#rbform [data-k]').forEach(el => { const f = el.closest('.fld,.chk'); if (f && allReq.includes(el.dataset.k)) f.classList.toggle('bad', !filled(el.dataset.k)); });
-  $$('#rbform .pbox [data-p]').forEach(el => { const f = el.closest('.fld'); const v = el.value.trim(); f.classList.toggle('bad', el.dataset.p === 'address' ? v.length < 6 : !v); });
+  $$('#rbform .pbox [data-p]').forEach(el => { const f = el.closest('.fld'); const v = el.value.trim(); const pb = el.closest('.pbox'); f.classList.toggle('bad', el.dataset.p === 'idNo' ? !idOk(D[pb.dataset.role][Number(pb.dataset.i)]) : el.dataset.p === 'address' ? v.length < 6 : !v); });
 }
 function progress() {
   const n = allReq.filter(filled).length, pct = Math.round(n / allReq.length * 100);

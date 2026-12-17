@@ -193,7 +193,7 @@
       const box = card.querySelector('.draftbox'); if (!box.hidden) { box.hidden = true; return; }
       try {
         const r = await api('/api/admin/orders/' + encodeURIComponent(id)), d = r.order.draft || {};
-        const ppl = (l, t) => (l || []).map((p, i) => `<div><small>${t} ${i + 1}</small><span>${esc(p.name)}${p.idType ? ' · ' + esc(p.idType) : ''}<br>${esc(p.address || '')}</span></div>`).join('');
+        const ppl = (l, t) => (l || []).map((p, i) => `<div><small>${t} ${i + 1}</small><span>${esc(p.name)}${p.idType ? ' · ' + esc(p.idType) + (p.idNo ? ' ' + esc(p.idType === 'Aadhaar' ? 'XXXX XXXX ' + p.idNo : p.idNo) : '') : ''}<br>${esc(p.address || '')}</span></div>`).join('');
         box.innerHTML = DK.filter(([k]) => d[k]).map(([k, lab]) => `<div><small>${lab}</small><span>${esc(d[k])}</span></div>`).join('') + ppl(d.landlords, 'Landlord') + ppl(d.tenants, 'Tenant');
         box.hidden = false;
       } catch (err) { if (err.message !== '401') toast('Could not load details'); }

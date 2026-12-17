@@ -20,7 +20,15 @@ const STATES = new Set(['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Ch
 const str = (v, n) => String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f<>]/g, '').trim().slice(0, n);
 const num = (v, max) => { if (v === '' || v === null || v === undefined) return ''; const x = Number(v); return Number.isFinite(x) && x >= 0 && x <= max ? String(x) : ''; };
 const date = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : '';
-const people = (arr, type) => (Array.isArray(arr) ? arr : []).slice(0, 4).map(p => ({ name: str(p?.name, 80), idType: str(p?.idType, 20), address: str(p?.address, 300) })).filter(p => p.name);
+// ID number: PAN in full (checked), Aadhaar only its last 4 digits, others as typed
+const idNo = (type, v) => {
+  v = String(v ?? '').toUpperCase();
+  if (type === 'Aadhaar') { v = v.replace(/\D/g, ''); return v.length >= 4 ? v.slice(-4) : ''; }
+  v = v.replace(/[^A-Z0-9\/-]/g, '').slice(0, 20);
+  if (type === 'PAN') return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(v) ? v : '';
+  return v.length >= 5 ? v : '';
+};
+const people = (arr, type) => (Array.isArray(arr) ? arr : []).slice(0, 4).map(p => { const t = str(p?.idType, 20); return { name: str(p?.name, 80), idType: t, idNo: idNo(t, p?.idNo), address: str(p?.address, 300) }; }).filter(p => p.name);
 
 // Keep only the fields the agreement uses, cleaned and size-limited
 function cleanDraft(d) {
