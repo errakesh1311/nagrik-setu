@@ -382,8 +382,9 @@ if (AP) {
     const rows = (fee ? [[`Our service fee`, inr(fee)]] : [['Our help', 'Free']]).concat([['Government fee, if any', '<em>At actual, later</em>']]);
     const paintSvc = () => { $('#apsum').innerHTML = rows.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join(''); if (fee) paintCoupon('#apsum', fee, apCp); };
     paintSvc();
-    if (fee) apCp = couponBox(AP, slug, () => HS ? hsrpTotal : fee, () => HS ? hsrpPrice() : paintSvc()); else { const cb = AP.querySelector('[data-cpbox]'); if (cb) cb.hidden = true; }
+    if (fee) apCp = couponBox(AP, slug, () => HS ? hsrpTotal : fee, () => HS ? hsrpPrice() : llPaint ? llPaint() : paintSvc()); else { const cb = AP.querySelector('[data-cpbox]'); if (cb) cb.hidden = true; }
     if (slug === 'hsrp-number-plate' && live.packages) setupHsrp(live);
+    if (slug === 'learner-licence') setupLL(fee, paintSvc);
     if (!fee) { $('#appaytxt').textContent = 'Submit request'; $('#appay2').textContent = 'Submit →'; $('#appm').textContent = 'No payment needed. We call you to help.'; $('#apgov').textContent = 'We help you file it, no charge'; }
     else if (!payReady) $('#appm').textContent = pr.upi ? 'Place the order, then pay by UPI (PhonePe, Google Pay, Paytm) on the next page.' : 'Online payment is being set up. Place the order and we will call you to complete payment.';
     const docs = DATA.d[slug] || [];
@@ -399,14 +400,61 @@ if (AP) {
     if (name.length < 2) { err.textContent = 'Please enter your name.'; $('#apname').focus(); return; }
     if (!/^[6-9]\d{9}$/.test(phone)) { err.textContent = 'Please enter a valid 10-digit mobile number.'; $('#apphone').focus(); return; }
     if (!state) { err.textContent = 'Please select your state.'; $('#apstate').focus(); return; }
+    let ll;
+    if (LL) { ll = llDetails(); if (ll.error) { err.textContent = ll.error; if (ll.el) $(ll.el).focus(); return; } delete ll.error; }
     let hsrp;
     if (HS) { hsrp = hsrpDetails(); if (hsrp.error) { err.textContent = hsrp.error; if (hsrp.el) $(hsrp.el).focus(); return; } delete hsrp.error; }
     const b = $('#appay'); b.disabled = true; const old = b.innerHTML; b.textContent = 'Placing your order…';
-    const r = await api('/api/orders', { method: 'POST', body: { service: slug, state, note: $('#apnote').value, coupon: apCp.code || '', contact: { name, phone, email }, ...(hsrp ? { hsrp } : {}) } });
+    const r = await api('/api/orders', { method: 'POST', body: { service: slug, state, note: $('#apnote').value, coupon: apCp.code || '', contact: { name, phone, email }, ...(hsrp ? { hsrp } : {}), ...(ll ? { ll } : {}) } });
     if (!r.ok) { b.disabled = false; b.innerHTML = old; err.textContent = r.error || 'Could not place the order.'; if (r.status === 401) location.replace('/login?next=' + encodeURIComponent('/apply?s=' + slug)); return; }
     if (!r.payment) { location.href = '/my-order?id=' + encodeURIComponent(r.order.id) + '&new=1'; return; }
     b.textContent = 'Opening secure payment…';
     try { await startPay(r.payment); } catch (e) { leftPay(r.order.id, e); }
+  }
+  // ---- Learner licence: the details Sarathi's Form 2 asks for ----
+  let LL = false, llPaint = null;
+  const LLFEE = 150, LLTEST = 50; // official Sarathi fees per class + one test fee, paid at actual
+  const llCov = () => $$('input[name="llcov"]:checked').map(x => x.value);
+  const ageOf = v => { if (!v) return null; const d = new Date(v + 'T00:00:00'), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate())) a--; return a; };
+  function setupLL(fee, paintSvc) {
+    LL = true; $('#apll').hidden = false;
+    $('.cosub').textContent = 'Tell us what licence you need. We fill the Sarathi form for you and guide you to the test.';
+    $('.coeta b').textContent = 'We start the same working day';
+    $('.coeta p').textContent = 'We check your details, fill the form on Sarathi with you and book the test. You pay the official fee there, at actual.';
+    $('.conext ol').innerHTML = '<li><i>1</i><b>Booking confirmed</b><span>You get an order ID and can track it in My Orders.</span></li><li><i>2</i><b>We fill the form with you</b><span>On WhatsApp, we check your documents and apply on Sarathi.</span></li><li><i>3</i><b>You take the test</b><span>Online from home where allowed, or at the RTO. We tell you how.</span></li>';
+    const paint = () => {
+      const n = llCov().length, gov = n ? LLFEE * n + LLTEST : 0;
+      $('#apgov').textContent = n ? `+ official fee about ${inr(gov)}, paid on Sarathi` : '+ official fee, paid on Sarathi at actual';
+      $('#apsum').innerHTML = `<div><span>Our service fee</span><b>${inr(fee)}</b></div><div><span>Official fee${n ? ` (${n} class${n > 1 ? 'es' : ''} + test)` : ''}</span><b><em>${n ? 'about ' + inr(gov) + ', later' : 'At actual, later'}</em></b></div>`;
+      paintCoupon('#apsum', fee, apCp);
+      const age = ageOf($('#lldob').value), c = llCov(), m = $('#llmsg'), notes = [];
+      if (age !== null && age < 16) notes.push(['bad', 'You must be at least 16 to apply for a learner licence.']);
+      else if (age !== null && age < 18 && c.some(x => x !== 'MCWOG')) notes.push(['bad', 'Under 18, you can only apply for a gearless two-wheeler up to 50cc, with a parent\'s consent.']);
+      else if (age !== null && age < 18) notes.push(['ok', 'Under 18: gearless up to 50cc only, and a parent signs the consent.']);
+      if (age !== null && age >= 40) notes.push(['ok', 'Age 40 or above: a medical certificate (Form 1A) signed by a registered doctor is needed. We tell you how.']);
+      m.hidden = !notes.length; m.innerHTML = notes.map(([k, t]) => `<span class="${k}">${t}</span>`).join('');
+    };
+    llPaint = paint;
+    $$('input[name="llcov"]').forEach(x => x.addEventListener('change', paint));
+    $('#lldob').addEventListener('change', paint);
+    $('#lldob').max = new Date().toISOString().slice(0, 10);
+    $('#llpin').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+    paint();
+  }
+  function llDetails() {
+    const cov = llCov(), rel = $('#llrel').value, father = $('#llfather').value.trim(), dob = $('#lldob').value, age = ageOf(dob), gender = $('#llgender').value,
+      rto = $('#llrto').value.trim(), pin = $('#llpin').value.trim(), address = $('#lladdr').value.trim(), aadhaarMobile = (document.querySelector('input[name="llaad"]:checked') || {}).value || 'unsure';
+    const e = !cov.length ? ['Please choose the licence you need: scooty, bike or car.', 'input[name="llcov"]']
+      : father.length < 2 ? ["Please enter your father's name (husband's for W/o).", '#llfather']
+      : !dob || age === null ? ['Please enter your date of birth.', '#lldob']
+      : age < 16 ? ['You must be at least 16 to apply for a learner licence.', '#lldob']
+      : age < 18 && cov.some(x => x !== 'MCWOG') ? ['Under 18, only a gearless two-wheeler (MCWOG) is allowed.', 'input[name="llcov"]']
+      : age > 100 ? ['Please check your date of birth.', '#lldob']
+      : !gender ? ['Please select your gender.', '#llgender']
+      : rto.length < 2 ? ['Please enter your city or nearest RTO.', '#llrto']
+      : !/^[1-9]\d{5}$/.test(pin) ? ['Please enter a valid 6-digit PIN code.', '#llpin']
+      : address.length < 10 ? ['Please enter your current address.', '#lladdr'] : null;
+    return e ? { error: e[0], el: e[1] } : { cov, rel, father, dob, gender, rto, pin, address, aadhaarMobile, blood: $('#llblood').value, edu: $('#lledu').value, lang: $('#lllang').value };
   }
   // ---- HSRP: all-inclusive package priced by vehicle type ----
   let HS = null, hsrpTotal = 0, apCp = { off: 0 };
@@ -715,6 +763,11 @@ if (APP) {
         $('#odnotec').hidden = false;
         $('#odnotec').innerHTML = `<b class="appct">Your vehicle</b><div class="odkv">${[['Vehicle number', h.regNo], ['Service', need], ['Fuel', h.fuel], ['Chassis (last 5)', h.chassis5], ['Engine (last 5)', h.engine5], ['Fitment', h.homeFit ? 'At home: ' + h.address : 'At the fitment centre']].map(([k, v]) => `<div><small>${k}</small><span>${esc(v || '')}</span></div>`).join('')}</div>${o.draft.note ? `<p class="odnotep">${esc(o.draft.note)}</p>` : ''}`;
         $('#odgovnote').textContent = 'All included: official plate fee, fitting and our help.';
+      }
+      if (o.draft && o.draft.ll) {
+        const l = o.draft.ll, COV = { MCWOG: 'Scooty, gearless (MCWOG)', MCWG: 'Bike with gear (MCWG)', LMV: 'Car (LMV)' };
+        $('#odnotec').hidden = false;
+        $('#odnotec').innerHTML = `<b class="appct">Your learner licence details</b><div class="odkv">${[['Licence for', (l.cov || []).map(x => COV[x] || x).join(', ')], ['Name', o.contact && o.contact.name], ['Relation', `${l.rel || ''} ${l.father || ''}`], ['Date of birth', l.dob], ['City / RTO', l.rto], ['Address', `${l.address || ''}${l.pin ? ', ' + l.pin : ''}`]].map(([k, v]) => `<div><small>${k}</small><span>${esc(v || '')}</span></div>`).join('')}</div><p class="odnotep">Something wrong? Tell us on WhatsApp before we submit it on Sarathi.</p>`;
       }
       if (free && !paid && !o.progress) $('#odstat').outerHTML = '<span id="odstat" class="appst stbig info">Request received</span>';
       if (rent && o.draft && window.BSRent) {

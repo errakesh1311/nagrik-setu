@@ -48,6 +48,33 @@ def svc_catalog():
         out['hsrp-number-plate'].update({'fee': HSRP_FROM, 'packages': HSRP_PACKAGES, 'sticker': HSRP_STICKER, 'homeFit': HSRP_HOME_FIT})
     return out
 
+# Services whose page shows a full booking card instead of the callback form
+BOOKING = {
+  'learner-licence': {
+    'en': dict(h='Book your learner licence', p='Takes about 2 minutes. We fill the Sarathi (Parivahan) form for you and guide you to the test.',
+               ask=['Licence type: scooty, bike with gear or car', "Your name, father's name and date of birth", 'Current address, PIN and nearest RTO', 'Whether your mobile is linked with Aadhaar'],
+               btn='Book now →', note='✓ No OTP or password asked · ✓ Pay securely online', wa='Questions first? Chat on WhatsApp'),
+    'hi': dict(h='लर्नर लाइसेंस बुक करें', p='लगभग 2 मिनट लगते हैं। Sarathi (परिवहन) का फॉर्म हम भरते हैं और टेस्ट तक गाइड करते हैं।',
+               ask=['लाइसेंस किसका: स्कूटी, गियर वाली बाइक या कार', 'आपका नाम, पिता का नाम और जन्मतिथि', 'मौजूदा पता, PIN और नज़दीकी RTO', 'मोबाइल आधार से लिंक है या नहीं'],
+               btn='अभी बुक करें →', note='✓ OTP या पासवर्ड नहीं मांगते · ✓ सुरक्षित ऑनलाइन भुगतान', wa='पहले सवाल पूछें? WhatsApp पर बात करें'),
+  },
+}
+
+def booking_card(s, L='en'):
+    b = BOOKING[s['slug']][L]
+    f = svc_fee(s['slug'], s['cat'])
+    hi = L == 'hi'
+    return f'''<div class="fcard bkcard" id="lead">
+  <h2>{b['h']}</h2><p class="s2">{b['p']}</p>
+  <div class="apcard"><div><small>{'हमारी सर्विस फीस' if hi else 'Our service fee'}</small><b>₹{f:,}</b><span>{'+ सरकारी फीस, Sarathi पर असल दर पर' if hi else '+ official fee, paid on Sarathi at actual'}</span></div></div>
+  <p class="bkask">{'बुकिंग में हम पूछेंगे:' if hi else "What we'll ask when you book:"}</p>
+  <ul class="bklist">{''.join(f'<li>{x}</li>' for x in b['ask'])}</ul>
+  <a class="btn y big bkbtn" href="/apply?s={s['slug']}">{b['btn']}</a>
+  <a class="bkwa" href="#" data-wa="Hi BharatScheme, I have a question about {s['name']}.">{b['wa']}</a>
+  <p class="note" style="text-align:center;margin:10px 0 0">{b['note']}</p>
+ </div>'''
+
+
 def apply_block(s, L='en'):
     """Card shown at the top of each service page's form."""
     if s['slug'] == 'rent-agreement': return ''
@@ -116,6 +143,34 @@ def apply_page():
     <div class="cocard hpromise"><b>Price check before we book.</b> If the official fee for your vehicle comes to more than the package covers, we tell you first, and you can cancel for a full refund.</div>
    </div>
 
+
+   <div id="apll" hidden>
+    <h2 class="coh">Learner licence details</h2>
+    <p class="cohint">We fill these on the Sarathi (Parivahan) portal for you, so enter them exactly as on your Aadhaar or other ID.</p>
+    <div class="cocard codet">
+     <div class="fld apfull"><label>Licence for</label><div class="hopts h3">
+      <label class="hopt"><input type="checkbox" name="llcov" value="MCWOG"><span><b>Scooty, gearless</b><small>MCWOG</small></span></label>
+      <label class="hopt"><input type="checkbox" name="llcov" value="MCWG"><span><b>Bike with gear</b><small>MCWG</small></span></label>
+      <label class="hopt"><input type="checkbox" name="llcov" value="LMV"><span><b>Car</b><small>LMV</small></span></label>
+     </div><small class="hint">Pick all you need. The official fee is charged for each one.</small></div>
+     <div class="fld"><label for="llrel">Relation</label><select id="llrel"><option value="S/o">S/o (son of)</option><option value="D/o">D/o (daughter of)</option><option value="W/o">W/o (wife of)</option></select></div>
+     <div class="fld"><label for="llfather">Father's name <span class="optl">(husband's if W/o)</span></label><input id="llfather" maxlength="80" autocomplete="off" placeholder="As on your ID"></div>
+     <div class="fld"><label for="lldob">Date of birth</label><input id="lldob" type="date" autocomplete="bday"></div>
+     <div class="fld"><label for="llgender">Gender</label><select id="llgender"><option value="">Select</option><option>Male</option><option>Female</option><option>Transgender</option></select></div>
+     <div class="fld"><label for="llrto">City or nearest RTO</label><input id="llrto" maxlength="80" placeholder="e.g. Dwarka, Delhi"></div>
+     <div class="fld"><label for="llpin">PIN code</label><input id="llpin" inputmode="numeric" maxlength="6" placeholder="6 digits"></div>
+     <div class="fld apfull"><label for="lladdr">Current address</label><textarea id="lladdr" rows="2" maxlength="300" placeholder="House, street, area, city"></textarea></div>
+     <div class="fld apfull"><label>Is your mobile number linked with Aadhaar?</label><div class="hopts h3">
+      <label class="hopt"><input type="radio" name="llaad" value="yes"><span><b>Yes</b><small>Test may be online, from home</small></span></label>
+      <label class="hopt"><input type="radio" name="llaad" value="no"><span><b>No</b><small>Test at the RTO</small></span></label>
+      <label class="hopt"><input type="radio" name="llaad" value="unsure" checked><span><b>Not sure</b><small>We check with you</small></span></label>
+     </div><small class="hint">With Aadhaar e-KYC, many states let you take the test online. We never ask for your OTP: you enter it yourself on the official site.</small></div>
+     <div class="fld"><label for="llblood">Blood group <span class="optl">(optional)</span></label><select id="llblood"><option value="">Not sure</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+     <div class="fld"><label for="lledu">Education <span class="optl">(optional)</span></label><select id="lledu"><option value="">Select</option><option>Below 8th</option><option>8th pass</option><option>10th pass</option><option>12th pass</option><option>Graduate</option><option>Post graduate</option></select></div>
+     <div class="fld"><label for="lllang">Test language <span class="optl">(optional)</span></label><select id="lllang"><option>Hindi</option><option>English</option><option>Other regional</option></select></div>
+     <p class="llmsg apfull" id="llmsg" aria-live="polite" hidden></p>
+    </div>
+   </div>
    <div class="cocard apdocs" id="apdocs" hidden><h3>Documents you'll usually need</h3><ul class="list" id="apdoclist"></ul><p class="note">Keep clear photos ready. We tell you exactly what's needed for your case on the call.</p></div>
 
    <div class="cocard conext"><h3>What happens after you apply</h3>

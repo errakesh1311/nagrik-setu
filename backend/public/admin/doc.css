@@ -1595,3 +1595,19 @@ body.appb .odup li::before{background:#8b9bff;box-shadow:0 0 0 3px rgba(139,155,
 .relrow{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px}
 .relrow select,.relrow input{width:100%;min-width:0;box-sizing:border-box}
 .frel label .optl{font-weight:400}
+/* v21 booking card (service page) + learner licence fields */
+.bkcard .s2{margin-bottom:10px}
+.bkask{margin:14px 0 6px;font:700 13px var(--hd);color:var(--n2)}
+.bklist{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:7px}
+.bklist li{position:relative;padding-left:26px;font-size:14px;color:#334155}
+.bklist li::before{content:"✓";position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;background:#e7f6ee;color:#1f9d55;font:800 11px/18px var(--hd);text-align:center}
+.btn.bkbtn{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box}
+.bkwa{display:block;text-align:center;margin-top:10px;font:600 13.5px var(--hd);color:#1f7a45;text-decoration:none}.bkwa:hover{text-decoration:underline}
+.hopts.h3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:560px){.hopts.h3{grid-template-columns:minmax(0,1fr)}}
+.cohint{margin:-4px 0 10px;color:var(--mut);font-size:13.5px}
+.llmsg{display:grid;gap:6px;margin:0}
+.llmsg span{display:block;border-radius:10px;padding:9px 12px;font-size:13px}
+.llmsg .ok{background:#eef6ff;color:#1e3a8a;border:1px solid #cfe0ff}
+.llmsg .bad{background:#fff1f1;color:#a61b1b;border:1px solid #f6caca}
+.cocard .hopt input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;width:18px;height:18px;min-height:0;flex:none;margin:2px 0 0;padding:0;border:0;box-shadow:none}

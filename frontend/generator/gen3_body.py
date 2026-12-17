@@ -168,6 +168,20 @@ def service_page(s, L='en'):
     portal_line = '' if legal else f'<span>{t["free"]} <a href="{e(P[1])}">{e(P[0])} ↗</a></span>'
     ticks = t['ticksL'] if legal else t['ticks']
     chips = [t['docsn'].format(n=len(SX(s,L,'d'))), t['stepsn'].format(n=len(SX(s,L,'st'))), t['lang2']]
+    LEADFORM = f''' <form class="fcard" id="lead" data-svc="{e(s['name'])}" novalidate>
+  <h2>{t['gethelp']} {e(nm)}</h2><p class="s2">{t['share']}</p>
+  {apply_block(s, L)}
+  <div class="fld"><label for="lname">{t['name']}</label><input id="lname" autocomplete="name"></div>
+  <div class="row2"><div class="fld"><label for="lphone">{t['mobile']}</label><input id="lphone" inputmode="tel" autocomplete="tel" placeholder="{t['mob10']}"></div><div class="fld"><label for="lstate">{t['state']}</label><select id="lstate" data-states></select></div></div>
+  <label class="chk"><input type="checkbox" id="lagree"><span>{t['agreeL'] if legal else t['agree']}</span></label>
+  <button class="btn y big" type="submit" style="margin-top:8px">{t['callback']}</button>
+  <div id="lout" aria-live="polite" style="margin-top:10px"></div>
+  <p class="note" style="text-align:center;margin:10px 0 0">{t['noot']}</p>
+ </form>'''
+    BK = s['slug'] in BOOKING
+    cta_href = f"/apply?s={s['slug']}" if BK else '#lead'
+    cta_txt = BOOKING[s['slug']][L]['btn'] if BK else t['callback']
+    sticky_txt = ('बुक करें' if L=='hi' else 'Book now') if BK else t['gh']
     sub_name = s['name'] if L=='hi' else s['hi']
     h += f'''<div class="hd1"><div class="wrap"><span><b>{t['priv']}</b></span>{portal_line}<span>{t['feesep']}</span></div></div>
 <section class="hx svc-hero"><span class="wm" aria-hidden="true">{icon(s['cat'],320)}</span><div class="wrap">
@@ -180,16 +194,7 @@ def service_page(s, L='en'):
   <div class="chips">{''.join(f'<span>{x}</span>' for x in chips)}</div>
   <div class="pricechip"><div><small>{t['fee']}</small><b>{(('मुफ्त' if L=='hi' else 'Free') if svc_fee(s['slug'], s['cat'])==0 else '₹'+format(svc_fee(s['slug'], s['cat']),','))}</b></div><span>{t['plusstamp'] if legal else t['plusoff']}</span></div>
  </div>
- <form class="fcard" id="lead" data-svc="{e(s['name'])}" novalidate>
-  <h2>{t['gethelp']} {e(nm)}</h2><p class="s2">{t['share']}</p>
-  {apply_block(s, L)}
-  <div class="fld"><label for="lname">{t['name']}</label><input id="lname" autocomplete="name"></div>
-  <div class="row2"><div class="fld"><label for="lphone">{t['mobile']}</label><input id="lphone" inputmode="tel" autocomplete="tel" placeholder="{t['mob10']}"></div><div class="fld"><label for="lstate">{t['state']}</label><select id="lstate" data-states></select></div></div>
-  <label class="chk"><input type="checkbox" id="lagree"><span>{t['agreeL'] if legal else t['agree']}</span></label>
-  <button class="btn y big" type="submit" style="margin-top:8px">{t['callback']}</button>
-  <div id="lout" aria-live="polite" style="margin-top:10px"></div>
-  <p class="note" style="text-align:center;margin:10px 0 0">{t['noot']}</p>
- </form>
+{booking_card(s, L) if s['slug'] in BOOKING else LEADFORM}
 </div></section>
 
 <section class="wrap sec"><div class="two">
@@ -223,8 +228,8 @@ def service_page(s, L='en'):
   <h2>{t['rels']}</h2><div class="cards" style="grid-template-columns:minmax(0,1fr)">{''.join(f'<a class="card" href="{hrefL(r,L)}"><h3>{e(sname(r,L))}</h3><p>{e(SX(r,L,"s"))}</p><span class="go">{t["views"]}</span></a>' for r in rel)}</div></div>
 </div></section>
 
-<section class="cta"><div class="wrap"><div><h2>{t['needhelp'].format(x=e(nm))} <em>{t['talk']}</em></h2><p>{t['free1']}</p></div><a class="btn y" href="#lead">{t['callback']}</a></div></section>
-<div class="sticky"><a class="btn y" href="#lead">{t['gh']}</a><a class="btn wa" href="#" data-wa="Hi BharatScheme, I need help with {e(s['name'])}.">WhatsApp</a></div>
+<section class="cta"><div class="wrap"><div><h2>{t['needhelp'].format(x=e(nm))} <em>{t['talk']}</em></h2><p>{t['free1']}</p></div><a class="btn y" href="{cta_href}">{cta_txt}</a></div></section>
+<div class="sticky"><a class="btn y" href="{cta_href}">{sticky_txt}</a><a class="btn wa" href="#" data-wa="Hi BharatScheme, I need help with {e(s['name'])}.">WhatsApp</a></div>
 '''
     write(fn(f"service-{s['slug']}.html", L), h + foot(L))
 

@@ -274,7 +274,7 @@
   addEventListener('keydown', e => { if (e.key === 'Escape' && cur) closeOrder(); });
 
   function drawOrder() {
-    const o = cur, c = o.contact || {}, d = o.draft || {}, h = d.hsrp, unpaid = OT.unpaid[1](o);
+    const o = cur, c = o.contact || {}, d = o.draft || {}, h = d.hsrp, ll = d.ll, unpaid = OT.unpaid[1](o);
     $('#dtitle').textContent = o.title + (o.state ? ' · ' + o.state : '');
     const log = (o.progress_log || []).slice().reverse();
     const ppl = (l, t) => (l || []).map((p, i) => `<div class="w"><small>${t} ${i + 1}</small><span>${esc(p.name)}${p.idType ? ' · ' + esc(p.idType) + (p.idNo ? ' ' + esc(p.idType === 'Aadhaar' ? 'XXXX XXXX ' + p.idNo : p.idNo) : '') : ''}</span><br><span style="font-weight:400">${esc(p.address || '')}</span></div>`).join('');
@@ -296,6 +296,7 @@
         <label class="chk" style="margin:12px 0 0!important"><input type="checkbox" id="dnotify"${c.email ? ' checked' : ' disabled'}> Email the customer${c.email ? '' : ' (no email on this order)'}</label>
         <div class="drow"><button type="button" class="btn pri" id="dsave">Save update</button></div>
       </div>`}
+      ${ll ? `<div class="dsec"><h3>Learner licence details</h3><div class="dl">${[['Licence for', (ll.cov || []).join(' + ')], ['Relation', `${ll.rel || ''} ${ll.father || ''}`], ['Date of birth', ll.dob], ['Gender', ll.gender], ['City / RTO', ll.rto], ['PIN', ll.pin], ['Address', ll.address], ['Mobile linked to Aadhaar', { yes: 'Yes', no: 'No', unsure: 'Not sure' }[ll.aadhaarMobile] || ll.aadhaarMobile], ['Blood group', ll.blood], ['Education', ll.edu], ['Test language', ll.lang]].map(([k, v]) => `<div><small>${k}</small><span>${esc(v || '—')}</span></div>`).join('')}</div></div>` : ''}
       ${h ? `<div class="dsec"><h3>Vehicle</h3><div class="dl">${[['Number', h.regNo], ['Service', { new: 'New HSRP plates', sticker: 'Colour sticker only', replacement: 'Replacement plate' }[h.need] || h.need], ['Fuel', h.fuel], ['Fitment', h.homeFit ? 'At home' : 'Fitment centre'], ['Chassis (last 5)', h.chassis5], ['Engine (last 5)', h.engine5]].map(([k, v]) => `<div><small>${k}</small><span>${esc(v || '—')}</span></div>`).join('')}</div></div>` : ''}
       ${o.service === 'rent-agreement' && o.draft ? `<div class="dsec"><h3>Agreement details</h3><div class="dl">${DK.filter(([k]) => d[k]).map(([k, lab, w]) => `<div${w ? ' class="w"' : ''}><small>${lab}</small><span>${esc(d[k])}</span></div>`).join('')}${ppl(d.landlords, 'Landlord')}${ppl(d.tenants, 'Tenant')}</div></div>` : ''}
       ${d.note ? `<div class="dsec"><h3>Customer's note</h3><p style="margin:0">${esc(d.note)}</p></div>` : ''}

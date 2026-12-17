@@ -169,6 +169,37 @@ function cleanHsrp(h) {
   return { hsrp: out, error: err };
 }
 
+const LL_COV = new Set(['MCWOG', 'MCWG', 'LMV']);
+const LL_REL = new Set(['S/o', 'D/o', 'W/o']);
+function ageOn(dob, now = new Date()) {
+  const d = new Date(dob + 'T00:00:00Z'); if (isNaN(d)) return null;
+  let a = now.getUTCFullYear() - d.getUTCFullYear();
+  if (now.getUTCMonth() < d.getUTCMonth() || (now.getUTCMonth() === d.getUTCMonth() && now.getUTCDate() < d.getUTCDate())) a--;
+  return a;
+}
+// Learner licence: the details Sarathi's Form 2 asks for. No Aadhaar number, no OTP.
+function cleanLL(l) {
+  l = l && typeof l === 'object' ? l : {};
+  const cov = [...new Set((Array.isArray(l.cov) ? l.cov : []).map(String))].filter(x => LL_COV.has(x));
+  const dob = /^\d{4}-\d{2}-\d{2}$/.test(String(l.dob || '')) ? String(l.dob) : '';
+  const age = dob ? ageOn(dob) : null;
+  const out = { cov, rel: LL_REL.has(l.rel) ? l.rel : 'S/o', father: str(l.father, 80), dob, gender: ['Male', 'Female', 'Transgender'].includes(l.gender) ? l.gender : '',
+    rto: str(l.rto, 80), pin: String(l.pin || '').replace(/\D/g, '').slice(0, 6), address: str(l.address, 300),
+    aadhaarMobile: ['yes', 'no', 'unsure'].includes(l.aadhaarMobile) ? l.aadhaarMobile : 'unsure',
+    blood: /^(A|B|AB|O)[+-]$/.test(String(l.blood || '')) ? l.blood : '', edu: str(l.edu, 30), lang: str(l.lang, 30) };
+  const err = !cov.length ? 'Please choose the licence you need: scooty, bike or car.'
+    : out.father.length < 2 ? "Please enter your father's name (husband's for W/o)."
+    : age === null ? 'Please enter your date of birth.'
+    : age < 16 ? 'You must be at least 16 to apply for a learner licence.'
+    : age < 18 && cov.some(x => x !== 'MCWOG') ? 'Under 18, only a gearless two-wheeler (MCWOG) is allowed.'
+    : age > 100 ? 'Please check your date of birth.'
+    : !out.gender ? 'Please select your gender.'
+    : out.rto.length < 2 ? 'Please enter your city or nearest RTO.'
+    : !/^[1-9]\d{5}$/.test(out.pin) ? 'Please enter a valid 6-digit PIN code.'
+    : out.address.length < 10 ? 'Please enter your current address.' : '';
+  return { ll: out, error: err };
+}
+
 async function createServiceOrder(req, res, b) {
   const slug = String(b.service || '');
   if (!SERVICES[slug]) return res.status(400).json({ ok: false, error: 'Unknown service.' });
@@ -177,6 +208,12 @@ async function createServiceOrder(req, res, b) {
     const c = cleanHsrp(b.hsrp);
     if (c.error) return res.status(400).json({ ok: false, error: c.error });
     hsrp = c.hsrp;
+  }
+  let ll = null;
+  if (slug === 'learner-licence') {
+    const c = cleanLL(b.ll);
+    if (c.error) return res.status(400).json({ ok: false, error: c.error });
+    ll = c.ll;
   }
   await settings.ready();
   const q = hsrp ? quoteHsrp(hsrp) : quoteService(slug);
@@ -191,11 +228,12 @@ async function createServiceOrder(req, res, b) {
   if (!STATES.has(state)) return res.status(400).json({ ok: false, error: 'Please select your state.' });
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, error: 'Please enter a valid email, or leave it empty.' });
   if (!req.user.name && name) await users.updateUser(req.user.id, { name });
+  const llInfo = ll ? { licence: ll.cov.join(' + '), father: `${ll.rel} ${ll.father}`, dob: ll.dob, gender: ll.gender, rto: ll.rto, pin: ll.pin, address: ll.address, 'aadhaar-linked mobile': ll.aadhaarMobile } : {};
   const hsrpInfo = hsrp ? { package: q.lines.map(l => l.label).join(' + '), vehicle: hsrp.regNo, fuel: hsrp.fuel, chassis: '...' + hsrp.chassis5, engine: '...' + hsrp.engine5, fitment: hsrp.homeFit ? 'home: ' + hsrp.address : 'fitment centre' } : {};
   const leadId = await store.saveLead({ name, phone, state, service: `${q.title} (order)`, lang: b.lang === 'hi' ? 'hi' : 'en', page: '/apply',
-    details: Object.entries({ amount: q.total ? `Rs ${q.total}` : 'free', ...hsrpInfo, note, email }).filter(([, v]) => v).map(([k, v]) => `${k}: ${String(v).slice(0, 400)}`).join('; ').slice(0, 1000) })
+    details: Object.entries({ amount: q.total ? `Rs ${q.total}` : 'free', ...hsrpInfo, ...llInfo, note, email }).filter(([, v]) => v).map(([k, v]) => `${k}: ${String(v).slice(0, 400)}`).join('; ').slice(0, 1000) })
     .catch(e => { console.error('[orders] lead save failed:', e.message); return null; });
-  const draft = hsrp ? { hsrp, ...(note ? { note } : {}) } : (note ? { note } : null);
+  const draft = hsrp ? { hsrp, ...(note ? { note } : {}) } : ll ? { ll, ...(note ? { note } : {}) } : (note ? { note } : null);
   const order = await orders.create({ userId: req.user.id, service: slug, title: q.title, state, items: q.lines, amount: q.total,
     contact: { name, phone, email }, deliveryAddress: hsrp && hsrp.homeFit ? hsrp.address : '', draft, leadId });
   try { await startPayment(req, res, order, phone, name, email, q.title); } catch (e) { fail(res, e, 'service order'); }
