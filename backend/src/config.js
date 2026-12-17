@@ -1,4 +1,5 @@
-require('dotenv').config();
+// tests set their own settings, so a local .env must not leak into them
+if (process.env.NODE_ENV !== 'test') require('dotenv').config();
 const crypto = require('crypto');
 
 const list = v => (v || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -55,6 +56,14 @@ module.exports = {
     secret: process.env.CASHFREE_SECRET_KEY || '',
     env: (process.env.CASHFREE_ENV || 'sandbox').toLowerCase() === 'production' ? 'production' : 'sandbox'
   },
+  // ---- Razorpay (Standard Checkout). The key ID goes to the browser; the secrets never do ----
+  razorpay: {
+    keyId: (process.env.RAZORPAY_KEY_ID || '').trim(),
+    keySecret: (process.env.RAZORPAY_KEY_SECRET || '').trim(),
+    webhookSecret: (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim()
+  },
+  // cashfree | payu | razorpay. Empty = the first one that has keys (cashfree, then payu, then razorpay)
+  paymentGateway: (process.env.PAYMENT_GATEWAY || '').trim().toLowerCase(),
   // ---- payments (PayU India), used when Cashfree keys are empty ----
   payu: {
     key: (process.env.PAYU_KEY || '').trim(),

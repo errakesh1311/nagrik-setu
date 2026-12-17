@@ -333,7 +333,7 @@
       const h = await (await fetch('/api/health', { cache: 'no-store' })).json();
       const pay = String(h.payments || 'not set up'), live = /production/.test(pay);
       const rows = [
-        ['Payments', /not set/.test(pay) ? (h.upi === 'set' ? 'UPI only (no gateway)' : 'Off') : pay.replace('payu', 'PayU').replace('cashfree', 'Cashfree').replace('production', 'live').replace(/sandbox|test/, 'test mode'), /not set/.test(pay) ? (h.upi === 'set' ? 'warn' : 'bad') : live ? 'ok' : 'warn'],
+        ['Payments', /not set/.test(pay) ? (h.upi === 'set' ? 'UPI only (no gateway)' : 'Off') : pay.replace('payu', 'PayU').replace('cashfree', 'Cashfree').replace('razorpay', 'Razorpay').replace('production', 'live').replace(/sandbox|test/, 'test mode'), /not set/.test(pay) ? (h.upi === 'set' ? 'warn' : 'bad') : live ? 'ok' : 'warn'],
         ['SMS OTP', h.login && h.login.otp !== 'not set up' ? h.login.otp : 'Off', h.login && h.login.otp !== 'not set up' ? 'ok' : 'bad'],
         ['Emails', h.login && h.login.email === 'smtp' ? 'On' : 'Off', h.login && h.login.email === 'smtp' ? 'ok' : 'warn'],
         ['Order emails to you', h.team_email === 'set' ? 'On' : 'Off (set ADMIN_EMAIL)', h.team_email === 'set' ? 'ok' : 'warn']

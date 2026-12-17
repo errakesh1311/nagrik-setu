@@ -105,3 +105,15 @@ Used automatically when the Cashfree keys are empty. Set these on the **api** ap
 In the PayU dashboard, set the **webhook** (payment success and failure) to `https://api.bharatscheme.com/api/payments/payu/webhook`.
 
 How it works: the customer is sent to PayU's payment page (UPI, cards, net banking, wallets) and comes back to `/rent-agreement-order?order_id=…`. The server checks PayU's hash and then asks PayU's verify API before it marks an order paid, so a faked "success" can't mark anything paid. When a gateway is on, the UPI box on the order page goes away by itself.
+
+## Razorpay payments
+
+Set these on the **api** app and redeploy:
+
+- `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`: Razorpay Dashboard → Account & Settings → API Keys. `rzp_test_…` keys take test payments only; switch to `rzp_live_…` keys when your account is activated.
+- `PAYMENT_GATEWAY=razorpay`: needed if PayU keys are also set, otherwise PayU is used first.
+- Optional webhook: Razorpay Dashboard → Webhooks → URL `https://api.bharatscheme.com/api/payments/razorpay/webhook`, events `payment.captured` and `payment.failed`, and put the same secret in `RAZORPAY_WEBHOOK_SECRET`.
+
+How it works: when a customer pays, the server creates a Razorpay order (`POST /v1/orders`, amount in paise, receipt = our order ID). The Razorpay window opens on our page. On success the browser sends `razorpay_order_id`, `razorpay_payment_id` and `razorpay_signature` to `POST /api/payments/razorpay/verify`, which checks `HMAC-SHA256(order_id|payment_id, KEY_SECRET)` and marks the order paid only if it matches. If the browser closes early, the order page asks Razorpay for the order's payments, and the webhook catches it too.
+
+Test card in test mode: see https://razorpay.com/docs/payments/payments/test-card-details/ (use any future expiry and any CVV). UPI test ID: `success@razorpay`.

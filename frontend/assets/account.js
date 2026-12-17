@@ -24,8 +24,9 @@ const safeNext = n => (n && /^\/(?!\/)[\w\-/?=&%.]*$/.test(n)) ? n : '/dashboard
 const nextUrl = () => safeNext(new URLSearchParams(location.search).get('next'));
 const waLink = text => /^\d{10,15}$/.test(C.whatsapp || '') ? `https://wa.me/${C.whatsapp}?text=${encodeURIComponent(text)}` : '';
 function loadScript(src) { return new Promise((ok, no) => { if ($(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('load ' + src)); document.head.appendChild(s); }); }
-// PayU: post a form to PayU's payment page; Cashfree: open its checkout
+// PayU: post a form to PayU's payment page; Razorpay: open its window here; Cashfree: open its checkout
 async function startPay(p) {
+  if (p && p.gateway === 'razorpay') return payWithRazorpay(p);
   if (p && p.gateway === 'payu') {
     const f = document.createElement('form'); f.method = 'POST'; f.action = p.action; f.style.display = 'none';
     Object.entries(p.fields || {}).forEach(([k, v]) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; f.appendChild(i); });
@@ -33,6 +34,33 @@ async function startPay(p) {
     return new Promise(() => { });
   }
   return payWithCashfree(p);
+}
+// Razorpay Standard Checkout. Success -> our server checks the signature -> order status page.
+// Closing the window (or a failed attempt) rejects, so the caller can show a message and a Try again button.
+// closed the payment window: go to the order's status page with the reason
+function leftPay(orderId, e) {
+  try { if (e && e.message && !/^load /.test(e.message)) sessionStorage.setItem('bs_pay_msg', e.message); } catch (_) { }
+  location.href = '/rent-agreement-order?order_id=' + encodeURIComponent(orderId) + '&pay=cancelled';
+}
+async function payWithRazorpay(p) {
+  await loadScript('https://checkout.razorpay.com/v1/checkout.js');
+  const bsId = (p.notes || {}).bs_order;
+  const statusPage = () => { location.href = '/rent-agreement-order?order_id=' + encodeURIComponent(bsId); };
+  return new Promise((resolve, reject) => {
+    let lastErr = '';
+    const rzp = new window.Razorpay({
+      key: p.key, order_id: p.order_id, amount: p.amount, currency: p.currency, name: p.name, description: p.description,
+      prefill: p.prefill, notes: p.notes, theme: p.theme,
+      handler: async resp => {
+        // the status page asks the server again, so even if this call fails the payment is not lost
+        try { await api('/api/payments/razorpay/verify', { method: 'POST', body: { order: bsId, razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature } }); } catch (_) { }
+        statusPage(); resolve();
+      },
+      modal: { confirm_close: true, ondismiss: () => reject(Object.assign(new Error(lastErr ? `Payment failed: ${lastErr} You can try again.` : 'Payment was cancelled. You can pay any time from this page.'), { cancelled: !lastErr })) }
+    });
+    rzp.on('payment.failed', r => { lastErr = ((r && r.error && r.error.description) || 'the bank declined it.').replace(/\.?$/, '.'); });
+    rzp.open();
+  });
 }
 async function payWithCashfree(p) {
   await loadScript('https://sdk.cashfree.com/js/v3/cashfree.js');
@@ -244,15 +272,16 @@ if (CO) {
     if (!r.payment) { location.href = '/rent-agreement-order?order_id=' + encodeURIComponent(r.order.id); return; }
     b.textContent = 'Opening secure payment…';
     try { await startPay(r.payment); }
-    catch (_) { location.href = '/rent-agreement-order?order_id=' + encodeURIComponent(r.order.id); }
+    catch (e) { leftPay(r.order.id, e); }
   });
 }
 
 /* ============ ORDER STATUS ============ */
 const OS = $('#orderst');
 if (OS) {
-  const id = new URLSearchParams(location.search).get('order_id') || '';
-  let tries = 0;
+  const qsO = new URLSearchParams(location.search), id = qsO.get('order_id') || '';
+  const left = qsO.get('pay') === 'cancelled'; // came back from a closed payment window
+  let tries = left ? 6 : 0;
   async function load() {
     const r = await api('/api/orders/' + encodeURIComponent(id));
     if (r.status === 401) { location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search)); return; }
@@ -263,6 +292,8 @@ if (OS) {
     if (o.status === 'created' && !r.canPay) return show('saved', o);
     if ((o.status === 'pending' || o.status === 'created') && tries < 6) { show('checking', o); tries++; setTimeout(load, 4000); return; }
     show(r.canPay ? 'unpaid' : 'failed', o, r);
+    if (left) $('#oserr').textContent = sessionStorage.getItem('bs_pay_msg') || 'Payment was not completed. You can try again.';
+    sessionStorage.removeItem('bs_pay_msg');
   }
   function show(kind, o) {
     $$('[data-os]').forEach(x => { x.hidden = x.dataset.os !== kind; });
@@ -279,7 +310,7 @@ if (OS) {
     const r = await api(`/api/orders/${encodeURIComponent(id)}/pay`, { method: 'POST' });
     if (r.paid) return load();
     if (!r.ok) { b.disabled = false; b.textContent = 'Try again'; $('#oserr').textContent = r.error || 'Could not open payment.'; return; }
-    try { await startPay(r.payment); } catch (_) { b.disabled = false; b.textContent = 'Try again'; }
+    try { await startPay(r.payment); } catch (e) { b.disabled = false; b.textContent = 'Try again'; if (e && e.message && !/^load /.test(e.message)) $('#oserr').textContent = e.message; }
   }));
   if (!id) show('missing', {}); else load();
 }
@@ -334,7 +365,7 @@ if (AP) {
     if (!r.ok) { b.disabled = false; b.innerHTML = old; err.textContent = r.error || 'Could not place the order.'; if (r.status === 401) location.replace('/login?next=' + encodeURIComponent('/apply?s=' + slug)); return; }
     if (!r.payment) { location.href = '/my-order?id=' + encodeURIComponent(r.order.id) + '&new=1'; return; }
     b.textContent = 'Opening secure payment…';
-    try { await startPay(r.payment); } catch (_) { location.href = '/rent-agreement-order?order_id=' + encodeURIComponent(r.order.id); }
+    try { await startPay(r.payment); } catch (e) { leftPay(r.order.id, e); }
   }
   // ---- HSRP: all-inclusive package priced by vehicle type ----
   let HS = null;
@@ -603,7 +634,7 @@ if (APP) {
       }
       if (r.canPay && !paid) {
         const b = $('#odpay'); b.hidden = false; b.textContent = `Pay ₹${Number(o.amount).toLocaleString('en-IN')} now`;
-        b.addEventListener('click', async () => { b.disabled = true; const p = await api(`/api/orders/${encodeURIComponent(o.id)}/pay`, { method: 'POST' }); if (p.paid) return location.reload(); if (!p.ok) { b.disabled = false; $('#oderr').textContent = p.error || 'Could not open payment.'; return; } try { await startPay(p.payment); } catch (_) { b.disabled = false; } });
+        b.addEventListener('click', async () => { b.disabled = true; const p = await api(`/api/orders/${encodeURIComponent(o.id)}/pay`, { method: 'POST' }); if (p.paid) return location.reload(); if (!p.ok) { b.disabled = false; $('#oderr').textContent = p.error || 'Could not open payment.'; return; } try { await startPay(p.payment); } catch (e) { b.disabled = false; $('#oderr').textContent = (e && e.message && !/^load /.test(e.message)) ? e.message : 'Could not open payment. Please try again.'; } });
       }
       if (!rent) $('#odgovnote').textContent = 'Government fee, if any, is paid at actual on the official portal.';
       if (free) $('#odpaycard').hidden = true;
