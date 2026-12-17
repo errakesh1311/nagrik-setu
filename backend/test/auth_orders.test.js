@@ -253,7 +253,10 @@ test('admin stats: money per day, and enquiries apart from order leads', async (
   const H = { Authorization: 'Bearer ' + process.env.ADMIN_TOKEN };
   const o = await (await fetch(base + '/api/admin/orders', { headers: H })).json();
   assert.equal(o.ok, true);
-  assert.equal(o.stats.series.length, 14);
+  assert.equal(o.stats.series.length, 30);
+  assert.ok(Array.isArray(o.stats.bysvc) && 'conversion' in o.stats && 'avg' in o.stats);
+  const cu = await (await fetch(base + '/api/admin/customers', { headers: H })).json();
+  assert.equal(cu.ok, true); assert.ok(cu.customers.length >= 1 && 'spent' in cu.customers[0]);
   assert.ok('revenue_today' in o.stats && 'revenue_month' in o.stats && Array.isArray(o.stats.top));
   const all = (await (await fetch(base + '/api/leads?limit=500', { headers: H })).json()).leads;
   const enq = (await (await fetch(base + '/api/leads?kind=enquiry&limit=500', { headers: H })).json()).leads;

@@ -40,6 +40,11 @@ router.get('/orders', admin, async (req, res) => {
   } catch (e) { fail(res, e, 'orders'); }
 });
 
+router.get('/customers', admin, async (req, res) => {
+  try { res.set('Cache-Control', 'no-store').json({ ok: true, customers: await orders.customers({ q: String(req.query.q || '').slice(0, 80) }) }); }
+  catch (e) { fail(res, e, 'customers'); }
+});
+
 router.get('/orders/:id', admin, async (req, res) => {
   try { const o = await orders.get(req.params.id); if (!o) return res.status(404).json({ ok: false, error: 'Order not found.' }); res.set('Cache-Control', 'no-store').json({ ok: true, order: o }); }
   catch (e) { fail(res, e, 'order'); }

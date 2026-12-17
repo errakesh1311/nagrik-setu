@@ -62,8 +62,8 @@ async function setFields(id, f) {
 }
 
 // For the team: newest first, with simple filters
-async function listAll({ status = '', progress = '', q = '', limit = 200 } = {}) {
-  limit = Math.min(Math.max(Number(limit) || 200, 1), 500);
+async function listAll({ status = '', progress = '', q = '', limit = 200, internal = false } = {}) {
+  limit = Math.min(Math.max(Number(limit) || 200, 1), internal ? 5000 : 500);
   const p = await db();
   let rows;
   if (p) {
@@ -91,14 +91,16 @@ async function stats() {
   const rs = l => l.reduce((s, r) => s + Number(r.amount_paise), 0) / 100;
   const today = istDay(new Date().toISOString()), month = today.slice(0, 7);
   const payDay = r => istDay(r.paid_at || r.created_at);
-  // last 14 days, oldest first, for the chart
+  // last 30 days, oldest first, for the chart (the admin shows 7 / 14 / 30)
   const series = [];
-  for (let i = 13; i >= 0; i--) {
+  for (let i = 29; i >= 0; i--) {
     const d = istDay(new Date(Date.now() - i * 864e5).toISOString());
     const pd = paid.filter(r => payDay(r) === d);
     series.push({ d, orders: all.filter(r => istDay(r.created_at) === d).length, paid: pd.length, revenue: rs(pd) });
   }
-  const by = {}; paid.filter(r => Date.now() - new Date(String(r.paid_at || r.created_at).replace(' ', 'T') + 'Z') < 30 * 864e5).forEach(r => { by[r.title] = (by[r.title] || 0) + 1; });
+  const recent = paid.filter(r => Date.now() - new Date(String(r.paid_at || r.created_at).replace(' ', 'T') + 'Z') < 30 * 864e5);
+  const by = {}, money = {}; recent.forEach(r => { by[r.title] = (by[r.title] || 0) + 1; money[r.title] = (money[r.title] || 0) + Number(r.amount_paise) / 100; });
+  const charged = all.filter(r => Number(r.amount_paise) > 0 && r.status !== 'cancelled');
   return { total: all.length, paid: paid.length, open: open.length, waiting: all.filter(r => r.progress === 'waiting' && r.status !== 'cancelled').length,
     unpaid: all.filter(r => ['created', 'pending', 'failed'].includes(r.status) && Number(r.amount_paise) > 0).length,
     completed: all.filter(r => r.progress === 'completed').length,
@@ -106,7 +108,31 @@ async function stats() {
     today: all.filter(r => istDay(r.created_at) === today).length,
     revenue: rs(paid), revenue_today: rs(paid.filter(r => payDay(r) === today)), revenue_month: rs(paid.filter(r => payDay(r).slice(0, 7) === month)),
     paid_month: paid.filter(r => payDay(r).slice(0, 7) === month).length,
-    series, top: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([title, n]) => ({ title, n })) };
+    series, top: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([title, n]) => ({ title, n })),
+    // money per service, last 30 days
+    bysvc: Object.entries(money).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([title, revenue]) => ({ title, revenue, n: by[title] })),
+    revenue_30: rs(recent), paid_30: recent.length,
+    avg: paid.length ? Math.round(rs(paid) / paid.length) : 0,
+    // share of paid-service orders that got paid
+    conversion: charged.length ? Math.round(charged.filter(r => r.status === 'paid').length / charged.length * 100) : 0,
+    week: rs(paid.filter(r => Date.now() - new Date(String(r.paid_at || r.created_at).replace(' ', 'T') + 'Z') < 7 * 864e5)) };
 }
 
-module.exports = { create, get, listForUser, setFields, listAll, stats };
+// People who ordered, newest first: orders, money paid, last order. Built from orders (no extra table).
+async function customers({ q = '', limit = 300 } = {}) {
+  const list = await listAll({ limit: 5000, internal: true });
+  const m = new Map();
+  for (const o of list) {
+    const c = o.contact || {}, key = o.user_id || c.phone || c.email || o.id;
+    const x = m.get(key) || { user_id: o.user_id || null, name: '', phone: '', email: '', orders: 0, paid: 0, spent: 0, last: '', services: [] };
+    x.orders++; if (o.status === 'paid') { x.paid++; x.spent += Number(o.amount) || 0; }
+    if (!x.last || String(o.created_at) > String(x.last)) { x.last = o.created_at; x.name = c.name || x.name; x.phone = c.phone || x.phone; x.email = c.email || x.email; x.state = o.state || x.state; }
+    if (!x.services.includes(o.title)) x.services.push(o.title);
+    m.set(key, x);
+  }
+  const t = String(q).toLowerCase().trim();
+  return [...m.values()].filter(x => !t || [x.name, x.phone, x.email, x.services.join(' ')].join(' ').toLowerCase().includes(t))
+    .sort((a, b) => String(b.last).localeCompare(String(a.last))).slice(0, Math.min(Number(limit) || 300, 1000));
+}
+
+module.exports = { customers, create, get, listForUser, setFields, listAll, stats };

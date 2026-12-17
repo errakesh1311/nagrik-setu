@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#0a0f1e">
 <title>Admin · BharatScheme</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23fcd209'/%3E%3Cpath d='M7 27c5-11 21-11 26 0' stroke='%23022b50' stroke-width='3.4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M6 30.5h28' stroke='%23022b50' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=4">
+<link rel="stylesheet" href="admin.css?v=6">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -27,6 +27,9 @@
   <symbol id="i-wa" viewBox="0 0 24 24"><path d="M4 20l1.4-4A8 8 0 1 1 8.6 19z"/><path d="M9 9.5c.5 2 2.5 4 4.5 4.5l1-1.2 2 1-.5 1.4c-3.5.3-7.5-3.7-7.2-7.2l1.4-.5 1 2z"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 13.8c1.8.7 3 2.5 3.5 5.2"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h12M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-rupee" viewBox="0 0 24 24"><path d="M7 5h10M7 9h10M9 5c4 0 5 2 5 4s-1.5 4-5 4H7l7 7"/></symbol>
 </svg>
 
 <section id="login" class="login" hidden>
@@ -49,6 +52,7 @@
       <button type="button" data-view="overview" class="on"><svg><use href="#i-home"/></svg>Overview</button>
       <button type="button" data-view="orders"><svg><use href="#i-orders"/></svg>Orders<span class="nb" data-count="orders" hidden></span></button>
       <button type="button" data-view="leads"><svg><use href="#i-leads"/></svg>Enquiries<span class="nb" data-count="leads" hidden></span></button>
+      <button type="button" data-view="customers"><svg><use href="#i-users"/></svg>Customers</button>
     </nav>
     <div class="setup" id="setup" aria-label="What is switched on"></div>
     <div class="sfoot">
@@ -75,6 +79,7 @@
         <div><h1 id="hello">Overview</h1><p id="today"></p></div>
         <button type="button" class="btn sec" data-refresh><svg><use href="#i-refresh"/></svg><span>Refresh</span></button>
       </div>
+      <div class="money" id="money"></div>
       <div class="kpis" id="kpis"></div>
       <div class="ogrid">
         <div class="card">
@@ -83,11 +88,11 @@
         </div>
         <div class="col">
           <div class="card">
-            <div class="ch"><h2>Money collected</h2><span class="sub">Last 14 days</span></div>
+            <div class="ch"><h2>Money collected</h2><div class="rng" id="rng"><button type="button" data-r="7">7D</button><button type="button" data-r="14" class="on">14D</button><button type="button" data-r="30">30D</button></div></div>
             <div id="chart" class="chart"></div>
           </div>
           <div class="card">
-            <div class="ch"><h2>Top services</h2><span class="sub">Paid orders, 30 days</span></div>
+            <div class="ch"><h2>Earnings by service</h2><span class="sub">Last 30 days</span></div>
             <div id="topsvc" class="topsvc"></div>
           </div>
         </div>
@@ -105,6 +110,19 @@
         <label class="search"><svg><use href="#i-search"/></svg><input id="oq" type="search" placeholder="Order ID, name, phone, email"></label>
       </div>
       <div class="card list" id="olist" aria-live="polite"></div>
+    </section>
+
+    <!-- CUSTOMERS -->
+    <section id="v-customers" class="view" hidden>
+      <div class="vh">
+        <div><h1>Customers</h1><p>Everyone who placed an order</p></div>
+        <button type="button" class="btn sec" data-refresh><svg><use href="#i-refresh"/></svg><span>Refresh</span></button>
+      </div>
+      <div class="bar">
+        <div class="cstats" id="cstats"></div>
+        <label class="search"><svg><use href="#i-search"/></svg><input id="cq" type="search" placeholder="Name, phone, email, service"></label>
+      </div>
+      <div class="card list" id="clist" aria-live="polite"></div>
     </section>
 
     <!-- LEADS -->
@@ -129,6 +147,7 @@
     <button type="button" data-view="overview" class="on"><svg><use href="#i-home"/></svg>Overview</button>
     <button type="button" data-view="orders"><svg><use href="#i-orders"/></svg>Orders<span class="nb" data-count="orders" hidden></span></button>
     <button type="button" data-view="leads"><svg><use href="#i-leads"/></svg>Enquiries<span class="nb" data-count="leads" hidden></span></button>
+    <button type="button" data-view="customers"><svg><use href="#i-users"/></svg>Customers</button>
   </nav>
 </div>
 
@@ -141,6 +160,6 @@
 
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="tip" class="tip" hidden></div>
-<script src="admin.js?v=5"></script>
+<script src="admin.js?v=6"></script>
 </body>
 </html>

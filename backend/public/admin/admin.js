@@ -98,11 +98,12 @@
     if (view === 'overview') renderOverview();
     if (view === 'orders') renderOrders();
     if (view === 'leads') renderLeads();
+    if (view === 'customers') loadCustomers();
   }
 
   function setView(v) {
     view = v;
-    ['overview', 'orders', 'leads'].forEach(k => { $('#v-' + k).hidden = k !== v; });
+    ['overview', 'orders', 'leads', 'customers'].forEach(k => { $('#v-' + k).hidden = k !== v; });
     $$('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
     try { history.replaceState(null, '', '#' + v); } catch (_) { }
     scrollTo(0, 0); render();
@@ -118,15 +119,21 @@
     $('#hello').textContent = (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
     $('#today').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const todoN = orders.filter(OT.todo[1]).length, waitN = orders.filter(OT.waiting[1]).length, unpaidN = orders.filter(OT.unpaid[1]).length;
+    const ser = OS.series || [], last14 = ser.slice(-14).map(s => s.revenue);
+    const spark = vals => { const mx = Math.max(1, ...vals), w = 90, h = 34; const pts = vals.map((v, i) => `${(i / Math.max(1, vals.length - 1) * w).toFixed(1)},${(h - 3 - v / mx * (h - 6)).toFixed(1)}`); return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="M${pts.join(' L')}"/></svg>`; };
+    $('#money').innerHTML = [
+      ['hero', 'Collected today', inr(OS.revenue_today), `${(ser[ser.length - 1] || {}).paid || 0} paid today`, spark(last14)],
+      ['', 'Last 7 days', inr(OS.week), `${inr(OS.revenue_month)} this month`, ''],
+      ['', 'All time', inr(OS.revenue), `${OS.paid || 0} paid orders`, ''],
+      ['', 'Average order', OS.avg ? inr(OS.avg) : '–', `${OS.conversion || 0}% of orders get paid`, '']
+    ].map(([c, l, v, s2, sp]) => `<div class="mcard ${c}"><small>${l}</small><b>${v}</b><span>${s2}</span>${sp}</div>`).join('');
     const k = [
-      ['money', 'Collected today', inr(OS.revenue_today), `${inr(OS.revenue_month)} this month`, 'orders:all'],
-      ['money', 'All time', inr(OS.revenue), `${OS.paid || 0} paid orders`, 'orders:all'],
-      ['k-todo', 'Orders to do', todoN, `${OS.fresh || 0} not started yet`, 'orders:todo'],
-      ['k-wait', 'Waiting on customer', waitN, 'They owe us a document', 'orders:waiting'],
-      ['k-unpaid', 'Not paid yet', unpaidN, 'Follow up on WhatsApp', 'orders:unpaid'],
-      ['k-lead', 'New enquiries', LS.enquiry_new || 0, `${LS.enquiry_today || 0} today`, 'leads:new']
+      ['k-todo', 'orders', 'Orders to do', todoN, `${OS.fresh || 0} not started yet`, 'orders:todo'],
+      ['k-wait', 'refresh', 'Waiting on customer', waitN, 'They owe us a document', 'orders:waiting'],
+      ['k-unpaid', 'rupee', 'Not paid yet', unpaidN, 'Follow up on WhatsApp', 'orders:unpaid'],
+      ['k-lead', 'leads', 'New enquiries', LS.enquiry_new || 0, `${LS.enquiry_today || 0} today`, 'leads:new']
     ];
-    $('#kpis').innerHTML = k.map(([c, l, v, s, go]) => `<button type="button" class="kpi ${c}" data-go="${go}"><small><i></i>${l}</small><b>${v}</b><span>${s}</span></button>`).join('');
+    $('#kpis').innerHTML = k.map(([c, icn, l, v, s2, go]) => `<button type="button" class="kpi ${c}" data-go="${go}"><i>${ic(icn)}</i><div><small>${l}</small><b>${v}</b><span>${s2}</span></div></button>`).join('');
 
     // to do: fresh paid orders, then waiting, then new enquiries
     const rows = [
@@ -138,10 +145,12 @@
     $('#todo').innerHTML = rows.length ? rows.map(r => `<button type="button" class="trow" ${r.id ? `data-oid="${esc(r.id)}"` : `data-lead="${r.lead}"`}><span class="tic ${r.t}">${ic(r.ic)}</span><span class="tx"><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></span><span class="tm">${esc(ago(r.at))}</span>${ic('chev')}</button>`).join('')
       : '<div class="none"><b>All caught up 🎉</b>No new paid orders or enquiries waiting.</div>';
 
-    drawChart(OS.series || []);
-    const top = OS.top || [], mx = Math.max(1, ...top.map(t => t.n));
-    $('#topsvc').innerHTML = top.length ? top.map(t => `<div class="tsr"><span>${esc(t.title)}</span><b>${t.n}</b><i><em style="width:${Math.round(t.n / mx * 100)}%"></em></i></div>`).join('') : '<p class="muted" style="margin:6px 0">No paid orders in the last 30 days yet.</p>';
+    drawChart(ser.slice(-range));
+    const top = OS.bysvc || [], mx = Math.max(1, ...top.map(t => t.revenue));
+    $('#topsvc').innerHTML = top.length ? top.map(t => `<div class="tsr"><span>${esc(t.title)}</span><b>${inr(t.revenue)}<small>${t.n} order${t.n > 1 ? 's' : ''}</small></b><i><em style="width:${Math.max(4, Math.round(t.revenue / mx * 100))}%"></em></i></div>`).join('') : '<p class="muted" style="margin:6px 0">No paid orders in the last 30 days yet.</p>';
   }
+  let range = 14;
+  $('#rng').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; range = Number(b.dataset.r); $$('#rng button').forEach(x => x.classList.toggle('on', x === b)); drawChart((OS.series || []).slice(-range)); });
   $('#v-overview').addEventListener('click', e => {
     const g = e.target.closest('[data-go]');
     if (g) { const [v, t] = g.dataset.go.split(':'); if (v === 'orders') otab = t; else { ltab = t; kind = 'enquiry'; } setView(v); return; }
@@ -156,16 +165,17 @@
     const y = v => T + (H - T - B) * (1 - v / nice), slot = (W - L) / n, bw = Math.min(22, slot * .62);
     const short = v => v >= 1e5 ? (v / 1e5).toFixed(v % 1e5 ? 1 : 0) + 'L' : v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0) + 'k' : String(v);
     const grid = [0, .5, 1].map(f => `<line class="gl" x1="${L}" x2="${W}" y1="${y(nice * f)}" y2="${y(nice * f)}"/><text x="${L - 6}" y="${y(nice * f) + 4}" text-anchor="end">${f ? '₹' + short(nice * f) : '0'}</text>`).join('');
+    const every = n > 20 ? 4 : n > 10 ? 2 : 1;
     const bars = series.map((s, i) => {
       const x = L + slot * i + (slot - bw) / 2, h = Math.max(0, y(0) - y(s.revenue)), d = new Date(s.d + 'T00:00:00');
       const lab = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
       const r = Math.min(4, h / 2, bw / 2);
       const path = h > 0 ? `M${x},${y(0)} V${y(0) - h + r} Q${x},${y(0) - h} ${x + r},${y(0) - h} H${x + bw - r} Q${x + bw},${y(0) - h} ${x + bw},${y(0) - h + r} V${y(0)} Z` : `M${x},${y(0) - 1} h${bw} v1 h-${bw} Z`;
-      return `<g data-tip="${esc(`${lab}: ${inr(s.revenue)} · ${s.paid} paid, ${s.orders} new`)}"><rect class="hit" x="${L + slot * i}" y="${T}" width="${slot}" height="${H - T - B}"/><path class="bar${i === n - 1 ? ' today' : ''}" d="${path}"/>${i % 2 === (n - 1) % 2 ? `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${i === n - 1 ? 'Today' : d.getDate()}</text>` : ''}</g>`;
+      return `<g data-tip="${esc(`${lab}: ${inr(s.revenue)} · ${s.paid} paid, ${s.orders} new`)}"><rect class="hit" x="${L + slot * i}" y="${T}" width="${slot}" height="${H - T - B}"/><path class="bar${i === n - 1 ? ' today' : ''}" d="${path}"/>${(n - 1 - i) % every === 0 ? `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${i === n - 1 ? 'Today' : d.getDate()}</text>` : ''}</g>`;
     }).join('');
     const tot = series.reduce((a, s) => a + s.revenue, 0), cnt = series.reduce((a, s) => a + s.paid, 0);
-    $('#chart').innerHTML = `<div class="csum" style="padding:0 0 8px"><div><small>14-day total</small><b>${inr(tot)}</b></div><div><small>Paid orders</small><b>${cnt}</b></div><div><small>Average order</small><b>${cnt ? inr(Math.round(tot / cnt)) : '–'}</b></div></div>
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Money collected per day, last 14 days">${grid}${bars}</svg>`;
+    $('#chart').innerHTML = `<div class="csum"><div><small>${n}-day total</small><b>${inr(tot)}</b></div><div><small>Paid orders</small><b>${cnt}</b></div><div><small>Average order</small><b>${cnt ? inr(Math.round(tot / cnt)) : '–'}</b></div></div>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Money collected per day, last ${n} days"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b9bff"/><stop offset="1" stop-color="#4f5de8"/></linearGradient></defs>${grid}${bars}</svg>`;
   }
   // hover tooltips for the chart
   document.addEventListener('mousemove', e => {
@@ -183,16 +193,18 @@
     const empty = { todo: ['Nothing to do right now', 'Paid orders that need work show up here.'], waiting: ['No one to chase', 'Orders where you asked the customer for something show up here.'], unpaid: ['No unpaid orders', 'People who started checkout but did not pay show up here.'] }[otab] || ['No orders here', ''];
     $('#olist').innerHTML = l.length ? `<div class="lhead"><span>Order</span><span>Customer</span><span>Amount</span><span>Status</span><span></span></div>` + l.map(o => {
       const c = o.contact || {};
-      return `<button type="button" class="orow${fresh(o) ? ' fresh' : ''}" data-oid="${esc(o.id)}">
+      const wa = c.phone ? `https://wa.me/91${esc(c.phone)}?text=${encodeURIComponent(`Hi ${c.name || ''}, this is BharatScheme about your ${o.title} (order ${o.id}).`)}` : '';
+      return `<div class="orow${fresh(o) ? ' fresh' : ''}" data-oid="${esc(o.id)}" role="button" tabindex="0">
         <span class="t"><b>${esc(o.title)}${o.state ? ` · ${esc(o.state)}` : ''}</b><small>#${esc(o.id)} · ${esc(ago(o.created_at))}</small></span>
         <span class="c"><b>${esc(c.name || 'No name')}</b><small>${esc(c.phone || c.email || '')}</small></span>
         <span class="a">${isFree(o) ? 'Free' : inr(o.amount)}<small>${o.status === 'paid' ? 'paid' : ''}</small></span>
         <span class="s">${o.status === 'paid' || o.status === 'cancelled' ? '' : payChip(o)}${stepChip(o) || (o.status === 'cancelled' ? payChip(o) : '')}</span>
-        ${ic('chev')}</button>`;
+        <span class="qa">${c.phone ? `<a href="tel:+91${esc(c.phone)}" title="Call" data-stop>${ic('phone')}</a><a class="wa" href="${wa}" target="_blank" rel="noopener" title="WhatsApp" data-stop>${ic('wa')}</a>` : ''}<button type="button" title="Open">${ic('chev')}</button></span></div>`;
     }).join('') : `<div class="none"><b>${empty[0]}</b>${empty[1]}</div>`;
   }
   $('#otabs').addEventListener('click', e => { const b = e.target.closest('[data-otab]'); if (b) { otab = b.dataset.otab; renderOrders(); } });
-  $('#olist').addEventListener('click', e => { const r = e.target.closest('[data-oid]'); if (r) openOrder(r.dataset.oid); });
+  $('#olist').addEventListener('click', e => { if (e.target.closest('[data-stop]')) return; const r = e.target.closest('[data-oid]'); if (r) openOrder(r.dataset.oid); });
+  $('#olist').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.orow')) openOrder(e.target.dataset.oid); });
   let oqt; $('#oq').addEventListener('input', e => { clearTimeout(oqt); oqt = setTimeout(async () => { oq = e.target.value.trim(); try { await loadOrders(); renderOrders(); } catch (_) { } }, 300); });
 
   // ---- order panel ----
@@ -215,7 +227,7 @@
     $('#dtitle').textContent = o.title + (o.state ? ' · ' + o.state : '');
     const log = (o.progress_log || []).slice().reverse();
     const ppl = (l, t) => (l || []).map((p, i) => `<div class="w"><small>${t} ${i + 1}</small><span>${esc(p.name)}${p.idType ? ' · ' + esc(p.idType) + (p.idNo ? ' ' + esc(p.idType === 'Aadhaar' ? 'XXXX XXXX ' + p.idNo : p.idNo) : '') : ''}</span><br><span style="font-weight:400">${esc(p.address || '')}</span></div>`).join('');
-    const stepNow = o.progress || 'received';
+    const stepNow = o.progress || 'received', keys = Object.keys(STEPS), nxt = keys[keys.indexOf(stepNow) + 1];
     $('#dbody').innerHTML = `
       <div class="chips">${payChip(o)}${stepChip(o)}<span class="st mute">Placed ${esc(when(o.created_at))}</span></div>
       <div class="dsec"><h3>Customer</h3>
@@ -223,6 +235,7 @@
         ${c.email ? `<div class="w"><small>Email</small><span>${esc(c.email)}</span></div>` : ''}${o.delivery_address ? `<div class="w"><small>Delivery / fitment address</small><span>${esc(o.delivery_address)}</span></div>` : ''}</div>
         ${phoneLinks(c.phone, `Hi ${c.name || ''}, this is BharatScheme about your ${o.title} (order ${o.id}).`, c.email)}
       </div>
+      ${live(o) && nxt ? `<div class="nextbox"><div><small>Next step for this order</small><b>${esc(STEPS[nxt])}</b></div><button type="button" class="btn indigo" id="dnext" data-next="${nxt}">${ic('next')}Move to next</button></div>` : ''}
       ${o.status === 'cancelled' ? '' : `<div class="dsec"><h3>Update the customer</h3>
         <div class="steps" id="dsteps">${Object.entries(STEPS).map(([k, v]) => `<button type="button" data-step="${k}" class="${k === stepNow ? 'on' : ''}">${esc(v)}</button>`).join('')}</div>
         ${unpaid ? '<p class="muted" style="font-size:12.5px;margin:8px 0 0">Not paid yet. The customer sees steps only after payment.</p>' : ''}
@@ -247,6 +260,13 @@
     const s = e.target.closest('[data-step]'); if (s) { $$('#dsteps button').forEach(b => b.classList.toggle('on', b === s)); return; }
     const q = e.target.closest('[data-q]'); if (q) { const m = $('#dmsg'); m.value = q.dataset.q; m.focus(); return; }
     const id = cur.id;
+    const nb = e.target.closest('#dnext');
+    if (nb) {
+      nb.disabled = true;
+      const msg = { in_review: 'We are checking your details and documents.', waiting: 'We need a document from you. We will message you on WhatsApp.', processing: 'We have started work on your application.', ready: 'Your document is ready.', completed: 'Your order is complete. Thank you for choosing BharatScheme.' }[nb.dataset.next] || '';
+      await patchOrder(id, { progress: nb.dataset.next, note: msg, notify: !!(cur.contact && cur.contact.email) }, 'Moved to ' + STEPS[nb.dataset.next]);
+      return;
+    }
     if (e.target.closest('#dsave')) {
       const b = $('#dsave'); b.disabled = true;
       await patchOrder(id, { progress: $('#dsteps .on')?.dataset.step || 'received', note: $('#dmsg').value.trim(), notify: $('#dnotify').checked }, 'Update saved');
@@ -263,6 +283,28 @@
       refresh(true);
     } catch (e) { if (e.message !== '401') toast('Could not save: ' + e.message); }
   }
+
+  // ============ CUSTOMERS ============
+  let cq = '', customersList = [];
+  async function loadCustomers() {
+    if (!customersList.length) $('#clist').innerHTML = '<div class="skel"></div><div class="skel"></div>';
+    try { customersList = (await api('/api/admin/customers?' + new URLSearchParams({ q: cq }))).customers || []; renderCustomers(); }
+    catch (e) { if (e.message !== '401') $('#clist').innerHTML = `<div class="none"><b>Could not load customers</b>${esc(e.message)}</div>`; }
+  }
+  function renderCustomers() {
+    const l = customersList, spent = l.reduce((a, x) => a + x.spent, 0), rep2 = l.filter(x => x.orders > 1).length;
+    $('#cstats').innerHTML = [['Customers', l.length], ['Paid in total', inr(spent)], ['Came back', rep2]].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
+    const initials = n => (n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    $('#clist').innerHTML = l.length ? l.map(x => `<div class="crow">
+      <span class="av">${esc(initials(x.name))}</span>
+      <span><b>${esc(x.name || 'No name')}</b><small>${esc(x.phone ? '+91 ' + x.phone : x.email || '')}${x.state ? ' · ' + esc(x.state) : ''}</small></span>
+      <span class="svcs"><small>${esc(x.services.slice(0, 3).join(', '))}${x.services.length > 3 ? ' +' + (x.services.length - 3) : ''}</small></span>
+      <span class="n"><b>${x.orders}</b><small>${x.paid} paid</small></span>
+      <span class="n spent"><b>${inr(x.spent)}</b><small class="last">${esc(ago(x.last))}</small></span>
+      <span class="qa">${x.phone ? `<a href="tel:+91${esc(x.phone)}" title="Call">${ic('phone')}</a><a class="wa" target="_blank" rel="noopener" href="https://wa.me/91${esc(x.phone)}?text=${encodeURIComponent(`Hi ${x.name || ''}, this is BharatScheme.`)}" title="WhatsApp">${ic('wa')}</a>` : ''}${x.email ? `<a href="mailto:${esc(x.email)}" title="Email">${ic('mail')}</a>` : ''}</span>
+    </div>`).join('') : `<div class="none"><b>No customers yet</b>${cq ? 'Try another search.' : 'People who place an order show up here.'}</div>`;
+  }
+  let cqt; $('#cq').addEventListener('input', e => { clearTimeout(cqt); cqt = setTimeout(() => { cq = e.target.value.trim(); loadCustomers(); }, 300); });
 
   // ============ LEADS ============
   const STATUS = { new: 'New', contacted: 'Contacted', in_progress: 'In progress', done: 'Done', closed: 'Closed' };
@@ -344,7 +386,7 @@
   function start() {
     setupStatus();
     show('app');
-    const h = location.hash.slice(1); if (['overview', 'orders', 'leads'].includes(h)) view = h;
+    const h = location.hash.slice(1); if (['overview', 'orders', 'leads', 'customers'].includes(h)) view = h;
     setView(view); refresh();
     clearInterval(timer); timer = setInterval(() => { if (!document.hidden && !cur) refresh(true); }, 60000);
   }
