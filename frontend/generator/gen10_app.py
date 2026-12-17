@@ -80,7 +80,9 @@ def app_pages():
    <div class="apph1"><div><h1 id="odtitle"></h1><p>Order <b id="odid"></b> · placed <span id="oddate"></span></p></div><span class="appst" id="odstat"></span></div>
    <div class="odg">
     <div>
+     <div class="odwait" id="odwait" hidden><b>We need something from you</b><p></p><a class="btn" data-owa href="#">Reply on WhatsApp</a></div>
      <div class="appcard"><b class="appct">Progress</b><ol class="odtl" id="odtl"></ol></div>
+     <div class="appcard" id="odupc" hidden><b class="appct">Updates from our team</b><ul class="odup" id="odup"></ul></div>
      <div class="appcard" id="odnotec" hidden><b class="appct">Your note</b><p class="odnotep" id="odnote"></p></div>
      <div class="appcard" id="oddraftc"><b class="appct">Your draft</b><div class="oddoc"><div class="pgwrap" id="odpw"><div class="pages" id="odpages"></div></div></div>
       <div class="odact2"><button class="btn gh" type="button" id="odpdf">Download draft PDF</button><a class="btn gh" href="rent-agreement-create.html">Edit in builder</a></div></div>

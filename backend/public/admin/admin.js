@@ -9,7 +9,7 @@
   const toast = msg => { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => t.hidden = true, 2200); };
 
   async function api(path, opts = {}) {
-    const r = await fetch(API + path, { ...opts, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, ...(opts.headers || {}) } });
+    const r = await fetch((path.startsWith('/api/') ? location.origin : API) + path, { ...opts, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, ...(opts.headers || {}) } });
     if (r.status === 401) { logout('Wrong or expired token.'); throw new Error('401'); }
     const ct = r.headers.get('content-type') || '';
     const body = ct.includes('json') ? await r.json() : await r.blob();
@@ -98,7 +98,109 @@
     show('login'); $('#lerr').textContent = msg || ''; $('#tok').value = ''; $('#tok').focus();
   }
 
-  function start() { show('app'); load(); clearInterval(timer); timer = setInterval(() => document.hidden || load(true), 60000); }
+  function start() { show('app'); load(); loadOrders(true); clearInterval(timer); timer = setInterval(() => { if (document.hidden) return; view === 'orders' ? loadOrders(true) : load(true); }, 60000); }
+
+  // ================= ORDERS =================
+  let view = 'leads', otab = 'paid', oprog = '', oq = '', olist = [], STEPS = {};
+  const OTABS = [['paid', 'Paid'], ['unpaid', 'Waiting for payment'], ['free', 'Free requests'], ['cancelled', 'Cancelled'], ['', 'All']];
+  const PAY = { created: 'Not paid', pending: 'Payment started', paid: 'Paid', failed: 'Payment failed', cancelled: 'Cancelled' };
+  const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+  const when = s => { const d = new Date(/Z$|[+-]\d\d:?\d\d$/.test(String(s)) ? s : String(s).replace(' ', 'T') + 'Z'); return isNaN(d) ? s : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); };
+  const isFree = o => !(Number(o.amount) > 0);
+  const owa = o => `Hi ${o.contact?.name || ''}, this is BharatScheme about your ${o.title} (order ${o.id}).`;
+
+  function setView(v) {
+    view = v; $('#leadsview').hidden = v !== 'leads'; $('#ordersview').hidden = v !== 'orders';
+    document.querySelectorAll('#views [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+    $('#export').hidden = v !== 'leads';
+    if (v === 'orders') loadOrders(); else load();
+  }
+  $('#views').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+
+  async function loadOrders(quiet) {
+    try {
+      const qs = new URLSearchParams({ limit: 300 });
+      if (otab === 'paid' || otab === 'cancelled') qs.set('status', otab);
+      if (oprog) qs.set('progress', oprog); if (oq) qs.set('q', oq);
+      const r = await api('/api/admin/orders?' + qs);
+      STEPS = r.steps || {};
+      if ($('#oprog').options.length === 1) Object.entries(STEPS).forEach(([k, v]) => $('#oprog').insertAdjacentHTML('beforeend', `<option value="${k}">${esc(v)}</option>`));
+      let l = r.orders;
+      if (otab === 'unpaid') l = l.filter(o => ['created', 'pending', 'failed'].includes(o.status) && !isFree(o));
+      if (otab === 'free') l = l.filter(o => isFree(o) && o.status !== 'cancelled');
+      olist = l;
+      const s = r.stats || {};
+      $('#ostats').innerHTML = [['open', 'Open (to do)', true], ['waiting', 'Waiting for customer'], ['unpaid', 'Not paid yet'], ['paid', 'Paid orders'], ['revenue', 'Collected', false, inr(s.revenue)]]
+        .map(([k, lab, hot, val]) => `<div class="stat${hot ? ' hot' : ''}"><b>${val ?? (s[k] ?? 0)}</b><span>${lab}</span></div>`).join('');
+      $('#opencount').hidden = !s.open; $('#opencount').textContent = s.open || '';
+      $('#otabs').innerHTML = OTABS.map(([k, lab]) => `<button type="button" class="tab${otab === k ? ' on' : ''}" data-otab="${k}">${lab}</button>`).join('');
+      if (view === 'orders') renderOrders();
+    } catch (e) { if (e.message !== '401' && !quiet) toast('Could not load orders: ' + e.message); }
+  }
+
+  function renderOrders() {
+    $('#oempty').hidden = olist.length > 0;
+    $('#olist').innerHTML = olist.map(o => {
+      const c = o.contact || {}, unpaid = o.status !== 'paid' && o.status !== 'cancelled' && !isFree(o);
+      const log = (o.progress_log || []).slice().reverse();
+      return `<article class="lead order${o.status === 'paid' && (!o.progress || o.progress === 'received') ? ' is-new' : ''}" data-oid="${esc(o.id)}">
+        <div>
+          <h3>${esc(c.name || 'No name')} <span class="pill">#${esc(o.id)}</span></h3>
+          <div class="meta">${esc(when(o.created_at))}${o.state ? ' · ' + esc(o.state) : ''}</div>
+          <div class="acts">
+            ${c.phone ? `<a class="call" href="tel:+91${esc(c.phone)}">📞 ${esc(c.phone)}</a><a class="wa" target="_blank" rel="noopener" href="https://wa.me/91${esc(c.phone)}?text=${encodeURIComponent(owa(o))}">WhatsApp</a>` : ''}
+            ${c.email ? `<a class="call" href="mailto:${esc(c.email)}">✉ ${esc(c.email)}</a>` : ''}
+          </div>
+        </div>
+        <div>
+          <div class="svc">${esc(o.title)} <span class="amt">${isFree(o) ? 'Free' : inr(o.amount)}</span> <span class="pay p-${esc(o.status)}">${isFree(o) && o.status === 'created' ? 'Free request' : PAY[o.status] || o.status}</span></div>
+          <div class="det">${(o.items || []).map(i => `${esc(i.label)} ${inr(i.amount)}`).join(' · ')}</div>
+          ${o.delivery_address ? `<div class="det">📦 ${esc(o.delivery_address)}</div>` : ''}
+          ${o.draft && o.draft.note ? `<div class="det">📝 ${esc(o.draft.note)}</div>` : ''}
+          ${o.payment_ref ? `<div class="pg">Payment ref: ${esc(o.payment_ref)}</div>` : ''}
+          ${o.has_draft && o.service === 'rent-agreement' ? `<button type="button" class="lnkb" data-act="draft">View agreement details</button><div class="draftbox" hidden></div>` : ''}
+          ${log.length ? `<ul class="hist">${log.map(h => `<li><b>${esc(STEPS[h.step] || h.step)}</b> <span>${esc(when(h.at))}${h.by === 'team' ? '' : ' · auto'}</span>${h.note ? `<p>${esc(h.note)}</p>` : ''}</li>`).join('')}</ul>` : ''}
+        </div>
+        <div class="side">
+          ${o.status === 'cancelled' ? '<p class="muted">This order is cancelled.</p>' : `
+          <label class="mini">Work step (customer sees this)</label>
+          <select data-act="progress" aria-label="Work step">${Object.entries(STEPS).map(([k, v]) => `<option value="${k}"${k === (o.progress || 'received') ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>
+          <textarea data-act="msg" maxlength="500" placeholder="Message to the customer (optional), e.g. Please send the tenant's Aadhaar on WhatsApp"></textarea>
+          <label class="chk"><input type="checkbox" data-act="notify"${c.email ? ' checked' : ' disabled'}> Email the customer${c.email ? '' : ' (no email)'}</label>
+          <button type="button" class="btn y" data-act="save">Save update</button>
+          ${unpaid ? `<div class="row2"><button type="button" class="btn gh" data-act="markpaid">Mark paid (offline)</button><button type="button" class="btn gh" data-act="cancel">Cancel order</button></div>` : ''}`}
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  async function patchOrder(id, body, okMsg) {
+    try { const r = await api('/api/admin/orders/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify(body) }); toast(okMsg + (r.mailed ? ' · email sent' : '')); loadOrders(true); }
+    catch (e) { if (e.message !== '401') toast('Could not save: ' + e.message); }
+  }
+  const DK = [['kind', 'Type'], ['city', 'City'], ['state', 'State'], ['address', 'Property'], ['rent', 'Rent ₹'], ['deposit', 'Deposit ₹'], ['start', 'Start'], ['months', 'Months'], ['due', 'Rent due day'], ['notice', 'Notice (months)'], ['lockin', 'Lock-in (months)'], ['escalation', 'Yearly increase %'], ['furnished', 'Furnishing'], ['custom', 'Extra clauses']];
+  $('#olist').addEventListener('click', async e => {
+    const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'SELECT' || b.tagName === 'TEXTAREA' || b.type === 'checkbox') return;
+    const card = b.closest('[data-oid]'), id = card.dataset.oid;
+    if (b.dataset.act === 'save') {
+      const msg = card.querySelector('[data-act=msg]').value.trim();
+      b.disabled = true; await patchOrder(id, { progress: card.querySelector('[data-act=progress]').value, note: msg, notify: card.querySelector('[data-act=notify]').checked }, 'Update saved'); b.disabled = false;
+    }
+    if (b.dataset.act === 'markpaid') { const ref = prompt('Mark this order as paid. Payment reference (UPI ref / cash / note):', 'UPI '); if (ref === null) return; patchOrder(id, { status: 'paid', ref: ref.trim() || 'manual' }, 'Marked as paid'); }
+    if (b.dataset.act === 'cancel') { if (!confirm('Cancel this order? The customer will see it as cancelled.')) return; patchOrder(id, { status: 'cancelled' }, 'Order cancelled'); }
+    if (b.dataset.act === 'draft') {
+      const box = card.querySelector('.draftbox'); if (!box.hidden) { box.hidden = true; return; }
+      try {
+        const r = await api('/api/admin/orders/' + encodeURIComponent(id)), d = r.order.draft || {};
+        const ppl = (l, t) => (l || []).map((p, i) => `<div><small>${t} ${i + 1}</small><span>${esc(p.name)}${p.idType ? ' · ' + esc(p.idType) : ''}<br>${esc(p.address || '')}</span></div>`).join('');
+        box.innerHTML = DK.filter(([k]) => d[k]).map(([k, lab]) => `<div><small>${lab}</small><span>${esc(d[k])}</span></div>`).join('') + ppl(d.landlords, 'Landlord') + ppl(d.tenants, 'Tenant');
+        box.hidden = false;
+      } catch (err) { if (err.message !== '401') toast('Could not load details'); }
+    }
+  });
+  $('#otabs').addEventListener('click', e => { const b = e.target.closest('[data-otab]'); if (!b) return; otab = b.dataset.otab; loadOrders(); });
+  $('#oprog').addEventListener('change', e => { oprog = e.target.value; loadOrders(); });
+  let oqt; $('#oq').addEventListener('input', e => { clearTimeout(oqt); oqt = setTimeout(() => { oq = e.target.value.trim(); loadOrders(); }, 300); });
 
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault(); token = $('#tok').value.trim(); if (!token) return;

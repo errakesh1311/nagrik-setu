@@ -10,8 +10,9 @@ const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'bs-test-'));
 Object.assign(process.env, {
   DATA_DIR: DATA, DB_HOST: '', NODE_ENV: 'test', SMS_PROVIDER: 'console', AUTH_SECRET: 'test-secret',
   ALLOWED_ORIGINS: 'http://site.test', CASHFREE_APP_ID: 'app', CASHFREE_SECRET_KEY: 'cf-secret', CASHFREE_ENV: 'sandbox',
-  SITE_URL: 'https://bharatscheme.com', API_URL: 'https://api.bharatscheme.com', ADMIN_TOKEN: 'admintoken'
+  SITE_URL: 'https://bharatscheme.com', API_URL: 'https://api.bharatscheme.com', ADMIN_TOKEN: 'admintoken', ESIGN_ENABLED: 'true', ADMIN_EMAIL: 'team@bharatscheme.test'
 });
+const mailer = require('../src/lib/mailer');
 
 const cashfree = require('../src/lib/cashfree');
 const sms = require('../src/lib/sms');
@@ -113,6 +114,45 @@ test('order status stays unpaid until Cashfree says PAID', async () => {
   assert.equal(r.body.order.status, 'paid');
   const leads = await store.listLeads({});
   assert.equal(leads[0].status, 'in_progress'); assert.match(leads[0].notes, /PAID Rs 622/);
+  // work step starts, and the team and the customer get emails
+  assert.equal(r.body.order.progress, 'received');
+  await new Promise(res => setTimeout(res, 50));
+  assert.ok(mailer.devMails.some(m => m.to.includes('team@bharatscheme.test') && /New order, waiting for payment/.test(m.subject)));
+  assert.ok(mailer.devMails.some(m => m.to.includes('team@bharatscheme.test') && /Payment received/.test(m.subject)));
+  assert.ok(mailer.devMails.some(m => m.to.includes('neha@example.com') && /Payment received/.test(m.subject)));
+});
+
+test('admin: list orders, update the work step with a message, customer sees it', async () => {
+  const A = { Authorization: 'Bearer admintoken' };
+  assert.equal((await req('/api/admin/orders')).status, 401);
+  const l = await req('/api/admin/orders?status=paid', { headers: A });
+  assert.equal(l.status, 200); assert.ok(l.body.orders.some(o => o.id === orderId)); assert.ok(l.body.steps.waiting);
+  assert.equal(l.body.orders.find(o => o.id === orderId).draft, undefined);
+  const full = await req('/api/admin/orders/' + orderId, { headers: A });
+  assert.equal(full.body.order.draft.city, 'Noida');
+  assert.equal((await req('/api/admin/orders/' + orderId, { method: 'PATCH', headers: A, body: { progress: 'hacked' } })).status, 400);
+  assert.equal((await req('/api/admin/orders/' + orderId, { method: 'PATCH', headers: A, body: { status: 'created' } })).status, 400);
+  const before = mailer.devMails.length;
+  const u = await req('/api/admin/orders/' + orderId, { method: 'PATCH', headers: A, body: { progress: 'waiting', note: "Please send the tenant's ID on WhatsApp", notify: true } });
+  assert.equal(u.status, 200); assert.equal(u.body.order.progress, 'waiting');
+  assert.equal(mailer.devMails.length, before + 1); assert.match(mailer.devMails.at(-1).subject, /Waiting for you/);
+  const mine = await req('/api/orders/' + orderId);
+  assert.equal(mine.body.order.progress, 'waiting');
+  assert.equal(mine.body.order.progress_log.at(-1).note, "Please send the tenant's ID on WhatsApp");
+  const list = await req('/api/orders/mine');
+  assert.equal(list.body.orders.find(o => o.id === orderId).progress, 'waiting');
+});
+
+test('admin: mark an unpaid order as paid offline, and cancel another', async () => {
+  const A = { Authorization: 'Bearer admintoken' };
+  const o1 = await req('/api/orders', { method: 'POST', body: { service: 'rent-agreement', draft, contact: { name: 'Neha Gupta' } } });
+  const p = await req('/api/admin/orders/' + o1.body.order.id, { method: 'PATCH', headers: A, body: { status: 'paid', ref: 'UPI 1234' } });
+  assert.equal(p.body.order.status, 'paid'); assert.equal(p.body.order.payment_ref, 'UPI 1234'); assert.equal(p.body.order.progress, 'received');
+  const o2 = await req('/api/orders', { method: 'POST', body: { service: 'rent-agreement', draft, contact: { name: 'Neha Gupta' } } });
+  const c = await req('/api/admin/orders/' + o2.body.order.id, { method: 'PATCH', headers: A, body: { status: 'cancelled' } });
+  assert.equal(c.body.order.status, 'cancelled');
+  const st = await req('/api/admin/orders', { headers: A });
+  assert.ok(st.body.stats.paid >= 2);
 });
 
 test('another user cannot see the order', async () => {

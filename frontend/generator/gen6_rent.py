@@ -1,3 +1,6 @@
+# Aadhaar eSign is sold only when the backend has ESIGN_ENABLED=true. Set this True at the same time.
+ESIGN_LIVE = False
+ESOON = '' if ESIGN_LIVE else ' <span class="soon">Coming soon</span>'
 # v7: rent agreement landing page (guide + sticky start card) and a full-screen builder with a live A4 preview.
 # All wording is our own. The builder logic lives in assets/rent.js.
 
@@ -145,7 +148,7 @@ def rent_page():
   <h1>Rent Agreement with e-Stamp Paper</h1>
   <p class="rh2p">{f"Starting from <b>{fee('start')}</b> + stamp duty" if fee('start') else "Clear upfront price · stamp duty at actual cost"}</p>
   <p class="rh2d">Make your rent agreement online and watch the draft build as you type. We check it, add e-stamp paper of the right value for your state, and send it as a PDF or a printed copy at your door.</p>
-  <div class="rh2b"><span><i>📜</i>e-Stamp paper</span><span><i>🚚</i>Doorstep delivery</span><span class="rh2esb"><i>{RI['finger']}</i>eSign via Aadhaar</span></div>
+  <div class="rh2b"><span><i>📜</i>e-Stamp paper</span><span><i>🚚</i>Doorstep delivery</span><span class="rh2esb"><i>{RI['finger']}</i>eSign via Aadhaar{ESOON}</span></div>
   <div class="rh2s"><div><b>5 steps</b><span>short form, live draft</span></div><div><b>20+ clauses</b><span>from rent to repairs</span></div><div><b>All states</b><span>and union territories</span></div></div>
  </div><div></div>
 </div></section>
@@ -157,7 +160,7 @@ def rent_page():
   <div class="rfeat">
    <div><i>{RI['live']}</i><b>Watch it being written</b><p>Every answer drops straight into the agreement, so you read exactly what you'll sign.</p></div>
    <div><i>{RI['stamp']}</i><b>Right stamp duty, checked</b><p>We confirm the duty for your state before you pay, so the agreement holds up.</p></div>
-   <div><i>{RI['finger']}</i><b>Sign online with Aadhaar eSign</b><p>Everyone signs with an OTP on their Aadhaar-linked mobile. Or get it printed at your door.</p></div>
+   <div><i>{RI['finger']}</i><b>Sign online with Aadhaar eSign{ESOON}</b><p>Everyone signs with an OTP on their Aadhaar-linked mobile. Or get it printed at your door.</p></div>
    <div><i>{RI['lock']}</i><b>No Aadhaar number, no OTP</b><p>We only ask what goes in the agreement. Your draft stays on your device until you send it.</p></div>
   </div>
 
@@ -185,7 +188,7 @@ def rent_page():
   <div class="rvs"><div class="rvc reg"><div class="rvch"><b>Registered</b><span>Strongest</span></div><div class="rvr"><small>What it is</small><p>Recorded at the sub-registrar, with stamp duty and a registration fee paid</p></div><div class="rvr"><small>Needed for</small><p>12 months or more, and every leave and licence agreement in Maharashtra</p></div><div class="rvr"><small>As evidence</small><p>Strongest: it becomes a public record</p></div><div class="rvr"><small>Visit</small><p>Yes, or biometric e-registration where available</p></div></div><div class="rvc not"><div class="rvch"><b>Notarised</b><span>Common for 11 months</span></div><div class="rvr"><small>What it is</small><p>Signatures attested by a notary on a stamped agreement</p></div><div class="rvr"><small>Needed for</small><p>Commonly used for 11-month agreements</p></div><div class="rvr"><small>As evidence</small><p>Valid if stamped correctly, but not a public record</p></div><div class="rvr"><small>Visit</small><p>Usually yes</p></div></div></div>
   <p>Notarising doesn't replace stamp duty, and it doesn't replace registration where registration is compulsory.</p>
 
-  <h2 id="esign">eSign via Aadhaar: sign without meeting</h2>
+  <h2 id="esign">eSign via Aadhaar: sign without meeting{ESOON}</h2>
   <p>With Aadhaar eSign, the landlord and the tenant can sign the agreement from their own phones, even from different cities. An electronic signature made this way is legally valid under the Information Technology Act, 2000.</p>
   <div class="resg">
    <div><b>1</b><h3>Get the link</h3><p>Each signer gets a secure signing link by SMS or email once the agreement is stamped.</p></div>

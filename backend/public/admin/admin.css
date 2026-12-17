@@ -64,3 +64,24 @@ button,input,select,textarea{font:inherit}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--n);color:#fff;padding:10px 18px;border-radius:999px;font:700 14px var(--hd);box-shadow:0 10px 30px rgba(0,0,0,.25)}
 @media(max-width:900px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.lead{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hide-s{display:none}.muted{display:none}}
+
+/* views + orders */
+.views{display:flex;gap:4px;padding:3px;border-radius:10px;background:rgba(255,255,255,.08);margin-left:18px}
+.views button{border:0;background:transparent;color:#fff;font:700 14px Urbanist,sans-serif;padding:7px 14px;border-radius:8px;cursor:pointer;opacity:.75;display:inline-flex;align-items:center;gap:6px}
+.views button.on{background:#fff;color:#022b50;opacity:1}
+.views .c{background:#fcd209;color:#022b50;border-radius:99px;font-size:11px;padding:1px 7px}
+#oprog{padding:9px 10px;border-radius:9px;border:1px solid #d6dbe4;font:inherit;background:#fff}
+.order .amt{font-weight:800;color:#022b50;margin-left:6px}
+.order .pay{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#eef1f6;color:#475467;margin-left:4px}
+.order .pay.p-paid{background:#e5f6ec;color:#15803d}.order .pay.p-failed,.order .pay.p-cancelled{background:#fdecec;color:#b42318}.order .pay.p-pending{background:#fff4d6;color:#8a6100}
+.order .hist{list-style:none;margin:10px 0 0;padding:0 0 0 12px;border-left:2px solid #e4e8ef;font-size:13px}
+.order .hist li{margin:0 0 8px}.order .hist span{color:#98a2b3;font-size:12px}.order .hist p{margin:3px 0 0;color:#475467}
+.order .mini{display:block;font-size:12px;font-weight:600;color:#667085;margin:0 0 4px}
+.order .side .btn{width:100%;margin-top:6px}
+.order .row2{display:flex;gap:6px}.order .row2 .btn{font-size:13px;padding:8px}
+.order .chk{display:flex;gap:6px;align-items:center;font-size:13px;margin:6px 0 0}
+.lnkb{border:0;background:none;color:#2d4ae8;font-weight:700;cursor:pointer;padding:6px 0}
+.draftbox{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:6px;padding:12px;border-radius:10px;background:#f6f8fb;font-size:13px}
+.draftbox small{display:block;color:#98a2b3}.draftbox span{font-weight:600}
+.draftbox[hidden]{display:none}
+@media(max-width:700px){.views{margin-left:0}.draftbox{grid-template-columns:1fr}}

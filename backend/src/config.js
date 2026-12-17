@@ -44,6 +44,10 @@ module.exports = {
   },
   // Google sign-in: the OAuth "Web client" ID from Google Cloud Console
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+  // Where new-order emails go (comma-separated). Empty = no team emails.
+  adminEmails: (process.env.ADMIN_EMAIL || '').split(',').map(s => s.trim()).filter(s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)),
+  // Aadhaar eSign is only sold once an eSign provider is connected
+  esignEnabled: /^(1|true|yes)$/i.test(process.env.ESIGN_ENABLED || ''),
 
   // ---- payments (Cashfree) ----
   cashfree: {

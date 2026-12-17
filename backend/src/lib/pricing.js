@@ -17,6 +17,8 @@ const PRICES = {
     }
   }
 };
+// Not sold until an eSign provider is connected (ESIGN_ENABLED=true)
+if (!require('../config').esignEnabled) delete PRICES['rent-agreement'].addons.esign;
 
 // Returns { lines, total } with amounts in rupees. signers = number of people signing.
 function quote(service, addons = [], signers = 2) {

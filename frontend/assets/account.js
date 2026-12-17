@@ -157,7 +157,7 @@ if (L) {
 const CO = $('#checkout');
 if (CO) {
   const FALLBACK = { title: 'Rent Agreement', base: [{ key: 'drafting', label: 'Drafting and legal check', amount: 349 }, { key: 'platform', label: 'Platform fee', amount: 49 }],
-    addons: { doorstep: { label: 'Doorstep delivery', amount: 149 }, notary: { label: 'Notary', amount: 199 }, police: { label: 'Tenant police verification', amount: 299 }, esign: { label: 'Aadhaar eSign', amount: 25, perSigner: true } } };
+    addons: { doorstep: { label: 'Doorstep delivery', amount: 149 }, notary: { label: 'Notary', amount: 199 }, police: { label: 'Tenant police verification', amount: 299 } } };
   let P = FALLBACK, user = null, payReady = false;
   let draft = null; try { draft = JSON.parse(localStorage.getItem('bs_rent_builder_v2') || 'null'); } catch (_) { }
   const chosen = new Set(); try { (JSON.parse(sessionStorage.getItem('bs_co_addons') || '[]')).forEach(k => chosen.add(k)); } catch (_) { }
@@ -331,6 +331,7 @@ const APP = $('.appb');
 if (APP) {
   const STAT = { paid: ['Paid', 'ok'], pending: ['Payment pending', 'warn'], created: ['Saved', 'info'], failed: ['Payment failed', 'bad'], cancelled: ['Cancelled', 'bad'] };
   const badge = st => { const [t, c] = STAT[st] || [st, 'info']; return `<span class="appst ${c}">${t}</span>`; };
+  const PSTEP = { received: 'Order received', in_review: 'Checking your details', waiting: 'Waiting for you', processing: 'Work in progress', ready: 'Ready', completed: 'Completed' };
   const fmtD = t => { if (!t) return ''; const d = new Date(String(t).replace(' ', 'T') + (String(t).includes('Z') ? '' : 'Z')); return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
   const ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
   const IDX = ((window.SITE_IDX_ALL || {}).en || window.SITE_IDX || []).filter(x => x && x.t && x.u);
@@ -380,7 +381,9 @@ if (APP) {
   const draft = (() => { try { return JSON.parse(localStorage.getItem('bs_rent_builder_v2') || 'null'); } catch (_) { return null; } })();
   const hasDraft = draft && (draft.address || draft.city || draft.rent || (draft.landlords || []).some(p => p.name));
 
-  const stOf = o => !(Number(o.amount) > 0) && o.status === 'created' ? '<span class="appst info">Request received</span>' : badge(o.status);
+  const stOf = o => (o.status === 'paid' || (!(Number(o.amount) > 0) && o.status === 'created')) && o.progress
+    ? `<span class="appst ${o.progress === 'completed' ? 'ok' : o.progress === 'waiting' ? 'warn' : 'info'}">${esc(PSTEP[o.progress] || 'In progress')}</span>`
+    : !(Number(o.amount) > 0) && o.status === 'created' ? '<span class="appst info">Request received</span>' : badge(o.status);
   const orderRow = o => `<a class="approw" href="/my-order?id=${encodeURIComponent(o.id)}"><span class="appdoc"><i></i><span><b>${esc(o.title)}${o.state ? ` · ${esc(o.state)}` : ''}</b><small>#${esc(o.id)} · ${Number(o.amount) > 0 ? '₹' + Number(o.amount).toLocaleString('en-IN') : 'Free'}</small></span></span><span class="appdate">${fmtD(o.created_at)}</span><span>${stOf(o)}</span><span class="appgo">${o.status === 'pending' || o.status === 'failed' ? 'Pay' : 'View'} →</span></a>`;
 
   // ---- dashboard home ----
@@ -435,8 +438,24 @@ if (APP) {
         : [['Request placed', fmtD(o.created_at), true], ...(free ? [] : [['Payment', paid ? `Paid ${fmtD(o.paid_at)}` : (STAT[o.status] || [o.status])[0], paid]]),
         ['We call you', (paid || free) ? 'Usually the same working day. We check your case and collect documents on WhatsApp.' : 'After payment', false],
         ['Application filed', 'On the official portal, with you. Government fees are paid at actual.', false], ['Done', 'You get the receipt or document, and we close the order', false]];
+      // the team's work step (set in /admin) moves the timeline forward
+      const PG = { received: 0, in_review: 1, waiting: 1, processing: 2, ready: 3, completed: 4 }, pr = o.progress && (paid || free) ? PG[o.progress] ?? 0 : -1;
+      const log = (o.progress_log || []).filter(h => h.by === 'team' || h.note);
+      const lastNote = (log[log.length - 1] || {}).note;
+      if (pr >= 0) {
+        const base = steps.findIndex(x => !x[2]); // first step after payment
+        const rest = steps.length - base;
+        // spread the 5 work steps over the remaining timeline steps
+        const doneN = o.progress === 'completed' ? rest : Math.min(rest - 1, Math.floor(pr * rest / 4));
+        for (let i = 0; i < doneN; i++) steps[base + i][2] = true;
+        const curI = base + doneN;
+        if (steps[curI]) steps[curI][1] = (PSTEP[o.progress] || '') + (lastNote ? ` · ${lastNote}` : '') || steps[curI][1];
+      }
       const cur = steps.findIndex(x => !x[2]);
       $('#odtl').innerHTML = steps.map(([t, sub, done], i) => `<li class="${done ? 'done' : i === cur ? 'now' : ''}"><i></i><b>${t}</b><small>${esc(sub)}</small></li>`).join('');
+      if (log.length) { $('#odupc').hidden = false; $('#odup').innerHTML = log.slice().reverse().map(h => `<li><b>${esc(PSTEP[h.step] || h.step)}</b><small>${esc(fmtD(h.at))}</small>${h.note ? `<p>${esc(h.note)}</p>` : ''}</li>`).join(''); }
+      if (o.progress === 'waiting') { const wb = $('#odwait'); wb.hidden = false; wb.querySelector('p').textContent = lastNote || 'We need something from you to continue. Please check WhatsApp or message us.'; }
+      if ((paid || free) && o.progress && o.status !== 'cancelled') $('#odstat').outerHTML = `<span id="odstat" class="appst stbig ${o.progress === 'completed' ? 'ok' : o.progress === 'waiting' ? 'warn' : 'info'}">${esc(PSTEP[o.progress] || '')}</span>`;
       $('#oditems').innerHTML = (o.items || []).map(l => `<div><span>${esc(l.label)}</span><b>₹${Number(l.amount).toLocaleString('en-IN')}</b></div>`).join('');
       $('#odamt').textContent = '₹' + Number(o.amount).toLocaleString('en-IN');
       const c = o.contact || {};
@@ -449,7 +468,7 @@ if (APP) {
       if (!rent) $('#odgovnote').textContent = 'Government fee, if any, is paid at actual on the official portal.';
       if (free) $('#odpaycard').hidden = true;
       if (!rent) { $('#oddraftc').hidden = true; if (o.draft && o.draft.note) { $('#odnotec').hidden = false; $('#odnote').textContent = o.draft.note; } }
-      if (free && !paid) $('#odstat').outerHTML = '<span id="odstat" class="appst stbig info">Request received</span>';
+      if (free && !paid && !o.progress) $('#odstat').outerHTML = '<span id="odstat" class="appst stbig info">Request received</span>';
       if (rent && o.draft && window.BSRent) {
         const host = $('#odpages'), wrap = $('#odpw');
         window.BSRent.render(host, o.draft, `Order ${o.id}`);

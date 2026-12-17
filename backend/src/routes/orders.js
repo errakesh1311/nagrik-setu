@@ -9,6 +9,8 @@ const cashfree = require('../lib/cashfree');
 const session = require('../lib/session');
 const { PRICES, quote, SERVICES, quoteService } = require('../lib/pricing');
 const { phoneOf } = require('./auth');
+const notify = require('../lib/notify');
+const logEntry = (step, note, by) => ({ at: new Date().toISOString(), step, note: note || '', by: by || 'system' });
 
 const router = express.Router();
 const createLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { ok: false, error: 'Too many requests. Please try again later.' } });
@@ -74,9 +76,12 @@ router.post('/', session.sameSiteOnly, createLimiter, session.requireUser, async
 async function startPayment(req, res, order, phone, name, email, title) {
   if (order.amount <= 0) {
     if (order.lead_id) store.updateLead(order.lead_id, { appendNote: `Order ${order.id} (free help)` }).catch(() => {});
+    await orders.setFields(order.id, { progress: 'received', progress_log: [logEntry('received')] }).catch(e => console.error('[orders] progress:', e.message));
+    notify.orderCreated(order).catch(() => {});
     return res.status(201).json({ ok: true, order: { ...order, draft: undefined }, payment: null, free: true, message: 'Request received. Our team will call you.' });
   }
   if (order.lead_id) store.updateLead(order.lead_id, { appendNote: `Order ${order.id} created, Rs ${order.amount}, waiting for payment` }).catch(() => {});
+  notify.orderCreated(order).catch(() => {});
   if (!cashfree.ready()) return res.status(201).json({ ok: true, order: { ...order, draft: undefined }, payment: null,
     message: 'Online payment is being set up. We have saved your order and will call you to complete it.' });
   const cf = await cashfree.createOrder({ orderId: order.id, amount: order.amount, customer: { id: req.user.id, phone, name, email }, note: title });
@@ -111,10 +116,15 @@ router.get('/mine', session.requireUser, async (req, res) => {
   try { res.set('Cache-Control', 'no-store').json({ ok: true, orders: await orders.listForUser(req.user.id) }); } catch (e) { fail(res, e, 'list'); }
 });
 
-async function markPaid(order, ref) {
+async function markPaid(order, ref, how = 'online') {
   if (order.status === 'paid') return;
-  await orders.setFields(order.id, { status: 'paid', payment_ref: String(ref || '').slice(0, 80) });
-  if (order.lead_id) await store.updateLead(order.lead_id, { status: 'in_progress', appendNote: `PAID Rs ${order.amount} online (Cashfree ${ref || order.id})` }).catch(() => {});
+  const fresh = await orders.get(order.id) || order;
+  if (fresh.status === 'paid') return;
+  const log = [...(fresh.progress_log || []), logEntry('received')];
+  await orders.setFields(order.id, { status: 'paid', payment_ref: String(ref || '').slice(0, 80), ...(fresh.progress ? {} : { progress: 'received', progress_log: log }) });
+  if (order.lead_id) await store.updateLead(order.lead_id, { status: 'in_progress', appendNote: `PAID Rs ${order.amount} ${how === 'manual' ? 'offline (marked by team)' : `online (Cashfree ${ref || order.id})`}` }).catch(() => {});
+  const done = await orders.get(order.id);
+  if (done) notify.orderPaid(done).catch(() => {});
 }
 
 // Ask Cashfree for the real status, so a page reload never trusts the browser
@@ -155,3 +165,4 @@ router.post('/:id/pay', session.sameSiteOnly, session.requireUser, async (req, r
 module.exports = router;
 module.exports.markPaid = markPaid;
 module.exports.cleanDraft = cleanDraft;
+module.exports.logEntry = logEntry;

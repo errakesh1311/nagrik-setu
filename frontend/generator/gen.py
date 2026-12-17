@@ -5,6 +5,15 @@ from articles_data import A
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public')
 DOMAIN = 'https://bharatscheme.com/'
+# Business contact details, used in the footer, contact, privacy, terms and refund pages
+CONTACT_EMAIL = 'help@bharatscheme.com'
+CONTACT_PHONE = '+91 84096 32354'
+CONTACT_TEL = '+918409632354'
+CONTACT_WA = '918409632354'
+CONTACT_HOURS = 'Monday to Saturday, 10 am to 7 pm'
+CONTACT_ADDRESS = ''          # postal address, e.g. 'Shop 4, Main Road, Patna, Bihar 800001'. Shown wherever it is set.
+GRIEVANCE_NAME = 'Rakesh Kumar'
+LEGAL_UPDATED = '17 December 2026'
 os.makedirs(OUT, exist_ok=True)
 e = html.escape
 BY = {s['slug']: s for s in S}
@@ -205,31 +214,82 @@ def article(a):
     write(f"blog-{a['slug']}.html", h + foot())
 
 def legal_pages():
+    addr = f', {e(CONTACT_ADDRESS)}' if CONTACT_ADDRESS else ''
+    contact_line = f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a> · <a href="tel:{CONTACT_TEL}">{CONTACT_PHONE}</a> (call or WhatsApp){addr}'
+    upd = f'<p>Last updated: {LEGAL_UPDATED}</p>'
     p = head('Privacy policy | BharatScheme', 'How BharatScheme collects, uses and protects your personal data.', 'privacy.html')
-    p += '''<div class="ph"><div class="wrap"><span class="kick">Legal</span><h1>Privacy policy</h1><p>Last updated: add date. This is a starting template: have a lawyer review it for your business before publishing.</p></div></div>
+    p += f"""<div class="ph"><div class="wrap"><span class="kick">Legal</span><h1>Privacy policy</h1>{upd}</div></div>
 <section class="wrap sec"><div class="legal">
-<h2>Who we are</h2><p>BharatScheme ("we") is a private organisation that helps people with documentation and access to government services. We are not a government body. Contact: help@bharatscheme.com, Your office address.</p>
-<h2>What we collect</h2><ul><li>Details you give us in forms or on WhatsApp: name, mobile number, email, state, PIN code.</li><li>Service details you choose to share, such as vehicle number, or the last characters of chassis and engine numbers.</li><li>Documents you send us to check, only when needed for your request.</li><li>Basic website usage data, such as pages visited and device type.</li></ul>
-<h2>What we never ask for</h2><p>We never ask for OTPs, passwords, UPI PINs or full bank card details.</p>
-<h2>How we use your data</h2><ul><li>To contact you and provide the service you asked for</li><li>To send updates about your request on WhatsApp, call or SMS</li><li>To keep records required by law and to resolve complaints</li></ul>
-<h2>Consent and your rights</h2><p>We process your personal data with your consent, in line with the Digital Personal Data Protection Act, 2023. You can ask us to access, correct or delete your data, or withdraw consent, by writing to help@bharatscheme.com.</p>
-<h2>Sharing</h2><p>We don't sell your data. We share it only with service providers who help us run our business (for example messaging and hosting), under confidentiality, or when required by law.</p>
-<h2>Retention</h2><p>We keep your data only as long as needed for your request and legal obligations, then delete it.</p>
+<h2>Who we are</h2><p>BharatScheme ("we") is a private service that helps people with documentation and access to government services. We are not a government body. Contact: {contact_line}.</p>
+<h2>What we collect</h2><ul><li>Details you give us in forms, at checkout or on WhatsApp: name, mobile number, email, state, delivery address.</li><li>Details needed for the service you choose, such as the property, rent and the names and addresses of the landlord and tenant for a rent agreement.</li><li>Documents you send us to check, only when needed for your request.</li><li>Login details: your mobile number or email, and a login cookie that keeps you signed in.</li><li>Payment status and reference from our payment gateway. We never see or store your card, UPI PIN or bank login.</li><li>Basic website usage data, such as pages visited and device type.</li></ul>
+<h2>What we never ask for</h2><p>We never ask for OTPs, passwords, UPI PINs or full bank card details. We don't ask for your Aadhaar number on our website.</p>
+<h2>How we use your data</h2><ul><li>To provide the service you asked for and keep you updated on it by WhatsApp, call, SMS or email</li><li>To process payments and send receipts</li><li>To keep records required by law and to resolve complaints</li></ul>
+<h2>Consent and your rights</h2><p>We process your personal data with your consent, in line with the Digital Personal Data Protection Act, 2023. You can ask us to access, correct or delete your data, or withdraw consent, by writing to <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>.</p>
+<h2>Sharing</h2><p>We don't sell your data. We share it only with service providers who help us run the service (for example hosting, messaging, payment processing, stamp paper vendors, notaries and couriers for orders that need them), under confidentiality, or when required by law.</p>
+<h2>Retention</h2><p>We keep your data only as long as needed for your request and our legal obligations, then delete it.</p>
 <h2>Security</h2><p>We use reasonable safeguards to protect your data. No online system is fully secure, so please share only what's needed.</p>
-<h2>Grievance officer</h2><p>Name: add name · Email: add email · Address: add address. We aim to respond within the time required by law.</p>
-</div></section>'''
+<h2>Grievance officer</h2><p>{GRIEVANCE_NAME} · <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a> · {CONTACT_PHONE}{addr}. We reply within 7 working days.</p>
+</div></section>"""
     write('privacy.html', p + foot())
-    t = head('Terms and refund policy | BharatScheme', 'Terms of service, fees and refund policy for BharatScheme assistance services.', 'terms.html')
-    t += '''<div class="ph"><div class="wrap"><span class="kick">Legal</span><h1>Terms and refund policy</h1><p>Last updated: add date. This is a starting template: have a lawyer review it for your business before publishing.</p></div></div>
+
+    t = head('Terms of service | BharatScheme', 'Terms of service and fees for BharatScheme assistance services.', 'terms.html')
+    t += f"""<div class="ph"><div class="wrap"><span class="kick">Legal</span><h1>Terms of service</h1>{upd}</div></div>
 <section class="wrap sec"><div class="legal">
-<h2>Our service</h2><p>BharatScheme provides private assistance with documentation and government processes. We are not a government body and not an authorised agency of any department. Every government service we help with is available directly on the official portal, usually free or for the official fee only.</p>
-<h2>Fees</h2><ul><li>Our service fee is for assistance only, and is shown to you before you pay.</li><li>Official fees, stamp duty and charges are separate and are paid on the official portal or to the relevant authority.</li></ul>
-<h2>No guarantee of approval</h2><p>Decisions are made by the issuing authority. We help you submit a complete and correct application, but we cannot guarantee approval or timelines.</p>
-<h2>Your responsibilities</h2><ul><li>Give true and complete information and genuine documents.</li><li>Enter OTPs and passwords yourself on official portals. Never share them with anyone, including us.</li></ul>
-<h2>Cancellation and refunds</h2><p>Add your policy here, for example: full refund of our service fee if you cancel before we start work; partial or no refund after work has started. Official fees paid to government portals are refunded only as per that portal's rules.</p>
-<h2>Contact</h2><p>help@bharatscheme.com · +91 00000 00000</p>
-</div></section>'''
+<h2>Our service</h2><p>BharatScheme provides private assistance with documentation and government processes. We are not a government body and not an authorised agency of any department. Every government service we help with is also available directly on the official portal, usually free or for the official fee only.</p>
+<h2>Your account</h2><p>You log in with a one-time code sent to your mobile number or email, or with Google. Keep access to your phone and email safe. You are responsible for orders placed from your account.</p>
+<h2>Fees and payment</h2><ul><li>Our service fee is for assistance only and is shown to you before you pay.</li><li>Official fees, stamp duty and government charges are separate. They are paid at actual cost on the official portal or to the relevant authority, and we tell you the amount before it is paid.</li><li>Online payments are processed by our payment gateway. We don't see or store your card or bank details.</li></ul>
+<h2>No guarantee of approval</h2><p>Decisions are made by the issuing authority. We help you submit a complete and correct application, but we cannot guarantee approval or timelines set by the authority.</p>
+<h2>Your responsibilities</h2><ul><li>Give true and complete information and genuine documents.</li><li>Enter OTPs and passwords yourself on official portals. Never share them with anyone, including us.</li><li>Check documents we prepare, such as a rent agreement, before you sign them.</li></ul>
+<h2>Cancellation and refunds</h2><p>See our <a href="refund-policy.html">refund and cancellation policy</a>.</p>
+<h2>Limitation of liability</h2><p>Our total liability for any order is limited to the service fee you paid us for that order.</p>
+<h2>Governing law</h2><p>These terms are governed by the laws of India.</p>
+<h2>Contact</h2><p>{contact_line}</p>
+</div></section>"""
     write('terms.html', t + foot())
+
+    r = head('Refund and cancellation policy | BharatScheme', 'When you can cancel a BharatScheme order and how refunds work.', 'refund-policy.html')
+    r += f"""<div class="ph"><div class="wrap"><span class="kick">Legal</span><h1>Refund and cancellation policy</h1>{upd}</div></div>
+<section class="wrap sec"><div class="legal">
+<p>This policy covers the service fee you pay BharatScheme. You can see the status of every order in <a href="my-orders.html">My Orders</a>.</p>
+<h2>Cancelling an order</h2><p>Send us your order ID on WhatsApp at {CONTACT_PHONE} or by email to <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>, and tell us you want to cancel.</p>
+<h2>How much is refunded</h2><ul>
+<li><b>Before we start work</b> (your order still shows "Order received"): full refund of our service fee.</li>
+<li><b>After we have started</b> (for example, we have checked your documents or started the draft), but before the document is delivered or the application is filed: 50% of our service fee.</li>
+<li><b>After the document is delivered or the application is filed</b>: no refund of our service fee, because the work is done.</li>
+<li><b>If we can't provide the service</b> you paid for, for any reason on our side: full refund.</li>
+<li><b>Paid twice, or charged for a failed payment</b>: the extra amount is refunded in full.</li></ul>
+<h2>Rent agreements</h2><ul><li>Stamp duty and e-stamp paper, once bought in your name, cannot be refunded, because the stamp paper cannot be reused.</li><li>Add-ons such as notary, doorstep delivery and police verification are refunded in full if they have not been done yet.</li></ul>
+<h2>Government and third-party fees</h2><p>Fees paid to a government portal or authority are refunded only as per that portal's or authority's own rules. We'll help you apply for it where a refund is possible.</p>
+<h2>How refunds are paid</h2><p>Approved refunds go back to the same payment method you used (UPI, card, net banking or wallet) within 5 to 7 working days. Your bank may take a few extra days to show it.</p>
+<h2>Service delivery</h2><ul><li>We start work within one working day of your payment, and update the status in My Orders and on WhatsApp or email.</li><li>Digital documents, such as a rent agreement PDF, are sent by WhatsApp and email and are available in your account.</li><li>With doorstep delivery, the printed document usually reaches you in 3 to 7 working days, depending on your city and stamp paper availability.</li><li>Government processing time after filing depends on the authority.</li></ul>
+<h2>Questions</h2><p>{contact_line}</p>
+</div></section>"""
+    write('refund-policy.html', r + foot())
+
+    c = head('Contact us | BharatScheme', 'Contact BharatScheme on WhatsApp, phone or email.', 'contact.html')
+    wa_href = f"https://wa.me/{CONTACT_WA}?text=Hi%20BharatScheme%2C%20I%20need%20help."
+    addr_card = f'<div class="ccard"><b>Address</b><span>{e(CONTACT_ADDRESS)}</span></div>' if CONTACT_ADDRESS else ''
+    c += f"""<div class="ph"><div class="wrap"><span class="kick">Help</span><h1>Contact us</h1><p>Talk to a real person, in Hindi or English.</p></div></div>
+<section class="wrap sec"><div class="cgrid">
+ <div class="ccards">
+  <a class="ccard wa" href="{wa_href}" target="_blank" rel="noopener"><b>WhatsApp</b><span>{CONTACT_PHONE}</span><small>Fastest reply. Send your order ID if you have one.</small></a>
+  <a class="ccard" href="tel:{CONTACT_TEL}"><b>Call us</b><span>{CONTACT_PHONE}</span><small>{CONTACT_HOURS}</small></a>
+  <a class="ccard" href="mailto:{CONTACT_EMAIL}"><b>Email</b><span>{CONTACT_EMAIL}</span><small>We reply within one working day.</small></a>
+  {addr_card}
+  <div class="ccard"><b>Grievance officer</b><span>{GRIEVANCE_NAME}</span><small>{CONTACT_EMAIL} · replies within 7 working days</small></div>
+ </div>
+ <form class="fcard" id="lead" data-svc="Contact page" novalidate>
+  <h2>Request a call back</h2><p class="s2">Leave your number and we'll call you within one working day.</p>
+  <div class="fld"><label for="lname">Your name</label><input id="lname" autocomplete="name"></div>
+  <div class="row2"><div class="fld"><label for="lphone">Mobile (WhatsApp)</label><input id="lphone" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile"></div><div class="fld"><label for="lstate">State</label><select id="lstate" data-states></select></div></div>
+  <label class="chk"><input type="checkbox" id="lagree"><span>I understand this is a private service.</span></label>
+  <button class="btn y big" type="submit" style="margin-top:8px">Request a call back →</button>
+  <div id="lout" aria-live="polite" style="margin-top:10px"></div>
+ </form>
+</div>
+<p class="note" style="margin-top:24px">BharatScheme is a private assistance service, not a government website. We will never ask for your OTP, password or UPI PIN.</p>
+</section>"""
+    write('contact.html', c + foot())
 
 def ads_guide():
     h = head('Google Ads guide (internal) | BharatScheme', 'Internal: which service pages can run Google Ads.', 'ads-guide.html', noindex=True)
@@ -244,7 +304,7 @@ def ads_guide():
     write('ads-guide.html', h + foot())
 
 def sitemap():
-    urls = ['', 'services.html', 'schemes.html', 'tools.html', 'about.html', 'blog.html', 'hsrp.html', 'privacy.html', 'terms.html'] + [f"service-{s['slug']}.html" for s in S if not s.get('link')] + [f"blog-{a['slug']}.html" for a in A]
+    urls = ['', 'services.html', 'schemes.html', 'tools.html', 'about.html', 'blog.html', 'hsrp.html', 'privacy.html', 'terms.html', 'refund-policy.html', 'contact.html'] + [f"service-{s['slug']}.html" for s in S if not s.get('link')] + [f"blog-{a['slug']}.html" for a in A]
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + '\n'.join(f'<url><loc>{DOMAIN}{u}</loc></url>' for u in urls) + '\n</urlset>\n')
     write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /ads-guide.html\nSitemap: {DOMAIN}sitemap.xml\n')
 
@@ -416,7 +476,7 @@ def about():
   <label class="chk"><input type="checkbox" id="lagree"><span>I understand this is a private service.</span></label>
   <button class="btn y big" type="submit" style="margin-top:8px">Request a call back →</button>
   <div id="lout" aria-live="polite" style="margin-top:10px"></div>
-  <p class="note" style="margin-top:14px">Email: help@bharatscheme.com · Phone: +91 00000 00000 · Office: your address. Placeholder details: replace with your own.</p>
+  <p class="note" style="margin-top:14px">Email: {CONTACT_EMAIL} · Phone / WhatsApp: {CONTACT_PHONE}</p>
  </form>
 </div></section>
 """

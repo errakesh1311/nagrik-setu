@@ -1,6 +1,6 @@
 /* ====== Edit these two lines before going live ====== */
 const CFG = {
-  whatsapp: '91XXXXXXXXXX',   // your WhatsApp number with country code, digits only, e.g. 919876543210
+  whatsapp: '918409632354',   // your WhatsApp number with country code, digits only, e.g. 919876543210
   business: 'BharatScheme',
   api: 'https://api.bharatscheme.com'   // backend that saves leads (leave '' to turn off)
 };

@@ -2,7 +2,23 @@
 const config = require('../config');
 
 const devCodes = new Map(); // development only, read by tests
+const devMails = [];         // development only, read by tests
 let transport = null;
+const tx = () => {
+  const nodemailer = require('nodemailer');
+  return (transport = transport || nodemailer.createTransport({ host: config.smtp.host, port: config.smtp.port, secure: config.smtp.port === 465,
+    auth: { user: config.smtp.user, pass: config.smtp.pass }, connectionTimeout: 10000 }));
+};
+const canSend = () => !!(config.smtp.host && config.smtp.user && config.smtp.pass);
+
+// Any other email (orders, updates). Never throws: a failed email must not break an order.
+async function send({ to, subject, text, html, replyTo }) {
+  const list = (Array.isArray(to) ? to : [to]).filter(Boolean);
+  if (!list.length) return false;
+  if (!canSend()) { if (!config.isProd) { devMails.push({ to: list, subject, text }); console.log(`[mail:console] to ${list.join(', ')}: ${subject}`); } return false; }
+  try { await tx().sendMail({ from: `BharatScheme <${config.smtp.from}>`, to: list.join(', '), subject, text, html, replyTo }); return true; }
+  catch (e) { console.error('[mail] send failed:', e.message); return false; }
+}
 
 const ready = () => !!(config.smtp.host && config.smtp.user && config.smtp.pass) || !config.isProd;
 
@@ -11,10 +27,7 @@ async function sendLoginCode(email, code) {
     if (config.isProd) throw Object.assign(new Error('Email login is not set up yet.'), { status: 503 });
     devCodes.set(email, code); console.log(`[mail:console] code for ${email}: ${code}`); return;
   }
-  const nodemailer = require('nodemailer');
-  transport = transport || nodemailer.createTransport({ host: config.smtp.host, port: config.smtp.port, secure: config.smtp.port === 465,
-    auth: { user: config.smtp.user, pass: config.smtp.pass }, connectionTimeout: 10000 });
-  await transport.sendMail({
+  await tx().sendMail({
     from: `BharatScheme <${config.smtp.from}>`, to: email,
     subject: `${code} is your BharatScheme login code`,
     text: `Your BharatScheme login code is ${code}.\n\nIt works for 10 minutes. Don't share it with anyone. BharatScheme staff will never ask for it.\n\nIf you didn't ask for this code, you can ignore this email.`,
@@ -27,4 +40,4 @@ async function sendLoginCode(email, code) {
   });
 }
 
-module.exports = { ready, sendLoginCode, devCodes };
+module.exports = { ready, sendLoginCode, send, devCodes, devMails };

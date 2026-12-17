@@ -66,6 +66,11 @@ async function migrate(p) {
     created_at DATETIME NOT NULL, paid_at DATETIME NULL, updated_at DATETIME NULL,
     INDEX idx_user (user_id), INDEX idx_status (status), INDEX idx_created (created_at)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  // v0.6: work progress that the team updates and the customer sees
+  const [ocols] = await p.query('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', ['orders']);
+  const ohave = new Set(ocols.map(c => c.COLUMN_NAME));
+  const oadd = { progress: 'VARCHAR(20) NULL', progress_log: 'TEXT NULL' };
+  for (const [c, def] of Object.entries(oadd)) if (!ohave.has(c)) await p.query(`ALTER TABLE orders ADD COLUMN ${c} ${def}`);
 }
 
 function connect() {

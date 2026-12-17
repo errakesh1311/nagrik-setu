@@ -39,7 +39,7 @@ def sitemap_page():
     main_pages = [('index.html','Home','Start here'),('services.html','All services',f'{n_sv} services'),('schemes.html','Scheme finder',f'{n_sc} schemes'),
                   ('tools.html','Free tools',f'{n_tl} calculators and checkers'),('blog.html','Guides',f'{n_gd} plain-language guides'),
                   ('rent-agreement.html','Rent agreement','With e-stamp paper'),('hsrp.html','HSRP number plate','Book high security plates'),
-                  ('about.html','About us','Who we are'),('privacy.html','Privacy policy','How we handle your data'),('terms.html','Terms and refunds','Our service terms')]
+                  ('about.html','About us','Who we are'),('privacy.html','Privacy policy','How we handle your data'),('terms.html','Terms of service','Our service terms'),('refund-policy.html','Refund policy','Cancellations and refunds'),('contact.html','Contact us','WhatsApp, phone and email')]
     mp = ''.join(f'<a class="smm" href="{u}" data-k="{e((t+" "+s).lower())}"><b>{e(t)}</b><small>{e(s)}</small>{arrow}</a>' for u,t,s in main_pages)
 
     n_hi = sum(1 for x in S if x.get('hi')) + 2

@@ -72,6 +72,14 @@ Everything below goes in the **api** app's environment variables on Hostinger (n
 
 **Check:** open `https://api.bharatscheme.com/api/health`. It shows `login.otp`, `login.google` and `payments`. Anything that says "not set up" is missing a variable. Orders also appear in the leads dashboard (`/admin`) as "Rent agreement (order)", and the note changes to PAID once Cashfree confirms.
 
+## Orders: emails and the admin dashboard
+
+- Add `ADMIN_EMAIL=you@example.com` in the api app. You get an email for every new order and every payment. Customers get a receipt by email when they pay (if they gave an email).
+- Open `https://api.bharatscheme.com/admin`, log in with `ADMIN_TOKEN`, and click **Orders**.
+  - Change the **Work step** (Order received, Checking your details, Waiting for you, Work in progress, Ready, Completed) and write a message. The customer sees both in My Orders, and gets an email if "Email the customer" is ticked.
+  - **Mark paid (offline)** for orders paid by UPI or cash outside the website. **Cancel order** if the customer cancels.
+- `ESIGN_ENABLED`: leave empty until an Aadhaar eSign provider is connected. Then set it to `true` here, and set `ESIGN_LIVE = True` in `frontend/generator/gen6_rent.py` to remove the "Coming soon" labels.
+
 ## 3. Before running ads
 
 - Fill in real business name, address, contact details and grievance officer.

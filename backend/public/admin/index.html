@@ -25,7 +25,8 @@
 
 <section id="app" hidden>
   <header class="top">
-    <div class="brand"><span class="mark"></span><span>Bharat<i>Scheme</i></span><small>Leads</small></div>
+    <div class="brand"><span class="mark"></span><span>Bharat<i>Scheme</i></span></div>
+    <nav class="views" id="views" role="tablist"><button type="button" class="on" data-view="leads">Leads</button><button type="button" data-view="orders">Orders<span class="c" id="opencount" hidden></span></button></nav>
     <div class="tact">
       <span id="updated" class="muted"></span>
       <button id="refresh" class="btn gh" type="button" title="Refresh">↻ <span class="hide-s">Refresh</span></button>
@@ -35,7 +36,7 @@
     </div>
   </header>
 
-  <main class="wrap">
+  <main class="wrap" id="leadsview">
     <div id="dberr" class="banner" hidden></div>
     <div class="stats" id="stats"></div>
     <div class="top5" id="top5"></div>
@@ -47,6 +48,17 @@
 
     <div id="list" class="list" aria-live="polite"></div>
     <p id="empty" class="empty" hidden>No leads here yet.</p>
+  </main>
+
+  <main class="wrap" id="ordersview" hidden>
+    <div class="stats" id="ostats"></div>
+    <div class="bar">
+      <div class="tabs" id="otabs" role="tablist"></div>
+      <select id="oprog" aria-label="Work step"><option value="">Any step</option></select>
+      <input id="oq" type="search" placeholder="Search order ID, name, phone, email">
+    </div>
+    <div id="olist" class="list" aria-live="polite"></div>
+    <p id="oempty" class="empty" hidden>No orders here yet.</p>
   </main>
 </section>
 
