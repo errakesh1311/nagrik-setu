@@ -14,7 +14,7 @@
 <meta property="og:title" content="Checkout | BharatScheme"><meta property="og:description" content="Checkout | BharatScheme"><meta property="og:type" content="website"><meta property="og:image" content="https://bharatscheme.com/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700;800&family=Roboto:wght@400;500;700&family=Mukta:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=21628b99">
+<link rel="stylesheet" href="site.css?v=da56f40c">
 
 </head>
 <body class="acct">
@@ -24,6 +24,7 @@
  <p class="lload" id="coload">Loading your order…</p>
  <div class="wrap cog" id="checkout" hidden>
   <div class="comain">
+   <ol class="costep" aria-label="Steps"><li class="done"><i>✓</i><span class="sl">Agreement details</span></li><li class="on"><i>2</i><span class="sl">Review and pay</span></li><li><i>3</i><span class="sl">We check and stamp</span></li></ol>
    <h1>You're one step away from your <span data-kind>rent agreement</span>.</h1>
    <p class="cosub">Review your order, then pay securely.</p>
    <div class="coeta"><i><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><div><b>Usually ready within 1 working day</b><p>We check your draft and the stamp duty for <span data-state></span> first, then share it with you. We work Monday to Saturday.</p></div></div>
@@ -42,28 +43,31 @@
    <div class="coitem" data-addon="notary"><i><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M9 13.5L8 21l4-2 4 2-1-7.5"/></svg></i><div class="cobody"><b>Notary</b><p>Signatures attested by a notary. Common for 11-month agreements.</p><button type="button" class="lnk corm" hidden>Remove</button></div><button type="button" class="coadd"></button></div>
    <div class="coitem" data-addon="police"><i><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></i><div class="cobody"><b>Tenant police verification</b><p>Many cities require it. We prepare and file the form for you.</p><button type="button" class="lnk corm" hidden>Remove</button></div><button type="button" class="coadd"></button></div>
 
-   <div class="cocard conext"><h3>What happens after payment</h3>
-    <ol><li><i>1</i><b>Payment confirmed</b><span>You get an order ID straight away.</span></li><li><i>2</i><b>We check and stamp</b><span>Draft review, exact stamp duty, then the e-stamp.</span></li><li><i>3</i><b>You sign</b><span>With Aadhaar eSign, or on a printed copy at your door.</span></li></ol></div>
   </div>
 
   <aside class="coside"><div class="cobox">
    <div class="codoc"><div class="cothw"><div class="pages" id="cothumb"></div></div><div><small>YOUR DOCUMENT</small><b data-kind>Rent Agreement</b><a href="/rent-agreement-create">Preview and edit →</a></div></div>
-   <div class="cototal"><small>Total payable</small><b data-total>₹0</b><span>+ stamp duty at actual</span></div>
+   <h3 class="cosumh">Order summary</h3>
+   <div class="cosum" id="cosum"></div>
+   <div class="cpbox" data-cpbox><button type="button" class="cplink">Have a coupon code?</button><div class="cprow" hidden><input class="cpin" maxlength="20" placeholder="Enter code" autocomplete="off" aria-label="Coupon code"><button type="button" class="btn cpbtn">Apply</button></div><p class="cpmsg" aria-live="polite"></p></div>
+   <div class="cotot cotot2"><span>Pay now</span><b data-total>₹0</b></div>
+   <p class="cogov">+ stamp duty at actual, confirmed by our team before we buy the e-stamp</p>
    <button type="button" class="btn copay" id="copay"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Pay <span data-total>₹0</span> securely</span> →</button>
    <p class="coerr" id="coerr" aria-live="polite"></p>
    <p class="copm" id="copaynote">UPI · Cards · Netbanking · Wallets, secure checkout</p>
-   <h3>Order summary</h3>
-   <div class="cosum" id="cosum"></div>
-   <div class="cpbox" data-cpbox><button type="button" class="cplink">Have a coupon code?</button><div class="cprow" hidden><input class="cpin" maxlength="20" placeholder="Enter code" autocomplete="off" aria-label="Coupon code"><button type="button" class="btn cpbtn">Apply</button></div><p class="cpmsg" aria-live="polite"></p></div>
-   <div class="cotot"><span>Total now</span><b data-total>₹0</b></div>
+   <ul class="cobadge"><li>No OTP or password asked, ever</li><li>Track every step in My Orders</li><li>Help on WhatsApp, Monday to Saturday</li></ul>
    <p class="coacct">Logged in as <b id="cowho"></b> · <button type="button" class="lnk" id="cologout">Log out</button></p>
   </div></aside>
+  <div class="comore">
+   <div class="cocard conext"><h3>What happens after payment</h3>
+    <ol><li><i>1</i><b>Payment confirmed</b><span>You get an order ID straight away.</span></li><li><i>2</i><b>We check and stamp</b><span>Draft review, exact stamp duty, then the e-stamp.</span></li><li><i>3</i><b>You sign</b><span>With Aadhaar eSign, or on a printed copy at your door.</span></li></ol></div>
+  </div>
  </div>
- <div class="cobar" id="cobar" hidden><div><small>Total now</small><b data-total>₹0</b></div><button type="button" class="btn copay" id="copay2">Pay securely →</button></div>
+ <div class="cobar" id="cobar" hidden><div><small>Pay now</small><b data-total>₹0</b></div><button type="button" class="btn copay" id="copay2">Pay securely →</button></div>
 </main>
 <script src="data.js?v=560f4f59"></script>
 <script src="site.js?v=627a6573"></script>
 <script src="rent.js?v=37bb96f5"></script>
-<script src="account.js?v=586b4a29"></script>
+<script src="account.js?v=24d0b1fd"></script>
 </body>
 </html>

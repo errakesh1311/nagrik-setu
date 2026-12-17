@@ -391,7 +391,7 @@ if (AP) {
     if (slug === 'hsrp-number-plate' && live.packages) setupHsrp(live);
     if (slug === 'learner-licence') setupLL(fee, paintSvc);
     if ((window.BS_FORMS || {})[slug]) setupForm(window.BS_FORMS[slug], fee);
-    if (!fee) { $('#appaytxt').textContent = 'Submit request'; $('#appay2').textContent = 'Submit →'; $('#appm').textContent = 'No payment needed. We call you to help.'; $('#apgov').textContent = 'We help you file it, no charge'; }
+    if (!fee) { $('#aptotl').textContent = 'Total'; $('#apbarl').textContent = 'Total'; $('#apstep2').textContent = 'Submit request'; $('.cosub').textContent = 'Share a few details. Our help for this is free.'; $('#appaytxt').textContent = 'Submit request'; $('#appay2').textContent = 'Submit →'; $('#appm').textContent = 'No payment needed. We call you to help.'; $('#apgov').textContent = 'We help you file it, no charge'; }
     else if (!payReady) $('#appm').textContent = pr.upi ? 'Place the order, then pay by UPI (PhonePe, Google Pay, Paytm) on the next page.' : 'Online payment is being set up. Place the order and we will call you to complete payment.';
     const docs = DATA.d[slug] || [];
     if (docs.length) { $('#apdocs').hidden = false; $('#apdoclist').innerHTML = docs.map(d => `<li>${esc(d)}</li>`).join(''); }
@@ -400,18 +400,33 @@ if (AP) {
     $('#apemail').value = user.email || '';
     $('#apwho').textContent = user.phone ? '+91 ' + user.phone : (user.email || '');
   })();
+  // Shows a problem next to the field it is about, and as a short message on screen
+  let toastT;
+  function fieldErr(msg, el) {
+    $('#aperr').textContent = msg;
+    const t = $('#aptoast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4000);
+    const e = typeof el === 'string' ? AP.querySelector(el) : el;
+    if (!e) return;
+    const f = e.closest('.fld');
+    if (f) { f.classList.add('bad'); let m = f.querySelector(':scope > .fmsg'); if (!m) { m = document.createElement('small'); m.className = 'fmsg'; f.appendChild(m); } m.textContent = msg; }
+    (f || e).scrollIntoView({ block: 'center', behavior: 'smooth' });
+    setTimeout(() => { try { e.focus({ preventScroll: true }); } catch (_) { } }, 350);
+  }
+  const clearBad = e => { const f = e.target.closest && e.target.closest('.fld.bad'); if (f) { f.classList.remove('bad'); const m = f.querySelector(':scope > .fmsg'); if (m) m.remove(); $('#aperr').textContent = ''; } };
+  AP.addEventListener('input', clearBad); AP.addEventListener('change', clearBad);
   async function go() {
     const err = $('#aperr'); err.textContent = '';
     const name = $('#apname').value.trim(), phone = $('#apphone').value.replace(/\D/g, '').slice(-10), state = $('#apstate').value, email = $('#apemail').value.trim();
-    if (name.length < 2) { err.textContent = 'Please enter your name.'; $('#apname').focus(); return; }
-    if (!/^[6-9]\d{9}$/.test(phone)) { err.textContent = 'Please enter a valid 10-digit mobile number.'; $('#apphone').focus(); return; }
-    if (!state) { err.textContent = 'Please select your state.'; $('#apstate').focus(); return; }
+    if (name.length < 2) return fieldErr('Please enter your name.', '#apname');
+    if (!/^[6-9]\d{9}$/.test(phone)) return fieldErr('Please enter a valid 10-digit mobile number.', '#apphone');
+    if (!state) return fieldErr('Please select your state.', '#apstate');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fieldErr('Please enter a valid email, or leave it empty.', '#apemail');
     let form;
-    if (FM) { form = formValues(); if (form.error) { err.textContent = form.error; if (form.el) { form.el.scrollIntoView({ block: 'center' }); form.el.focus(); } return; } form = form.values; }
+    if (FM) { form = formValues(); if (form.error) return fieldErr(form.error, form.el); form = form.values; }
     let ll;
-    if (LL) { ll = llDetails(); if (ll.error) { err.textContent = ll.error; if (ll.el) $(ll.el).focus(); return; } delete ll.error; }
+    if (LL) { ll = llDetails(); if (ll.error) return fieldErr(ll.error, ll.el); delete ll.error; }
     let hsrp;
-    if (HS) { hsrp = hsrpDetails(); if (hsrp.error) { err.textContent = hsrp.error; if (hsrp.el) $(hsrp.el).focus(); return; } delete hsrp.error; }
+    if (HS) { hsrp = hsrpDetails(); if (hsrp.error) return fieldErr(hsrp.error, hsrp.el); delete hsrp.error; }
     const b = $('#appay'); b.disabled = true; const old = b.innerHTML; b.textContent = 'Placing your order…';
     const r = await api('/api/orders', { method: 'POST', body: { service: slug, state, note: $('#apnote').value, coupon: apCp.code || '', contact: { name, phone, email }, ...(hsrp ? { hsrp } : {}), ...(ll ? { ll } : {}), ...(form ? { form } : {}) } });
     if (!r.ok) { b.disabled = false; b.innerHTML = old; err.textContent = r.error || 'Could not place the order.'; if (r.status === 401) location.replace('/login?next=' + encodeURIComponent('/apply?s=' + slug)); return; }

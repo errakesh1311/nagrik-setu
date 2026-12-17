@@ -139,12 +139,13 @@ def apply_page():
  <div class="wrap cog" id="applyw" hidden>
   <div class="comain">
    <a class="appback" id="apback" href="services.html">← Back to the service</a>
+   <ol class="costep" aria-label="Steps"><li class="on"><i>1</i><span class="sl">Your details</span></li><li><i>2</i><span class="sl" id="apstep2">Secure payment</span></li><li><i>3</i><span class="sl">We start work</span></li></ol>
    <h1>Apply for <span data-st></span></h1>
    <p class="cosub">Share a few details and pay our service fee. We take it from there.</p>
    <div class="coeta"><i>{clock_ic}</i><div><b>We call you, usually the same working day</b><p>Our team checks what you need, collects the documents on WhatsApp, and files the application with you. We work Monday to Saturday.</p></div></div>
 
    <h2 class="coh">Your details</h2>
-   <div class="cocard codet">
+   <div class="cocard codet" id="apdet">
     <div class="fld"><label for="apname">Full name</label><input id="apname" autocomplete="name" placeholder="As on your ID"></div>
     <div class="fld"><label for="apphone">Mobile number <span class="cov" id="apphonev" hidden>✓ Verified</span></label><input id="apphone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="10-digit mobile"></div>
     <div class="fld"><label for="apstate">State</label><select id="apstate" data-states></select></div>
@@ -204,27 +205,31 @@ def apply_page():
     </div>
    </div>
    <div id="apform" hidden></div>
+  </div>
+
+  <aside class="coside"><div class="cobox">
+   <div class="codoc apdoc"><i class="apic" id="apic"></i><div><small>YOUR SERVICE</small><b data-st></b><a id="aplink" href="services.html">Service details →</a></div></div>
+   <h3 class="cosumh">Order summary</h3>
+   <div class="cosum" id="apsum"></div>
+   <div class="cpbox" data-cpbox><button type="button" class="cplink">Have a coupon code?</button><div class="cprow" hidden><input class="cpin" maxlength="20" placeholder="Enter code" autocomplete="off" aria-label="Coupon code"><button type="button" class="btn cpbtn">Apply</button></div><p class="cpmsg" aria-live="polite"></p></div>
+   <div class="cotot cotot2"><span id="aptotl">Pay now</span><b data-total>₹0</b></div>
+   <p class="cogov" id="apgov">+ government fee, if any, at actual</p>
+   <button type="button" class="btn copay" id="appay">{lock_ic}<span id="appaytxt">Pay securely</span> →</button>
+   <p class="coerr" id="aperr" aria-live="polite"></p>
+   <p class="copm" id="appm">UPI · Cards · Netbanking · Wallets, secure checkout</p>
+   <ul class="cobadge"><li>No OTP or password asked, ever</li><li>Track every step in My Orders</li><li>Help on WhatsApp, Monday to Saturday</li></ul>
+   <p class="coacct">Logged in as <b id="apwho"></b> · <a href="/my-orders">My Orders</a></p>
+  </div></aside>
+  <div class="comore">
    <div class="cocard apdocs" id="apdocs" hidden><h3>Documents you'll usually need</h3><ul class="list" id="apdoclist"></ul><p class="note">Keep clear photos ready. We tell you exactly what's needed for your case on the call.</p></div>
 
    <div class="cocard conext"><h3>What happens after you apply</h3>
     <ol><li><i>1</i><b>Order confirmed</b><span>You get an order ID and can track it in My Orders.</span></li><li><i>2</i><b>We call you</b><span>We check your case and collect documents on WhatsApp.</span></li><li><i>3</i><b>We apply with you</b><span>On the official portal. Government fees are paid at actual.</span></li></ol></div>
   </div>
-
-  <aside class="coside"><div class="cobox">
-   <div class="codoc apdoc"><i class="apic" id="apic"></i><div><small>YOUR SERVICE</small><b data-st></b><a id="aplink" href="services.html">Service details →</a></div></div>
-   <div class="cototal"><small>Total payable</small><b data-total>₹0</b><span id="apgov">+ government fee, if any, at actual</span></div>
-   <button type="button" class="btn copay" id="appay">{lock_ic}<span id="appaytxt">Pay securely</span> →</button>
-   <p class="coerr" id="aperr" aria-live="polite"></p>
-   <p class="copm" id="appm">UPI · Cards · Netbanking · Wallets, secure checkout</p>
-   <h3>Order summary</h3>
-   <div class="cosum" id="apsum"></div>
-   <div class="cpbox" data-cpbox><button type="button" class="cplink">Have a coupon code?</button><div class="cprow" hidden><input class="cpin" maxlength="20" placeholder="Enter code" autocomplete="off" aria-label="Coupon code"><button type="button" class="btn cpbtn">Apply</button></div><p class="cpmsg" aria-live="polite"></p></div>
-   <div class="cotot"><span>Total now</span><b data-total>₹0</b></div>
-   <p class="coacct">Logged in as <b id="apwho"></b> · <a href="/my-orders">My Orders</a></p>
-  </div></aside>
  </div>
  <div class="appcard appempty" id="apmissing" hidden style="max-width:560px;margin:40px auto"><b>Service not found</b><p>Pick a service from our list to apply online.</p><a class="btn rgen" href="services.html">See all services</a></div>
- <div class="cobar" id="apbar" hidden><div><small>Total now</small><b data-total>₹0</b></div><button type="button" class="btn copay" id="appay2">Pay securely →</button></div>
+ <div class="cotoast" id="aptoast" role="alert" hidden></div>
+ <div class="cobar" id="apbar" hidden><div><small id="apbarl">Pay now</small><b data-total>₹0</b></div><button type="button" class="btn copay" id="appay2">Pay securely →</button></div>
 </main>
 <script>window.BS_SVC={data};window.BS_FORMS={forms};</script>'''
     hveh = ''.join(f'<option value="{k}">{v["label"]} · ₹{v["amount"]:,}</option>' for k, v in HSRP_PACKAGES.items())

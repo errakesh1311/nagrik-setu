@@ -102,6 +102,7 @@ def account_pages():
  <p class="lload" id="coload">Loading your order…</p>
  <div class="wrap cog" id="checkout" hidden>
   <div class="comain">
+   <ol class="costep" aria-label="Steps"><li class="done"><i>✓</i><span class="sl">Agreement details</span></li><li class="on"><i>2</i><span class="sl">Review and pay</span></li><li><i>3</i><span class="sl">We check and stamp</span></li></ol>
    <h1>You're one step away from your <span data-kind>rent agreement</span>.</h1>
    <p class="cosub">Review your order, then pay securely.</p>
    <div class="coeta"><i>{clock_ic}</i><div><b>Usually ready within 1 working day</b><p>We check your draft and the stamp duty for <span data-state></span> first, then share it with you. We work Monday to Saturday.</p></div></div>
@@ -120,24 +121,27 @@ def account_pages():
    {addon('notary', notary_ic, 'Notary', 'Signatures attested by a notary. Common for 11-month agreements.')}
    {addon('police', police_ic, 'Tenant police verification', 'Many cities require it. We prepare and file the form for you.')}
 
-   <div class="cocard conext"><h3>What happens after payment</h3>
-    <ol><li><i>1</i><b>Payment confirmed</b><span>You get an order ID straight away.</span></li><li><i>2</i><b>We check and stamp</b><span>Draft review, exact stamp duty, then the e-stamp.</span></li><li><i>3</i><b>You sign</b><span>With Aadhaar eSign, or on a printed copy at your door.</span></li></ol></div>
   </div>
 
   <aside class="coside"><div class="cobox">
    <div class="codoc"><div class="cothw"><div class="pages" id="cothumb"></div></div><div><small>YOUR DOCUMENT</small><b data-kind>Rent Agreement</b><a href="/rent-agreement-create">Preview and edit →</a></div></div>
-   <div class="cototal"><small>Total payable</small><b data-total>₹0</b><span>+ stamp duty at actual</span></div>
+   <h3 class="cosumh">Order summary</h3>
+   <div class="cosum" id="cosum"></div>
+   <div class="cpbox" data-cpbox><button type="button" class="cplink">Have a coupon code?</button><div class="cprow" hidden><input class="cpin" maxlength="20" placeholder="Enter code" autocomplete="off" aria-label="Coupon code"><button type="button" class="btn cpbtn">Apply</button></div><p class="cpmsg" aria-live="polite"></p></div>
+   <div class="cotot cotot2"><span>Pay now</span><b data-total>₹0</b></div>
+   <p class="cogov">+ stamp duty at actual, confirmed by our team before we buy the e-stamp</p>
    <button type="button" class="btn copay" id="copay">{_SV('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>')}<span>Pay <span data-total>₹0</span> securely</span> →</button>
    <p class="coerr" id="coerr" aria-live="polite"></p>
    <p class="copm" id="copaynote">UPI · Cards · Netbanking · Wallets, secure checkout</p>
-   <h3>Order summary</h3>
-   <div class="cosum" id="cosum"></div>
-   <div class="cpbox" data-cpbox><button type="button" class="cplink">Have a coupon code?</button><div class="cprow" hidden><input class="cpin" maxlength="20" placeholder="Enter code" autocomplete="off" aria-label="Coupon code"><button type="button" class="btn cpbtn">Apply</button></div><p class="cpmsg" aria-live="polite"></p></div>
-   <div class="cotot"><span>Total now</span><b data-total>₹0</b></div>
+   <ul class="cobadge"><li>No OTP or password asked, ever</li><li>Track every step in My Orders</li><li>Help on WhatsApp, Monday to Saturday</li></ul>
    <p class="coacct">Logged in as <b id="cowho"></b> · <button type="button" class="lnk" id="cologout">Log out</button></p>
   </div></aside>
+  <div class="comore">
+   <div class="cocard conext"><h3>What happens after payment</h3>
+    <ol><li><i>1</i><b>Payment confirmed</b><span>You get an order ID straight away.</span></li><li><i>2</i><b>We check and stamp</b><span>Draft review, exact stamp duty, then the e-stamp.</span></li><li><i>3</i><b>You sign</b><span>With Aadhaar eSign, or on a printed copy at your door.</span></li></ol></div>
+  </div>
  </div>
- <div class="cobar" id="cobar" hidden><div><small>Total now</small><b data-total>₹0</b></div><button type="button" class="btn copay" id="copay2">Pay securely →</button></div>
+ <div class="cobar" id="cobar" hidden><div><small>Pay now</small><b data-total>₹0</b></div><button type="button" class="btn copay" id="copay2">Pay securely →</button></div>
 </main>'''
     _app_page('rent-agreement-checkout.html', 'Checkout | BharatScheme', co)
 

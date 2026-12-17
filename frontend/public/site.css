@@ -1642,3 +1642,29 @@ body.appb details.odmore summary{color:var(--y)}
 /* v23 government fee rows in the order summary */
 .govl{align-items:flex-start}.govl span small{display:block;font-size:12.5px;font-style:italic;color:var(--mut);margin-top:2px}
 .govt{border-top:1px dashed var(--line);padding-top:10px;margin-top:4px}.govt span,.govt b{font-weight:700;color:var(--n2)}
+/* v24 checkout polish: one total, summary before pay, trust list, steps, field errors */
+.cog{grid-template-columns:minmax(0,1fr) 380px;grid-template-areas:"main side" "more side";column-gap:36px;row-gap:0}
+.comain{grid-area:main;min-width:0}.coside{grid-area:side;align-self:start}.comore{grid-area:more;min-width:0}
+.costep{display:flex;flex-wrap:wrap;align-items:center;gap:6px;list-style:none;margin:6px 0 14px;padding:0}
+.costep li{display:flex;align-items:center;gap:7px;font:700 13px var(--hd);color:var(--mut)}
+.costep li+li:before{content:"";width:26px;height:2px;border-radius:2px;background:#d6deea;margin-right:2px}
+.costep i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#e6ebf3;color:var(--mut);font:800 12px var(--hd);font-style:normal}
+.costep li.on{color:var(--n2)}.costep li.on i{background:var(--bl);color:#fff}.costep li.done i{background:#e3f6eb;color:var(--gr)}
+#apdet .fld:first-child{grid-column:auto}
+.codet label .cov{display:inline-flex;align-items:center;width:auto;height:auto;margin-left:8px;padding:1px 8px;border-radius:999px;background:#e3f6eb;color:var(--gr);font:700 11.5px var(--hd);vertical-align:1px}
+.cobox h3.cosumh{margin:18px 0 10px}
+.cotot2{margin-top:14px;padding-top:14px;align-items:baseline}.cotot2 span{font:800 16px var(--hd);color:var(--n2)}.cotot2 b{font:800 28px var(--hd);color:var(--n2)}
+.cogov{margin:2px 0 14px;font-size:13px;color:var(--mut);line-height:1.45}
+.copm{border-bottom:0;padding-bottom:0}
+.cobadge{list-style:none;margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:8px}
+.cobadge li{position:relative;padding-left:26px;font-size:13.5px;color:#4a5568;line-height:1.4}
+.cobadge li:before{content:"✓";position:absolute;left:0;top:1px;width:18px;height:18px;border-radius:50%;background:#e3f6eb;color:var(--gr);font:800 11px/18px var(--hd);text-align:center}
+.coacct{margin-top:14px}
+.fld.bad input,.fld.bad select,.fld.bad textarea,.fld.bad .hopt{border-color:#e53e3e!important;box-shadow:0 0 0 3px rgba(229,62,62,.12)}
+.fmsg{display:block;color:#c53030;font:600 12.5px var(--hd);margin-top:6px}
+.cotoast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:60;background:#1f2937;color:#fff;padding:12px 18px;border-radius:12px;font:600 14px/1.4 var(--hd);box-shadow:0 10px 30px rgba(0,0,0,.22);width:max-content;max-width:min(92vw,460px);text-align:center}
+.cotoast[hidden]{display:none}
+@media(max-width:960px){.cog{grid-template-columns:minmax(0,1fr);grid-template-areas:"main" "side" "more";row-gap:20px}.cotoast{bottom:88px}.comore .conext{margin-top:16px}}
+@media(max-width:560px){.costep li+li:before{width:12px}.costep li{font-size:12px}.cotot2 b{font-size:26px}}
+@media(max-width:560px){.costep{flex-wrap:nowrap}.costep li:not(.on) .sl{display:none}.costep li+li:before{width:18px}}
+.cowrap [hidden]{display:none!important}
