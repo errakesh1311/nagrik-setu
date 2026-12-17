@@ -22,7 +22,7 @@ function toTeam(o, what) {
   const c = o.contact || {};
   const rows = [['Order', o.id], ['Service', o.title + (o.state ? ` (${o.state})` : '')], ['Amount', Number(o.amount) > 0 ? inr(o.amount) : 'Free help'],
     ['Payment', o.status], ['Name', c.name], ['Mobile', c.phone && '+91 ' + c.phone], ['Email', c.email], ['Delivery address', o.delivery_address],
-    ['Note', o.draft && o.draft.note]];
+    ['Note', o.draft && o.draft.note], ['Payment ref', o.payment_ref]];
   return mailer.send({ to: config.adminEmails, replyTo: c.email || undefined,
     subject: `${what}: ${o.title} ${Number(o.amount) > 0 ? inr(o.amount) : '(free)'} · ${c.name || ''} · ${o.id}`,
     text: `${what}\n\n${rows.filter(r => r[1]).map(r => `${r[0]}: ${r[1]}`).join('\n')}\n\nOpen the dashboard: ${adminUrl()}`,
@@ -53,4 +53,6 @@ function progressUpdate(o, step, note) {
       + (note ? `<p style="margin:0;padding:12px 14px;background:#f5f7fb;border-radius:8px;line-height:1.5">${esc(note)}</p>` : '') + btn(orderUrl(o), 'See your order')) });
 }
 
-module.exports = { orderCreated, orderPaid, progressUpdate };
+const upiClaim = o => toTeam(o, 'Customer says they paid by UPI. Check the UTR in your bank app, then mark it paid');
+
+module.exports = { orderCreated, orderPaid, progressUpdate, upiClaim };

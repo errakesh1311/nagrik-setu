@@ -48,6 +48,8 @@ def _app_shell(name, title, active, main):
 
 
 def app_pages():
+    import shutil as _sh, os as _os
+    _sh.copy(_os.path.join(here, '..', 'assets', 'qrcode.js'), OUT)
     plus = _SV('<path d="M12 5v14M5 12h14"/>')
     cr = f'<button type="button" class="btn appcreate" data-create>{plus}Start a new service</button>'
     chev = _SV('<path d="M9 6l6 6-6 6"/>')
@@ -91,7 +93,7 @@ def app_pages():
     </div>
     <div class="appcard dcard dsafe">
      <b>Stay safe</b>
-     <ul><li>We never ask for your OTP or passwords.</li><li>Government fees are paid on official portals, at actual cost.</li><li>Pay only on bharatscheme.com, never to a personal UPI ID.</li></ul>
+     <ul><li>We never ask for your OTP or passwords.</li><li>Government fees are paid on official portals, at actual cost.</li><li>Pay only from your order page on bharatscheme.com, and check the name before you pay.</li></ul>
     </div>
    </aside>
   </div>

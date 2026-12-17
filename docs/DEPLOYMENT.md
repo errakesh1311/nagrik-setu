@@ -85,3 +85,12 @@ Everything below goes in the **api** app's environment variables on Hostinger (n
 - Fill in real business name, address, contact details and grievance officer.
 - Publish final privacy, terms and refund policies reviewed by a lawyer.
 - Complete Google Ads advertiser verification. See the internal `ads-guide.html` page for per-service policy notes.
+
+## Pay by UPI (until a payment gateway is approved)
+
+Set these on the **api** app and redeploy:
+
+- `UPI_ID`: your business UPI ID, for example `bharatscheme@ybl`. Use a business account in the name BharatScheme, not a personal UPI ID.
+- `UPI_NAME`: the name customers see in their UPI app, for example `BharatScheme`.
+
+The order page then shows a UPI QR code, a "Pay with PhonePe, Google Pay or Paytm" button on phones, and a box for the 12-digit UTR. You get an email, and the order shows "UPI paid? Check UTR" in the admin panel. Check the money arrived in your UPI or bank app, then click **Mark as paid**. When Cashfree (or another gateway) is switched on, the UPI box goes away by itself.

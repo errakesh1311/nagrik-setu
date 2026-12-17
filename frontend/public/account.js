@@ -206,7 +206,7 @@ if (CO) {
     $('#codaddr').value = sessionStorage.getItem('bs_co_addr') || '';
     // thumbnail of page 1
     if (window.BSRent) { const host = $('#cothumb'); window.BSRent.render(host, draft, 'Draft'); [...host.children].slice(1).forEach(x => x.remove()); const sc = host.parentElement.clientWidth / 794; host.style.transform = `scale(${sc})`; }
-    if (!payReady) $('#copaynote').textContent = 'Online payment is being set up. Place the order and we will call you to complete payment.';
+    if (!payReady) $('#copaynote').textContent = pr.upi ? 'Place the order, then pay by UPI (PhonePe, Google Pay, Paytm) on the next page.' : 'Online payment is being set up. Place the order and we will call you to complete payment.';
     render();
   })();
 
@@ -303,7 +303,7 @@ if (AP) {
     $('#apsum').innerHTML = rows.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('');
     if (slug === 'hsrp-number-plate' && live.packages) setupHsrp(live);
     if (!fee) { $('#appaytxt').textContent = 'Submit request'; $('#appay2').textContent = 'Submit →'; $('#appm').textContent = 'No payment needed. We call you to help.'; $('#apgov').textContent = 'We help you file it, no charge'; }
-    else if (!payReady) $('#appm').textContent = 'Online payment is being set up. Place the order and we will call you to complete payment.';
+    else if (!payReady) $('#appm').textContent = pr.upi ? 'Place the order, then pay by UPI (PhonePe, Google Pay, Paytm) on the next page.' : 'Online payment is being set up. Place the order and we will call you to complete payment.';
     const docs = DATA.d[slug] || [];
     if (docs.length) { $('#apdocs').hidden = false; $('#apdoclist').innerHTML = docs.map(d => `<li>${esc(d)}</li>`).join(''); }
     $('#apname').value = user.name || '';
@@ -514,6 +514,40 @@ if (APP) {
 
   // ---- order details ----
   if ($('#apporder')) {
+    const upiBox = (o, u) => {
+      const amt = Number(o.amount), box = document.createElement('div'); box.className = 'upibox'; box.id = 'upibox';
+      $('#oderr').insertAdjacentElement('beforebegin', box);
+      const link = `upi://pay?pa=${encodeURIComponent(u.id)}&pn=${encodeURIComponent(u.name)}&am=${amt.toFixed(2)}&cu=INR&tn=${encodeURIComponent('BharatScheme order ' + o.id)}`;
+      const sent = /^UTR /.test(o.payment_ref || '');
+      const form = again => {
+        box.innerHTML = `<b class="upih">Pay ₹${amt.toLocaleString('en-IN')} by UPI</b>
+          <a class="btn upiapp" href="${link}">Pay with PhonePe, Google Pay or Paytm</a>
+          <div class="upigrid"><div class="upiqr" id="upiqr" aria-label="UPI QR code"></div>
+           <div class="upitx"><small>Or scan this QR with any UPI app</small>
+            <div class="upiid"><span>${esc(u.id)}</span><button type="button" id="upicopy">Copy</button></div>
+            <p>The app should show <b>${esc(u.name)}</b>. Check the name and the amount before you pay.</p></div></div>
+          <form id="utrform" class="utrform" novalidate><label for="utr">After paying, enter the 12-digit UPI reference number (UTR)</label>
+           <div class="utrrow"><input id="utr" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="e.g. 412345678901"><button class="btn" type="submit">I have paid</button></div>
+           <small>You'll find it on the payment success screen, or in your UPI app's history, as UTR or UPI Ref No.</small><p class="coerr" id="utrerr"></p></form>`;
+        const s2 = document.createElement('script'); s2.src = '/qrcode.js';
+        s2.onload = () => { try { const q = qrcode(0, 'M'); q.addData(link); q.make(); $('#upiqr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (_) { $('#upiqr').hidden = true; } };
+        document.head.appendChild(s2);
+        $('#upicopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(u.id); $('#upicopy').textContent = 'Copied'; } catch (_) { } });
+        $('#utrform').addEventListener('submit', async e => {
+          e.preventDefault(); const utr = $('#utr').value.replace(/\s/g, '');
+          if (!/^\d{12}$/.test(utr)) { $('#utrerr').textContent = 'Please enter the 12-digit number. It has only digits.'; $('#utr').focus(); return; }
+          const b = e.submitter || $('#utrform button'); b.disabled = true;
+          const p = await api(`/api/orders/${encodeURIComponent(o.id)}/upi-ref`, { method: 'POST', body: { utr } });
+          b.disabled = false; if (!p.ok) { $('#utrerr').textContent = p.error || 'Could not send. Please try again.'; return; }
+          o.payment_ref = 'UTR ' + utr; done();
+        });
+      };
+      const done = () => {
+        box.innerHTML = `<b class="upih">Thank you. We are checking your payment</b><p class="upidone">UPI reference <b>${esc(o.payment_ref.slice(4))}</b>. We usually confirm within a few working hours, and this page will show <b>Paid</b>. If the money left your account, you don't need to pay again.</p><button type="button" class="lnkb" id="upiagain">Entered the wrong number? Enter it again</button>`;
+        $('#upiagain').addEventListener('click', () => form(true));
+      };
+      sent ? done() : form();
+    };
     const id = new URLSearchParams(location.search).get('id') || '';
     document.addEventListener('bs:me', async () => {
       const r = await api('/api/orders/' + encodeURIComponent(id));
@@ -552,7 +586,8 @@ if (APP) {
       const c = o.contact || {};
       $('#odcontact').innerHTML = [['Name', c.name], ['Mobile', c.phone && '+91 ' + c.phone], ['Email', c.email], ['Delivery address', o.delivery_address]].filter(x => x[1]).map(([k, v]) => `<div><small>${k}</small><span>${esc(v)}</span></div>`).join('');
       const w = waLink(`Hi BharatScheme, about my order ${o.id}.`); $$('[data-owa]').forEach(a => { if (w) a.href = w; else a.hidden = true; });
-      if (!r.canPay && !paid && !free && o.status !== 'cancelled') {
+      if (r.upi && !paid) upiBox(o, r.upi);
+      if (!r.canPay && !r.upi && !paid && !free && o.status !== 'cancelled') {
         $('#oderr').className = 'odsoon';
         $('#oderr').innerHTML = r.payments === false ? '<b>Online payment is starting soon.</b> Your order is saved. Our team will call you to confirm it and help you pay. You can also message us on WhatsApp.' : '<b>This payment link has expired.</b> Message us on WhatsApp and we will help you pay.';
       }

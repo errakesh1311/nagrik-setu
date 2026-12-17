@@ -47,9 +47,11 @@
   const STEP_CLS = { received: 'info', in_review: 'info', waiting: 'warn', processing: 'vio', ready: 'ok', completed: 'ok' };
   const payChip = o => o.status === 'cancelled' ? '<span class="st bad">Cancelled</span>'
     : isFree(o) ? '<span class="st mute">Free request</span>'
+    : utrOf(o) ? '<span class="st vio">UPI paid? Check UTR</span>'
     : ({ paid: '<span class="st ok">Paid</span>', pending: '<span class="st warn">Payment started</span>', failed: '<span class="st bad">Payment failed</span>', created: '<span class="st warn">Not paid</span>' }[o.status] || `<span class="st">${esc(o.status)}</span>`);
   const stepChip = o => live(o) ? `<span class="st ${STEP_CLS[o.progress || 'received']}">${esc(STEPS[o.progress || 'received'] || 'Received')}</span>` : '';
   const fresh = o => live(o) && (!o.progress || o.progress === 'received');
+  const utrOf = o => o.status !== 'paid' && /^UTR /.test(o.payment_ref || '') ? o.payment_ref.slice(4) : '';
 
   async function loadOrders() {
     const qs = new URLSearchParams({ limit: 500 }); if (oq) qs.set('q', oq);
@@ -128,6 +130,7 @@
 
     // to do: fresh paid orders, then waiting, then new enquiries
     const rows = [
+      ...orders.filter(utrOf).map(o => ({ t: 'w', ic: 'orders', title: `Check UPI payment · ${inr(o.amount)}`, sub: `${o.contact?.name || ''} · ${o.title} · UTR ${utrOf(o)}`, at: o.updated_at || o.created_at, id: o.id })),
       ...orders.filter(fresh).slice(0, 6).map(o => ({ t: 'o', ic: 'orders', title: `${o.title} · ${isFree(o) ? 'Free' : inr(o.amount)}`, sub: `${o.contact?.name || 'No name'} · start work`, at: o.paid_at || o.created_at, id: o.id })),
       ...orders.filter(OT.waiting[1]).slice(0, 3).map(o => ({ t: 'w', ic: 'orders', title: `${o.title} · waiting`, sub: `${o.contact?.name || ''} · check if they replied`, at: o.updated_at || o.created_at, id: o.id })),
       ...leads.filter(l => l.status === 'new' && !/\(order\)$/.test(l.service)).slice(0, 6).map(l => ({ t: 'l', ic: 'leads', title: `${l.name} wants ${l.service}`, sub: `${l.phone} · ${l.state || ''} · call back`, at: l.created_at, lead: l.id }))
@@ -233,6 +236,7 @@
       ${d.note ? `<div class="dsec"><h3>Customer's note</h3><p style="margin:0">${esc(d.note)}</p></div>` : ''}
       <div class="dsec"><h3>Payment</h3><div class="items">${(o.items || []).map(i => `<div><span>${esc(i.label)}</span><span>${inr(i.amount)}</span></div>`).join('')}<div class="tot"><span>Total</span><span>${isFree(o) ? 'Free' : inr(o.amount)}</span></div></div>
         ${o.payment_ref ? `<p class="muted" style="font-size:12.5px;margin:8px 0 0">Payment ref: ${esc(o.payment_ref)}${o.paid_at ? ' · ' + esc(when(o.paid_at)) : ''}</p>` : ''}
+        ${utrOf(o) ? `<div class="utrbox"><b>Customer says they paid by UPI</b>UTR <code>${esc(utrOf(o))}</code> for ${inr(o.amount)}. Find this number in your bank or UPI app first. Mark paid only if the money has arrived.</div>` : ''}
         ${unpaid ? `<div class="drow"><button type="button" class="btn ok" id="dpaid">Mark as paid (cash / UPI)</button><button type="button" class="btn danger" id="dcancel">Cancel order</button></div>` : ''}
       </div>
       ${log.length ? `<div class="dsec"><h3>History</h3><ul class="hist">${log.map(x => `<li><b>${esc(STEPS[x.step] || x.step)}</b><span>${esc(when(x.at))}${x.by === 'team' ? '' : ' · auto'}</span>${x.note ? `<p>${esc(x.note)}</p>` : ''}</li>`).join('')}</ul></div>` : ''}`;
@@ -248,7 +252,7 @@
       await patchOrder(id, { progress: $('#dsteps .on')?.dataset.step || 'received', note: $('#dmsg').value.trim(), notify: $('#dnotify').checked }, 'Update saved');
       b.disabled = false;
     }
-    if (e.target.closest('#dpaid')) { const ref = prompt('Mark this order as paid. Payment reference (UPI ref / cash / note):', 'UPI '); if (ref === null) return; patchOrder(id, { status: 'paid', ref: ref.trim() || 'manual' }, 'Marked as paid'); }
+    if (e.target.closest('#dpaid')) { const ref = prompt('Mark this order as paid. Payment reference (UPI ref / cash / note):', cur.payment_ref || 'UPI '); if (ref === null) return; patchOrder(id, { status: 'paid', ref: ref.trim() || 'manual' }, 'Marked as paid'); }
     if (e.target.closest('#dcancel')) { if (!confirm('Cancel this order? The customer will see it as cancelled.')) return; patchOrder(id, { status: 'cancelled' }, 'Order cancelled'); }
   });
   async function patchOrder(id, body, okMsg) {

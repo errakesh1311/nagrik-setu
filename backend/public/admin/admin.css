@@ -258,3 +258,4 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri)!imp
   .dl{grid-template-columns:1fr}
   .toast{bottom:calc(80px + env(safe-area-inset-bottom))}
 }
+.utrbox{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--viob);color:#4c1d95;font-size:13px;line-height:1.5}.utrbox b{display:block;font-size:13.5px}.utrbox code{background:#fff;font-weight:700;font-size:13.5px}

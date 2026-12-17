@@ -46,7 +46,7 @@ function cleanDraft(d) {
   return { draft: out, missing: miss };
 }
 
-router.get('/prices', (req, res) => res.set('Cache-Control', 'public, max-age=300').json({ ok: true, prices: PRICES, services: SERVICES, payments: cashfree.ready(), mode: config.cashfree.env }));
+router.get('/prices', (req, res) => res.set('Cache-Control', 'public, max-age=300').json({ ok: true, prices: PRICES, services: SERVICES, payments: cashfree.ready(), upi: !cashfree.ready() && !!config.upi, mode: config.cashfree.env }));
 
 router.post('/', session.sameSiteOnly, createLimiter, session.requireUser, async (req, res) => {
   try {
@@ -181,7 +181,8 @@ router.get('/:id', session.requireUser, async (req, res) => {
     const r = await refresh(o);
     // canPay: an unpaid order can always be paid once Cashfree is switched on (/pay makes the session if needed)
     const unpaid = Number(r.amount) > 0 && ['created', 'pending', 'failed'].includes(r.status);
-    res.set('Cache-Control', 'no-store').json({ ok: true, order: { ...r, payment_session_id: undefined }, canPay: unpaid && cashfree.ready(), payments: cashfree.ready(), mode: config.cashfree.env });
+    res.set('Cache-Control', 'no-store').json({ ok: true, order: { ...r, payment_session_id: undefined }, canPay: unpaid && cashfree.ready(), payments: cashfree.ready(),
+      upi: unpaid && !cashfree.ready() && config.upi ? config.upi : null, mode: config.cashfree.env });
   } catch (e) { fail(res, e, 'get'); }
 });
 
@@ -209,6 +210,23 @@ router.post('/:id/pay', session.sameSiteOnly, session.requireUser, async (req, r
     }
     res.json({ ok: true, payment: { sessionId: r.payment_session_id, mode: config.cashfree.env } });
   } catch (e) { fail(res, e, 'pay'); }
+});
+
+// Paid by UPI (no gateway): the customer sends the 12-digit UTR, the team checks it and marks the order paid in /admin
+router.post('/:id/upi-ref', session.sameSiteOnly, session.requireUser, async (req, res) => {
+  try {
+    if (!config.upi || cashfree.ready()) return res.status(409).json({ ok: false, error: 'Please use the Pay now button.' });
+    const o = await orders.get(req.params.id);
+    if (!o || o.user_id !== Number(req.user.id)) return res.status(404).json({ ok: false, error: 'Order not found.' });
+    if (!(Number(o.amount) > 0) || !['created', 'pending', 'failed'].includes(o.status)) return res.status(409).json({ ok: false, error: 'This order does not need a payment.' });
+    const utr = String(req.body?.utr ?? '').replace(/\s/g, '');
+    if (!/^\d{12}$/.test(utr)) return res.status(400).json({ ok: false, error: 'Enter the 12-digit UPI reference number (UTR) from your UPI app.' });
+    await orders.setFields(o.id, { status: 'pending', payment_ref: 'UTR ' + utr });
+    if (o.lead_id) store.updateLead(o.lead_id, { appendNote: `Customer says paid by UPI, UTR ${utr}` }).catch(() => {});
+    const cur = await orders.get(o.id);
+    notify.upiClaim(cur).catch(() => {});
+    res.json({ ok: true, order: { ...cur, draft: undefined } });
+  } catch (e) { fail(res, e, 'upi ref'); }
 });
 
 module.exports = router;
