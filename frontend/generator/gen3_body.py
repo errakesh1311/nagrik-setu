@@ -192,7 +192,7 @@ def service_page(s, L='en'):
   <p class="lede">{e(SX(s,L,'s'))}</p>
   <ul class="ticks">{''.join(f'<li>{x}</li>' for x in ticks)}</ul>
   <div class="chips">{''.join(f'<span>{x}</span>' for x in chips)}</div>
-  <div class="pricechip"><div><small>{t['fee']}</small><b>{(('मुफ्त' if L=='hi' else 'Free') if svc_fee(s['slug'], s['cat'])==0 else '₹'+format(svc_fee(s['slug'], s['cat']),','))}</b></div><span>{t['plusstamp'] if legal else t['plusoff']}</span></div>
+  <div class="pricechip"><div><small>{t['fee']}</small><b>{(('मुफ्त' if L=='hi' else 'Free') if svc_fee(s['slug'], s['cat'])==0 else '₹'+format(svc_fee(s['slug'], s['cat']),','))}</b></div><span>{GOV_COLLECT[s['slug']][L]['chip'] if s['slug'] in GOV_COLLECT else (t['plusstamp'] if legal else t['plusoff'])}</span></div>
  </div>
 {booking_card(s, L) if s['slug'] in BOOKING else LEADFORM}
 </div></section>
@@ -210,14 +210,14 @@ def service_page(s, L='en'):
  </div>
  <div class="box"><h2 style="font-size:26px">{t['youget'] if legal else t['prefer']}</h2>
   <ul class="list">{''.join(f'<li>{x}</li>' for x in (t['weL'] if legal else t['we']))}</ul>
-  <ul class="list x" style="margin-top:10px">{''.join(f'<li>{x}</li>' for x in (t['wenotL'] if legal else t['wenot']))}</ul>
+  <ul class="list x" style="margin-top:10px">{''.join(f'<li>{x}</li>' for x in (t['wenotL'] if legal else ([x for x in t['wenot'] if x not in (t['wenot'][1],)] if s['slug'] in GOV_COLLECT else t['wenot'])))}</ul>
   <a class="btn y" href="#lead" style="margin-top:16px">{t['gethelp2']}</a>
  </div>
 </div></section>
 
 <section class="wrap sec"><div class="ctr" style="margin-bottom:28px"><span class="kick">{t['clear']}</span><h2 class="bar">{t['costs']}</h2></div>
  <div class="fee">
-  <div><h3>{t['stamp'] if legal else t['offfee']}</h3><b>{t['asstate'] if legal else t['asportal']}</b><p class="sub" style="font-size:15px">{t['stampsub'] if legal else t['offsub']}</p></div>
+  <div><h3>{t['stamp'] if legal else t['offfee']}</h3><b>{GOV_COLLECT[s['slug']][L]['off'] if s['slug'] in GOV_COLLECT else (t['asstate'] if legal else t['asportal'])}</b><p class="sub" style="font-size:15px">{GOV_COLLECT[s['slug']][L]['offsub'] if s['slug'] in GOV_COLLECT else (t['stampsub'] if legal else t['offsub'])}</p></div>
   <div><h3>{t['ourfee']}</h3><b>{(('मुफ्त' if L=='hi' else 'Free') if svc_fee(s['slug'], s['cat'])==0 else '₹'+format(svc_fee(s['slug'], s['cat']),','))}</b><p style="font-size:15px;margin:0">{t['oursub']}</p></div>
  </div>
 </section>

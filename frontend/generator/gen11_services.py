@@ -72,6 +72,16 @@ BOOKING['passport-renewal'] = {k: dict(v, h=('Book your passport renewal' if k =
 
 from forms_data import svc_extra
 
+# Services where we collect the official fee with the booking and pay it on the portal ourselves
+GOV_COLLECT = {
+  'learner-licence': {
+    'en': dict(chip='+ official Sarathi fee (₹150 per vehicle + ₹50 test), paid with your booking',
+               off='₹150 per vehicle class + ₹50 test', offsub="Paid with your booking. We pay it on Sarathi for you when we apply. If your state's fee is different, we tell you before applying."),
+    'hi': dict(chip='+ सरकारी Sarathi फीस (₹150 प्रति वाहन + ₹50 टेस्ट), बुकिंग के साथ',
+               off='₹150 प्रति वाहन क्लास + ₹50 टेस्ट', offsub='बुकिंग के साथ भुगतान। आवेदन के समय हम Sarathi पर आपकी तरफ से भरते हैं। अगर आपके राज्य की फीस अलग है, तो आवेदन से पहले बता देंगे।'),
+  },
+}
+
 
 def booking_card(s, L='en'):
     b = BOOKING[s['slug']][L]
@@ -79,7 +89,7 @@ def booking_card(s, L='en'):
     hi = L == 'hi'
     return f'''<div class="fcard bkcard" id="lead">
   <h2>{b['h']}</h2><p class="s2">{b['p']}</p>
-  <div class="apcard"><div><small>{'हमारी सर्विस फीस' if hi else 'Our service fee'}</small><b>₹{f:,}</b><span>{(('+ सरकारी फीस, ' + ('पासपोर्ट सेवा' if s['slug'].startswith('passport') else 'Sarathi') + ' पर असल दर पर') if hi else ('+ official fee, paid on ' + ('Passport Seva' if s['slug'].startswith('passport') else 'Sarathi') + ' at actual'))}</span></div></div>
+  <div class="apcard"><div><small>{'हमारी सर्विस फीस' if hi else 'Our service fee'}</small><b>₹{f:,}</b><span>{GOV_COLLECT[s['slug']][L]['chip'] if s['slug'] in GOV_COLLECT else (('+ सरकारी फीस, ' + ('पासपोर्ट सेवा' if s['slug'].startswith('passport') else 'Sarathi') + ' पर असल दर पर') if hi else ('+ official fee, paid on ' + ('Passport Seva' if s['slug'].startswith('passport') else 'Sarathi') + ' at actual'))}</span></div></div>
   <p class="bkask">{'बुकिंग में हम पूछेंगे:' if hi else "What we'll ask when you book:"}</p>
   <ul class="bklist">{''.join(f'<li>{x}</li>' for x in b['ask'])}</ul>
   <a class="btn y big bkbtn" href="/apply?s={s['slug']}">{b['btn']}</a>

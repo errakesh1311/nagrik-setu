@@ -170,6 +170,7 @@ function cleanHsrp(h) {
 }
 
 const forms = require('../lib/forms');
+const LL_GOV_PER_CLASS = 150, LL_GOV_TEST = 50;
 const LL_COV = new Set(['MCWOG', 'MCWG', 'LMV']);
 const LL_REL = new Set(['S/o', 'D/o', 'W/o']);
 function ageOn(dob, now = new Date()) {
@@ -225,6 +226,13 @@ async function createServiceOrder(req, res, b) {
   await settings.ready();
   const q = hsrp ? quoteHsrp(hsrp) : quoteService(slug);
   Object.assign(q, await withCoupon(q, b.coupon, slug));
+  // Learner licence: we collect the official Sarathi fee with the booking and pay it on the
+  // portal when we apply (₹150 per vehicle class + ₹50 test). Coupons never touch this part.
+  if (ll) {
+    const gov = LL_GOV_PER_CLASS * ll.cov.length + LL_GOV_TEST;
+    q.lines = [...q.lines, { key: 'govfee', label: `Official Sarathi fee (${ll.cov.length} class${ll.cov.length > 1 ? 'es' : ''} + test)`, amount: gov }];
+    q.total += gov;
+  }
   const name = str(b.contact?.name, 80) || req.user.name || '';
   const phone = req.user.phone || phoneOf(b.contact?.phone);
   const email = str(b.contact?.email, 160).toLowerCase() || req.user.email || '';

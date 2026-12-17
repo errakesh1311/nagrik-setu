@@ -40,7 +40,11 @@ test('learner licence: details are required, checked by age, and saved on the or
 
   const r = await order({ ...good(), cov: ['LMV', 'LMV', 'TRUCK'], blood: 'Z+' });
   assert.equal(r.status, 201);
-  assert.equal(r.body.order.amount, 499);
+  // service fee + official Sarathi fee for one class (₹150) + test (₹50)
+  assert.equal(r.body.order.amount, 499 + 200);
+  assert.deepEqual(r.body.order.items.map(i => i.amount), [499, 200]);
+  const two = await order({ ...good(), cov: ['MCWG', 'LMV'] });
+  assert.equal(two.body.order.amount, 499 + 350);
   const g = await req('/api/orders/' + r.body.order.id);
   assert.deepEqual(g.body.order.draft.ll.cov, ['LMV']);
   assert.equal(g.body.order.draft.ll.blood, '');
