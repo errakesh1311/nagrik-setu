@@ -13,7 +13,8 @@ CONTACT_WA = '918409632354'
 CONTACT_HOURS = 'Monday to Saturday, 10 am to 7 pm'
 CONTACT_ADDRESS = 'Plot No. 108 & 109, 3rd Floor, Om Vihar Phase 1, Nawada (Uttam Nagar), West Delhi, New Delhi, Delhi 110059'
 GRIEVANCE_NAME = 'Rakesh Kumar'
-LEGAL_UPDATED = '17 December 2026'
+LEGAL_ENTITY = 'NEOERA GREEN FUELS PETRO PRIVATE LIMITED'  # the company that owns and runs the BharatScheme brand
+LEGAL_UPDATED = '18 December 2026'
 os.makedirs(OUT, exist_ok=True)
 e = html.escape
 BY = {s['slug']: s for s in S}
@@ -226,7 +227,7 @@ def legal_pages():
     p = head('Privacy policy | BharatScheme', 'How BharatScheme collects, uses and protects your personal data.', 'privacy.html')
     p += f"""<div class="ph"><div class="wrap"><span class="kick">Legal</span><h1>Privacy policy</h1>{upd}</div></div>
 <section class="wrap sec"><div class="legal">
-<h2>Who we are</h2><p>BharatScheme ("we") is a private service that helps people with documentation and access to government services. We are not a government body. Contact: {contact_line}.</p>
+<h2>Who we are</h2><p>BharatScheme ("we") is a brand of {e(LEGAL_ENTITY)}, which runs this website and is responsible for your personal data. It is a private service that helps people with documentation and access to government services. We are not a government body. Contact: {contact_line}.</p>
 <h2>What we collect</h2><ul><li>Details you give us in forms, at checkout or on WhatsApp: name, mobile number, email, state, delivery address.</li><li>Details needed for the service you choose, such as the property, rent, and the names, addresses and ID numbers (PAN, or the last 4 digits of Aadhaar) of the landlord and tenant for a rent agreement.</li><li>Documents you send us to check, only when needed for your request.</li><li>Login details: your mobile number or email, and a login cookie that keeps you signed in.</li><li>Payment status and reference from our payment gateway. We never see or store your card, UPI PIN or bank login.</li><li>Basic website usage data, such as pages visited and device type.</li></ul>
 <h2>What we never ask for</h2><p>We never ask for OTPs, passwords, UPI PINs or full bank card details. We never ask for your full Aadhaar number: for a rent agreement we take only its last 4 digits, printed as XXXX XXXX 1234.</p>
 <h2>How we use your data</h2><ul><li>To provide the service you asked for and keep you updated on it by WhatsApp, call, SMS or email</li><li>To process payments and send receipts</li><li>To keep records required by law and to resolve complaints</li></ul>
@@ -241,6 +242,7 @@ def legal_pages():
     t = head('Terms of service | BharatScheme', 'Terms of service and fees for BharatScheme assistance services.', 'terms.html')
     t += f"""<div class="ph"><div class="wrap"><span class="kick">Legal</span><h1>Terms of service</h1>{upd}</div></div>
 <section class="wrap sec"><div class="legal">
+<h2>Who we are</h2><p>BharatScheme is a brand of {e(LEGAL_ENTITY)} ("we", "us"). These terms are an agreement between you and {e(LEGAL_ENTITY)}.</p>
 <h2>Our service</h2><p>BharatScheme provides private assistance with documentation and government processes. We are not a government body and not an authorised agency of any department. Every government service we help with is also available directly on the official portal, usually free or for the official fee only.</p>
 <h2>Your account</h2><p>You log in with a one-time code sent to your mobile number or email, or with Google. Keep access to your phone and email safe. You are responsible for orders placed from your account.</p>
 <h2>Fees and payment</h2><ul><li>Our service fee is for assistance only and is shown to you before you pay.</li><li>Official fees, stamp duty and government charges are separate. They are paid at actual cost on the official portal or to the relevant authority, and we tell you the amount before it is paid.</li><li>Online payments are processed by our payment gateway. We don't see or store your card or bank details.</li></ul>
@@ -256,7 +258,7 @@ def legal_pages():
     r = head('Refund and cancellation policy | BharatScheme', 'When you can cancel a BharatScheme order and how refunds work.', 'refund-policy.html')
     r += f"""<div class="ph"><div class="wrap"><span class="kick">Legal</span><h1>Refund and cancellation policy</h1>{upd}</div></div>
 <section class="wrap sec"><div class="legal">
-<p>This policy covers the service fee you pay BharatScheme. You can see the status of every order in <a href="my-orders.html">My Orders</a>.</p>
+<p>This policy covers the service fee you pay BharatScheme, a brand of {e(LEGAL_ENTITY)}. You can see the status of every order in <a href="my-orders.html">My Orders</a>.</p>
 <h2>Cancelling an order</h2><p>Send us your order ID on WhatsApp at {CONTACT_PHONE} or by email to <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>, and tell us you want to cancel.</p>
 <h2>How much is refunded</h2><ul>
 <li><b>Before we start work</b> (your order still shows "Order received"): full refund of our service fee.</li>
@@ -283,6 +285,7 @@ def legal_pages():
   <a class="ccard" href="tel:{CONTACT_TEL}"><b>Call us</b><span>{CONTACT_PHONE}</span><small>{CONTACT_HOURS}</small></a>
   <a class="ccard" href="mailto:{CONTACT_EMAIL}"><b>Email</b><span>{CONTACT_EMAIL}</span><small>We reply within one working day.</small></a>
   {addr_card}
+  <div class="ccard"><b>Company</b><span style="font-size:15px;line-height:1.4">{e(LEGAL_ENTITY)}</span><small>BharatScheme is a brand of this company</small></div>
   <div class="ccard"><b>Grievance officer</b><span>{GRIEVANCE_NAME}</span><small>{CONTACT_EMAIL} · replies within 7 working days</small></div>
  </div>
  {svc_picker('Book a service')}

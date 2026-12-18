@@ -11,7 +11,7 @@ const adminUrl = () => `${config.apiUrl || ''}/admin/`;
 const wrap = (title, body) => `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;padding:24px;border:1px solid #e5e8ef;border-radius:12px;color:#1d2939">
 <p style="font-size:18px;font-weight:bold;color:#022b50;margin:0 0 4px">BharatScheme</p>
 <p style="font-size:20px;font-weight:bold;margin:12px 0 14px">${esc(title)}</p>${body}
-<p style="color:#98a2b3;font-size:12px;margin:22px 0 0">BharatScheme is a private assistance service, not a government website.</p></div>`;
+<p style="color:#98a2b3;font-size:12px;margin:22px 0 0">BharatScheme is a brand of NEOERA GREEN FUELS PETRO PRIVATE LIMITED, a private assistance service, not a government website.</p></div>`;
 const table = rows => `<table style="width:100%;border-collapse:collapse;font-size:14px">${rows.filter(r => r[1] !== undefined && r[1] !== '' && r[1] !== null)
   .map(([k, v]) => `<tr><td style="padding:6px 0;color:#667085;width:38%">${esc(k)}</td><td style="padding:6px 0;font-weight:bold">${esc(v)}</td></tr>`).join('')}</table>`;
 const btn = (href, label) => `<p style="margin:20px 0 0"><a href="${esc(href)}" style="display:inline-block;background:#2d4ae8;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px">${esc(label)}</a></p>`;
