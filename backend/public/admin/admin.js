@@ -350,24 +350,24 @@
   }
 
   // ============ CUSTOMERS ============
-  let cq = '', customersList = [];
+  let cq = '', cf = '', customersList = [];
   async function loadCustomers() {
     if (!customersList.length) $('#clist').innerHTML = '<div class="skel"></div><div class="skel"></div>';
-    try { customersList = (await api('/api/admin/customers?' + new URLSearchParams({ q: cq }))).customers || []; renderCustomers(); }
+    try { customersList = (await api('/api/admin/customers?' + new URLSearchParams({ q: cq, filter: cf }))).customers || []; renderCustomers(); }
     catch (e) { if (e.message !== '401') $('#clist').innerHTML = `<div class="none"><b>Could not load customers</b>${esc(e.message)}</div>`; }
   }
   function renderCustomers() {
-    const l = customersList, spent = l.reduce((a, x) => a + x.spent, 0), rep2 = l.filter(x => x.orders > 1).length;
-    $('#cstats').innerHTML = [['Customers', l.length], ['Paid in total', inr(spent)], ['Came back', rep2]].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
+    const l = customersList, spent = l.reduce((a, x) => a + x.spent, 0), rep2 = l.filter(x => x.orders > 1).length, none = l.filter(x => !x.orders).length;
+    $('#cstats').innerHTML = [['People', l.length], ['No order yet', none], ['Paid in total', inr(spent)], ['Came back', rep2]].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
     const initials = n => (n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
     $('#clist').innerHTML = l.length ? l.map((x, i) => `<div class="crow" data-i="${i}" role="button" tabindex="0">
       <span class="av">${esc(initials(x.name))}</span>
       <span><b>${esc(x.name || 'No name')}</b><small>${esc(x.phone ? '+91 ' + x.phone : x.email || '')}${x.state ? ' · ' + esc(x.state) : ''}</small></span>
-      <span class="svcs"><small>${esc(x.services.slice(0, 3).join(', '))}${x.services.length > 3 ? ' +' + (x.services.length - 3) : ''}</small></span>
-      <span class="n"><b>${x.orders}</b><small>${x.paid} paid</small></span>
-      <span class="n spent"><b>${inr(x.spent)}</b><small class="last">${esc(ago(x.last))}</small></span>
+      <span class="svcs"><small>${x.services.length ? esc(x.services.slice(0, 3).join(', ')) + (x.services.length > 3 ? ' +' + (x.services.length - 3) : '') : '<i class="nochip">Signed up, no order yet</i>'}</small></span>
+      <span class="n"><b>${x.orders}</b><small>${x.orders ? x.paid + ' paid' : 'no order'}</small></span>
+      <span class="n spent"><b>${x.orders ? inr(x.spent) : '—'}</b><small class="last">${x.orders ? esc(ago(x.last)) : x.signed_up ? 'joined ' + esc(ago(x.signed_up)) : ''}</small></span>
       <span class="qa">${x.phone ? `<a href="tel:+91${esc(x.phone)}" title="Call">${ic('phone')}</a><a class="wa" target="_blank" rel="noopener" href="https://wa.me/91${esc(x.phone)}?text=${encodeURIComponent(`Hi ${x.name || ''}, this is BharatScheme.`)}" title="WhatsApp">${ic('wa')}</a>` : ''}${x.email ? `<a href="mailto:${esc(x.email)}" title="Email">${ic('mail')}</a>` : ''}</span>
-    </div>`).join('') : `<div class="none"><b>No customers yet</b>${cq ? 'Try another search.' : 'People who place an order show up here.'}</div>`;
+    </div>`).join('') : `<div class="none"><b>No customers yet</b>${cq ? 'Try another search.' : 'People who sign up or place an order show up here.'}</div>`;
   }
   // click a customer: their orders and how to reach them
   $('#clist').addEventListener('click', e => {
@@ -378,13 +378,14 @@
     cur = { customer: true };
     $('#scrim').hidden = false; const d = $('#drawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
     $('#did').textContent = 'Customer'; $('#dtitle').textContent = x.name || 'No name';
-    $('#dbody').innerHTML = `<div class="chips"><span class="st info">${x.orders} order${x.orders > 1 ? 's' : ''}</span><span class="st ok">${inr(x.spent)} paid</span><span class="st mute">Last order ${esc(ago(x.last))}</span></div>
+    $('#dbody').innerHTML = `<div class="chips"><span class="st info">${x.orders} order${x.orders === 1 ? '' : 's'}</span>${x.orders ? `<span class="st ok">${inr(x.spent)} paid</span><span class="st mute">Last order ${esc(ago(x.last))}</span>` : '<span class="st warn">No order yet</span>'}${x.signed_up ? `<span class="st mute">Joined ${esc(when(x.signed_up))}</span>` : ''}${x.last_login ? `<span class="st mute">Last login ${esc(ago(x.last_login))}</span>` : ''}</div>
       <div class="dsec"><h3>Contact</h3><div class="dl"><div><small>Mobile</small><span>${x.phone ? '+91 ' + esc(x.phone) : '—'}</span></div><div><small>State</small><span>${esc(x.state || '—')}</span></div>${x.email ? `<div class="w"><small>Email</small><span>${esc(x.email)}</span></div>` : ''}</div>
-      ${phoneLinks(x.phone, `Hi ${x.name || ''}, this is BharatScheme.`, x.email)}</div>
-      <div class="dsec"><h3>Orders</h3><div class="chist">${mine.length ? mine.map(o => `<button type="button" data-hoid="${esc(o.id)}"><span><b>${esc(o.title)}</b><small>#${esc(o.id)} · ${esc(when(o.created_at))}</small></span><span class="r"><b>${isFree(o) ? 'Free' : inr(o.amount)}</b>${payChip(o)}</span></button>`).join('') : '<p class="muted">Orders older than the latest 500 are not shown here.</p>'}</div></div>`;
+      ${phoneLinks(x.phone, x.orders ? `Hi ${x.name || ''}, this is BharatScheme.` : `Hi ${x.name || ''}, this is BharatScheme. You signed up with us recently. Can we help you with any service?`, x.email)}</div>
+      <div class="dsec"><h3>Orders</h3><div class="chist">${mine.length ? mine.map(o => `<button type="button" data-hoid="${esc(o.id)}"><span><b>${esc(o.title)}</b><small>#${esc(o.id)} · ${esc(when(o.created_at))}</small></span><span class="r"><b>${isFree(o) ? 'Free' : inr(o.amount)}</b>${payChip(o)}</span></button>`).join('') : (x.orders ? '<p class="muted">Orders older than the latest 500 are not shown here.</p>' : '<p class="muted">No orders yet.</p>')}</div></div>`;
   });
   $('#dbody').addEventListener('click', e => { const h = e.target.closest('[data-hoid]'); if (h) openOrder(h.dataset.hoid); });
 
+  $('#cfilt').addEventListener('click', e => { const b = e.target.closest('[data-cf]'); if (!b) return; cf = b.dataset.cf; $$('#cfilt [data-cf]').forEach(x => x.classList.toggle('on', x === b)); customersList = []; loadCustomers(); });
   let cqt; $('#cq').addEventListener('input', e => { clearTimeout(cqt); cqt = setTimeout(() => { cq = e.target.value.trim(); loadCustomers(); }, 300); });
 
   // ============ COUPONS & FEES ============

@@ -123,21 +123,30 @@ async function stats() {
     week: rs(paid.filter(r => Date.now() - new Date(String(r.paid_at || r.created_at).replace(' ', 'T') + 'Z') < 7 * 864e5)) };
 }
 
-// People who ordered, newest first: orders, money paid, last order. Built from orders (no extra table).
-async function customers({ q = '', limit = 300 } = {}) {
-  const list = await listAll({ limit: 5000, internal: true });
+// Everyone who signed up, plus anyone who ordered without an account: orders, money paid,
+// when they signed up and last came back. Built from users + orders (no extra table).
+const iso = v => v instanceof Date ? v.toISOString().slice(0, 19).replace('T', ' ') : (v ? String(v) : '');
+async function customers({ q = '', limit = 300, filter = '' } = {}) {
+  const [list, people] = await Promise.all([listAll({ limit: 5000, internal: true }), require('./users').listUsers(5000).catch(() => [])]);
   const m = new Map();
+  const blank = () => ({ user_id: null, name: '', phone: '', email: '', orders: 0, paid: 0, spent: 0, last: '', services: [], signed_up: '', last_login: '' });
+  for (const u of people) {
+    m.set('u' + u.id, Object.assign(blank(), { user_id: Number(u.id), name: u.name || '', phone: u.phone || '', email: u.email || '', signed_up: iso(u.created_at), last_login: iso(u.last_login) }));
+  }
   for (const o of list) {
-    const c = o.contact || {}, key = o.user_id || c.phone || c.email || o.id;
-    const x = m.get(key) || { user_id: o.user_id || null, name: '', phone: '', email: '', orders: 0, paid: 0, spent: 0, last: '', services: [] };
+    const c = o.contact || {}, key = o.user_id ? 'u' + o.user_id : (c.phone || c.email || o.id);
+    const x = m.get(key) || Object.assign(blank(), { user_id: o.user_id || null });
     x.orders++; if (o.status === 'paid') { x.paid++; x.spent += Number(o.amount) || 0; }
     if (!x.last || String(o.created_at) > String(x.last)) { x.last = o.created_at; x.name = c.name || x.name; x.phone = c.phone || x.phone; x.email = c.email || x.email; x.state = o.state || x.state; }
     if (!x.services.includes(o.title)) x.services.push(o.title);
     m.set(key, x);
   }
   const t = String(q).toLowerCase().trim();
-  return [...m.values()].filter(x => !t || [x.name, x.phone, x.email, x.services.join(' ')].join(' ').toLowerCase().includes(t))
-    .sort((a, b) => String(b.last).localeCompare(String(a.last))).slice(0, Math.min(Number(limit) || 300, 1000));
+  const recent = x => String(x.last || x.last_login || x.signed_up);
+  return [...m.values()]
+    .filter(x => filter === 'ordered' ? x.orders > 0 : filter === 'noorder' ? x.orders === 0 : true)
+    .filter(x => !t || [x.name, x.phone, x.email, x.services.join(' ')].join(' ').toLowerCase().includes(t))
+    .sort((a, b) => recent(b).localeCompare(recent(a))).slice(0, Math.min(Number(limit) || 300, 1000));
 }
 
 module.exports = { forCustomer, customers, create, get, listForUser, setFields, listAll, stats };

@@ -44,7 +44,7 @@ router.get('/orders', admin, async (req, res) => {
 });
 
 router.get('/customers', admin, async (req, res) => {
-  try { res.set('Cache-Control', 'no-store').json({ ok: true, customers: await orders.customers({ q: String(req.query.q || '').slice(0, 80) }) }); }
+  try { res.set('Cache-Control', 'no-store').json({ ok: true, customers: await orders.customers({ q: String(req.query.q || '').slice(0, 80), filter: ['ordered', 'noorder'].includes(req.query.filter) ? req.query.filter : '', limit: 1000 }) }); }
   catch (e) { fail(res, e, 'customers'); }
 });
 

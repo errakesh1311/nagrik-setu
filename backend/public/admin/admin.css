@@ -375,3 +375,4 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri)!imp
   .frow{grid-template-columns:minmax(0,1fr) 92px auto}.frow .fsp,.frow [data-freset]{display:none}
   .ch .fsearch{max-width:none;flex:1 1 100%}
 }
+.nochip{font-style:normal;color:var(--warn)}

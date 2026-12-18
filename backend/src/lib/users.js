@@ -129,4 +129,11 @@ async function endSession(token) {
   fdb.remove('sessions', r => r.token_hash === h);
 }
 
-module.exports = { issueOtp, checkOtp, findUser, createUser, updateUser, createSession, userFromToken, endSession, pub, OTP };
+// Everyone who has signed up, newest first (for /admin Customers)
+async function listUsers(limit = 5000) {
+  const p = await db();
+  if (p) { const [rows] = await p.query('SELECT id, phone, email, name, created_at, last_login FROM users ORDER BY id DESC LIMIT ?', [Number(limit)]); return rows; }
+  return fdb.all('users').slice().sort((a, b) => Number(b.id) - Number(a.id)).slice(0, limit).map(({ id, phone, email, name, created_at, last_login }) => ({ id, phone, email, name, created_at, last_login }));
+}
+
+module.exports = { listUsers, issueOtp, checkOtp, findUser, createUser, updateUser, createSession, userFromToken, endSession, pub, OTP };
