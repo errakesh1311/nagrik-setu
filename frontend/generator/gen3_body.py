@@ -146,7 +146,7 @@ def foot(L='en'):
   <div><h4>{t['company']}</h4><ul class="fl"><li><a href="{fn('index.html',L)}">{t['home']}</a></li><li><a href="{fn('services.html',L)}">{t['services']}</a></li><li><a href="schemes.html">{t['schemes']}</a></li><li><a href="tools.html">{t['tools']}</a></li><li><a href="blog.html">{t['guides']}</a></li><li><a href="about.html">{t['about']}</a></li><li><a href="contact.html">Contact us</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms of service</a></li><li><a href="refund-policy.html">Refund policy</a></li><li><a href="sitemap.html">Sitemap</a></li></ul></div>
   <div><h4>{t['contact']}</h4><p style="font-size:15px"><a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a><br><a href="tel:{CONTACT_TEL}">{CONTACT_PHONE}</a> (call / WhatsApp)<br>{CONTACT_HOURS}{('<br>' + e(CONTACT_ADDRESS)) if CONTACT_ADDRESS else ''}</p><p style="margin-top:8px"><a href="contact.html">All contact options →</a></p></div>
  </div>
- <div class="disc"><p>{t['disc']}</p><p style="margin:0">© <span id="yr"></span> BharatScheme, a brand of {e(LEGAL_ENTITY)}. All rights reserved.<br>{LEGAL_IDS}</p></div>
+ <div class="disc"><p>{t['disc']}</p><p style="margin:0">© <span id="yr"></span> BharatScheme, a brand of {e(LEGAL_ENTITY)}. All rights reserved.<br>{LEGAL_IDS} · {LEGAL_DPIIT}</p></div>
 </div></footer>
 <script src="data.js"></script>
 <script src="site.js"></script>
@@ -293,7 +293,8 @@ def home(L='en'):
  <div class="t"><h2>{X('Popular services', hh['popular'])}</h2><a href="{fn('services.html',L)}">{X('All {n} services →', hh['allsv']).format(n=len(S))}</a></div>
  <div class="apps">{''.join(f'<a href="{hrefL(BY[sl],L)}"><i style="background:{bg}">{appicon(p,fg)}</i>{e(appname.get(n,n))}</a>' for sl,n,bg,fg,p in APP)}</div>
 </div>
-<div class="trust4">{''.join(f'<div><i>✓</i><span><b>{a}</b>{b}</span></div>' for a,b in trust)}</div></section>
+<div class="trust4">{''.join(f'<div><i>✓</i><span><b>{a}</b>{b}</span></div>' for a,b in trust)}</div>
+<p class="dpiitline"><span>DPIIT</span>{X('Run by '+e(LEGAL_ENTITY)+', a DPIIT Recognised Startup. Private service, not a government website.', e(LEGAL_ENTITY)+' द्वारा संचालित, DPIIT मान्यता प्राप्त स्टार्टअप। निजी सेवा, सरकारी वेबसाइट नहीं।')}</p></section>
 
 <section class="wrap sec">
  <div class="ctr" style="margin-bottom:30px"><span class="kick">{X('Start from your situation', hh['life_k'])}</span><h2 class="bar">{X("What's happening in your life?", hh['life_h'])}</h2><p class="sub">{X('Pick what fits, and see everything you may need to sort out.', hh['life_s'])}</p></div>

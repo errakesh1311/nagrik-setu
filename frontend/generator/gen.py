@@ -17,6 +17,8 @@ LEGAL_ENTITY = 'NEOERA GREEN FUELS PETRO PRIVATE LIMITED'  # the company that ow
 LEGAL_CIN = 'U47300DC2026PTC469474'
 LEGAL_GSTIN = '07AALCN4186C1ZD'
 LEGAL_IDS = f'CIN {LEGAL_CIN} · GSTIN {LEGAL_GSTIN}'
+LEGAL_DPIIT_NO = ''  # DPIIT certificate number (DIPP…), shown once filled in
+LEGAL_DPIIT = 'DPIIT Recognised Startup' + (f' ({LEGAL_DPIIT_NO})' if LEGAL_DPIIT_NO else '')
 LEGAL_UPDATED = '18 December 2026'
 os.makedirs(OUT, exist_ok=True)
 e = html.escape
@@ -290,7 +292,7 @@ def legal_pages():
   <a class="ccard" href="tel:{CONTACT_TEL}"><b>Call us</b><span>{CONTACT_PHONE}</span><small>{CONTACT_HOURS}</small></a>
   <a class="ccard" href="mailto:{CONTACT_EMAIL}"><b>Email</b><span>{CONTACT_EMAIL}</span><small>We reply within one working day.</small></a>
   {addr_card}
-  <div class="ccard"><b>Company</b><span style="font-size:15px;line-height:1.4">{e(LEGAL_ENTITY)}</span><small>CIN {LEGAL_CIN}<br>GSTIN {LEGAL_GSTIN}<br>BharatScheme is a brand of this company</small></div>
+  <div class="ccard"><b>Company</b><span style="font-size:15px;line-height:1.4">{e(LEGAL_ENTITY)}</span><small>CIN {LEGAL_CIN}<br>GSTIN {LEGAL_GSTIN}<br>{LEGAL_DPIIT}<br>BharatScheme is a brand of this company</small></div>
   <div class="ccard"><b>Grievance officer</b><span>{GRIEVANCE_NAME}</span><small>{CONTACT_EMAIL} · replies within 7 working days</small></div>
  </div>
  {svc_picker('Book a service')}
@@ -491,7 +493,8 @@ def about():
     h+=f"""<div class="ph"><div class="wrap"><span class="kick">About us</span><h1>Making government paperwork simple</h1><p>Applications get rejected for small reasons: a mismatched name, the wrong address proof, a missed appointment. We help citizens and small businesses get it right the first time.</p></div></div>
 <section class="wrap sec"><div class="two" style="align-items:start">
  <div><h2>How we work</h2><ul class="list"><li>We tell you exactly which documents you need</li><li>We check them before you apply</li><li>We guide you on the official portal, step by step</li><li>We follow up on WhatsApp till your work is done</li></ul>
-  <ul class="list x" style="margin-top:12px"><li>We are not a government body or authorised agency</li><li>We never ask for OTPs or passwords</li><li>We never collect official fees on the government's behalf</li></ul>
+  <ul class="list x" style="margin-top:12px"><li>We are not a government body or authorised agency</li><li>We never ask for OTPs or passwords</li><li>We never hide official fees inside our service fee</li></ul>
+  <div class="dpiit"><b>DPIIT Recognised Startup</b><p>BharatScheme is run by {e(LEGAL_ENTITY)}, recognised as a startup by DPIIT (Department for Promotion of Industry and Internal Trade), Government of India{(', certificate ' + LEGAL_DPIIT_NO) if LEGAL_DPIIT_NO else ''}. This recognition is about our company. BharatScheme is still a private service, not a government website.</p></div>
   <h2 style="margin-top:30px">FAQs</h2>{''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q,a in GEN_FAQS)}</div>
  {svc_picker()}
 </div></section>
