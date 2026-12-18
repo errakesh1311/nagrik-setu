@@ -52,12 +52,14 @@ def href(s): return s.get('link') or f"service-{s['slug']}.html"
 
 LOGO = '<svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#fcd209"/><path d="M7 27c5-11 21-11 26 0" stroke="#022b50" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M13 27v-5M20 27v-8M27 27v-5" stroke="#022b50" stroke-width="2.8" stroke-linecap="round"/><path d="M6 30.5h28" stroke="#022b50" stroke-width="3.2" stroke-linecap="round"/></svg>'
 
-GADS_ID = 'AW-17574817091'
-GADS_PURCHASE = 'M8r6CJa41c4dEMPaqbxB'
+# Google Ads accounts that get the paid-order conversion: new company account first, old one kept while it winds down
+GADS = [('AW-18642765902', 'hudRCKbPvM8dEM6QyLlF'),   # BharatScheme (google@bharatscheme.com), 'BharatScheme paid order'
+        ('AW-17574817091', 'M8r6CJa41c4dEMPaqbxB')]   # old account
+GADS_ID = GADS[0][0]
 GTM_ID = 'GTM-MT3NKN6F'  # Google Tag Manager container (shares dataLayer and the one gtag('js') below)
 GTAG = f'''<script async src="https://www.googletagmanager.com/gtm.js?id={GTM_ID}"></script>
 <script async src="https://www.googletagmanager.com/gtag/js?id={GADS_ID}"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag('js',new Date());gtag('config','{GADS_ID}');window.BS_ADS={{purchase:'{GADS_ID}/{GADS_PURCHASE}'}};</script>'''
+<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag('js',new Date());{''.join(f"gtag('config','{i}');" for i, _ in GADS)}window.BS_ADS={{purchase:{json.dumps([f'{i}/{l}' for i, l in GADS])}}};</script>'''
 
 def mega():
     cols=''.join(f'<div><h4>{icon(c,18)}{c}</h4>' + ''.join(f'<a href="{href(x)}">{e(x["name"])}</a>' for x in S if x["cat"]==c) + '</div>' for c in CATS)

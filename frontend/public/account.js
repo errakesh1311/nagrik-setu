@@ -335,7 +335,7 @@ if (OS) {
     try {
       const amt = Number(o.amount) || 0, key = 'bs_conv_' + o.id;
       if (!(amt > 0) || !window.gtag || !window.BS_ADS || localStorage.getItem(key)) return;
-      window.gtag('event', 'conversion', { send_to: window.BS_ADS.purchase, value: amt, currency: 'INR', transaction_id: String(o.id) });
+      [].concat(window.BS_ADS.purchase).forEach(to => window.gtag('event', 'conversion', { send_to: to, value: amt, currency: 'INR', transaction_id: String(o.id) }));
       localStorage.setItem(key, '1');
     } catch (e) { /* tracking must never break the page */ }
   }
