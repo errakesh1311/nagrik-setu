@@ -5,7 +5,7 @@ def _app_page(name, title, body, scripts=('data.js', 'site.js', 'rent.js', 'acco
     h = h[:h.index('<body')] + '<body class="acct">\n'
     h += (f'''<header class="apph"><div class="wrap"><a class="rlogo" href="index.html" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
  <a class="apphelp" href="#" data-wa="Hi BharatScheme, I need help with my rent agreement."><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3a.4.4 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg><span>Need help? Chat on WhatsApp</span></a></div></header>
-''' if header else '') + body + '\n' + (f'<footer class="cofoot">BharatScheme is a brand of {e(LEGAL_ENTITY)}. Private assistance service, not a government website. · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/refund-policy">Refunds</a></footer>\n' if header else '') + ''.join(f'<script src="{s}"></script>\n' for s in scripts) + '</body>\n</html>\n'
+''' if header else '') + body + '\n' + (f'<footer class="cofoot">BharatScheme is a brand of {e(LEGAL_ENTITY)} ({LEGAL_IDS}). Private assistance service, not a government website. · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/refund-policy">Refunds</a></footer>\n' if header else '') + ''.join(f'<script src="{s}"></script>\n' for s in scripts) + '</body>\n</html>\n'
     write(name, h)
 
 

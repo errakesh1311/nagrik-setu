@@ -146,7 +146,7 @@ def foot(L='en'):
   <div><h4>{t['company']}</h4><ul class="fl"><li><a href="{fn('index.html',L)}">{t['home']}</a></li><li><a href="{fn('services.html',L)}">{t['services']}</a></li><li><a href="schemes.html">{t['schemes']}</a></li><li><a href="tools.html">{t['tools']}</a></li><li><a href="blog.html">{t['guides']}</a></li><li><a href="about.html">{t['about']}</a></li><li><a href="contact.html">Contact us</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms of service</a></li><li><a href="refund-policy.html">Refund policy</a></li><li><a href="sitemap.html">Sitemap</a></li></ul></div>
   <div><h4>{t['contact']}</h4><p style="font-size:15px"><a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a><br><a href="tel:{CONTACT_TEL}">{CONTACT_PHONE}</a> (call / WhatsApp)<br>{CONTACT_HOURS}{('<br>' + e(CONTACT_ADDRESS)) if CONTACT_ADDRESS else ''}</p><p style="margin-top:8px"><a href="contact.html">All contact options →</a></p></div>
  </div>
- <div class="disc"><p>{t['disc']}</p><p style="margin:0">© <span id="yr"></span> BharatScheme, a brand of {e(LEGAL_ENTITY)}. All rights reserved.</p></div>
+ <div class="disc"><p>{t['disc']}</p><p style="margin:0">© <span id="yr"></span> BharatScheme, a brand of {e(LEGAL_ENTITY)}. All rights reserved.<br>{LEGAL_IDS}</p></div>
 </div></footer>
 <script src="data.js"></script>
 <script src="site.js"></script>
