@@ -4,8 +4,10 @@ ESOON = '' if ESIGN_LIVE else ' <span class="soon">Coming soon</span>'
 # v7: rent agreement landing page (guide + sticky start card) and a full-screen builder with a live A4 preview.
 # All wording is our own. The builder logic lives in assets/rent.js.
 
-# Our service fees, in rupees. Leave as None to show "₹ —" until you decide.
-RENT_FEES = {'start': None, 'pdf': None, 'doorstep': None, 'registered': None}
+# Our service fees, in rupees (None shows "Price on request"). Keep in step with
+# backend/src/lib/pricing.js: base = drafting 349 + platform 49; doorstep add-on 149.
+# Registration fees vary by state and appointment, so that plan stays on request.
+RENT_FEES = {'start': 398, 'pdf': 398, 'doorstep': 398 + 149, 'registered': None}
 fee = lambda k: f"₹{RENT_FEES[k]:,}" if RENT_FEES.get(k) else ''
 CREATE = 'rent-agreement-create.html'
 _SV = lambda d: f'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{d}</svg>'
