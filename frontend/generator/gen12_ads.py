@@ -229,7 +229,7 @@ def tm_hero():
   <form class="tmxbox" action="{TM_BOOK}" method="get" data-tmform>
    <label for="tmbrand">Your brand name</label>
    <div class="tmxin"><input id="tmbrand" maxlength="60" placeholder="e.g. Shubh Organics" autocomplete="off" data-tmin><button class="btn y" type="submit">Register Trademark →</button></div>
-   <p class="tmxp"><b>{fee}</b> our fee <span>+ government fee from ₹4,500 per class, paid to IP India</span></p>
+   <p class="tmxp"><b>{fee} + Govt fee</b></p>
   </form>
   <ul class="tmxt"><li>Search for similar marks first</li><li>Right class picked for you</li><li>Filed on IP India in your name</li><li>Help in Hindi or English</li></ul>
  </div>
@@ -280,10 +280,10 @@ def tm_body():
 
 <section class="wrap sec" id="price"><div class="ctr" style="margin-bottom:28px"><span class="kick">Clear pricing</span><h2 class="bar">What it costs, and who you pay</h2></div>
  <div class="fee">
-  <div><h3>Government fee, paid to IP India</h3><b>₹4,500 per class</b><p class="sub" style="font-size:15px">For an individual, startup or small enterprise, filing online. ₹9,000 per class for others, such as a company or LLP without an MSME certificate. <a href="{TM_FEES_URL}" target="_blank" rel="noopener nofollow">Official fee list ↗</a></p></div>
+  <div><h3>Government fee, paid to IP India</h3><b>As per IP India</b><p class="sub" style="font-size:15px">Paid to IP India when the application is filed. It depends on who is applying and the number of classes. <a href="{TM_FEES_URL}" target="_blank" rel="noopener nofollow">Official fee list ↗</a></p></div>
   <div><h3>BharatScheme fee</h3><b>{fee}</b><p style="font-size:15px;margin:0">For one mark in one class: search, class selection, application and updates. No hidden charges.</p></div>
  </div>
- <div class="tmtot"><span>Example: one brand name in one class, for an individual, startup or small enterprise</span><b>{fee} + ₹4,500 = ₹{TM_FEE + 4500:,} in total</b><small>You pay {fee} to us when you book. The government fee is paid to IP India when the application is filed.</small><a class="btn y" href="{TM_BOOK}">Book now →</a></div>
+ <div class="tmtot"><b>{fee} + Govt fee</b><small>You pay {fee} to us when you book. The government fee is paid to IP India when the application is filed.</small><a class="btn y" href="{TM_BOOK}">Book now →</a></div>
  <div class="portal" style="max-width:760px;margin:22px auto 0"><span><span class="note">Prefer to do it yourself? Apply on the official portal</span><br><b>IP India</b></span><a class="btn gh" href="{TM_PORTAL}" target="_blank" rel="noopener nofollow">Open portal ↗</a></div>
 </section>
 
@@ -304,7 +304,7 @@ TM_PAGE = lambda: dict(
     lede='We search for similar marks, pick the right class and prepare your application for the official IP India portal. The government fee is separate and paid to IP India.',
     ticks=['Trademark search included', 'Right class chosen for you', 'Application prepared and checked', 'Hindi and English support'],
     chips=['Brand name', 'Logo', 'Tagline'],
-    pricechip='+ government fee from ₹4,500 per class, paid to IP India',
+    pricechip='+ Govt fee',
     booksub='We check your brand name, you upload the details on your order page, and we prepare your application for the official IP India portal.',
     apcard='+ government fee per class, paid to IP India',
     no_bars=True, book_label='Register Trademark', hero=tm_hero(), body=tm_body(), cta='Protect your brand name <em>before someone else files it.</em>',
