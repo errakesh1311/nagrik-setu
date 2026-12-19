@@ -133,7 +133,7 @@ def account_pages():
    <button type="button" class="btn copay" id="copay">{_SV('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>')}<span>Pay <span data-total>₹0</span> securely</span> →</button>
    <p class="coerr" id="coerr" aria-live="polite"></p>
    <p class="copm" id="copaynote">UPI · Cards · Netbanking · Wallets, secure checkout</p>
-   <ul class="cobadge"><li>Full refund if you cancel within 30 minutes of paying (<a href="/refund-policy">refund policy</a>)</li><li>No OTP or password asked, ever</li><li>Track every step in My Orders</li><li>Help on WhatsApp, Monday to Saturday</li></ul>
+   <ul class="cobadge"><li>Cancel within 30 minutes of paying for a 50% refund; no refund after that (<a href="/refund-policy">refund policy</a>)</li><li>No OTP or password asked, ever</li><li>Track every step in My Orders</li><li>Help on WhatsApp, Monday to Saturday</li></ul>
    <p class="coacct">Logged in as <b id="cowho"></b> · <button type="button" class="lnk" id="cologout">Log out</button></p>
   </div></aside>
   <div class="comore">
