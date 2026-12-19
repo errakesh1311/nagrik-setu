@@ -19,7 +19,7 @@ LEGAL_GSTIN = '07AALCN4186C1ZD'
 LEGAL_IDS = f'CIN {LEGAL_CIN} · GSTIN {LEGAL_GSTIN}'
 LEGAL_DPIIT_NO = 'DIPP251643'  # DPIIT certificate number (DIPP…), shown once filled in
 LEGAL_DPIIT = 'DPIIT Recognised Startup' + (f' ({LEGAL_DPIIT_NO})' if LEGAL_DPIIT_NO else '')
-LEGAL_UPDATED = '18 December 2026'
+LEGAL_UPDATED = '19 December 2026'
 os.makedirs(OUT, exist_ok=True)
 e = html.escape
 BY = {s['slug']: s for s in S}
@@ -284,7 +284,7 @@ def legal_pages():
 <li><b>After the document is delivered or the application is filed</b>: no refund of our service fee, because the work is done.</li>
 <li><b>If we can't provide the service</b> you paid for, for any reason on our side: full refund.</li>
 <li><b>Paid twice, or charged for a failed payment</b>: the extra amount is refunded in full.</li></ul>
-<h2>Rent agreements</h2><ul><li>Stamp duty and e-stamp paper, once bought in your name, cannot be refunded, because the stamp paper cannot be reused.</li><li>Add-ons such as notary, doorstep delivery and police verification are refunded in full if they have not been done yet.</li></ul>
+<h2>Rent agreements</h2><ul><li><b>Cancel within 30 minutes of paying</b>: send us your order ID on WhatsApp or by email within 30 minutes of your payment and we refund our service fee in full.</li><li><b>After 30 minutes</b>: our team has started drafting and checking your agreement, so our service fee is not refunded. For rent agreements this replaces the 50% rule above.</li><li>If we can't make your agreement for any reason on our side, you still get a full refund.</li><li>Stamp duty and e-stamp paper, once bought in your name, cannot be refunded, because the stamp paper cannot be reused.</li><li>Add-ons such as notary, doorstep delivery and police verification are refunded in full if they have not been done yet.</li></ul>
 <h2>HSRP number plates</h2><ul><li>Before we book on the official portal: full refund.</li><li>After we have booked and paid the official fee: that fee is refunded only if the official portal or the plate maker refunds it. Our part of the package is refunded as above.</li><li>If the official fee for your vehicle is more than the package covers, we tell you before booking, and you can cancel for a full refund.</li></ul>
 <h2>Government and third-party fees</h2><p>Fees paid to a government portal or authority are refunded only as per that portal's or authority's own rules. We'll help you apply for it where a refund is possible.</p>
 <h2>How refunds are paid</h2><p>Approved refunds go back to the same payment method you used (UPI, card, net banking or wallet) within 5 to 7 working days. Your bank may take a few extra days to show it.</p>
