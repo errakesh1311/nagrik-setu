@@ -169,7 +169,7 @@ def rent_footer():
 
 def rent_page():
     ld = [{"@context":"https://schema.org","@type":"Service","name":"Rent agreement with e-stamp paper","provider":{"@type":"Organization","name":"BharatScheme"},"areaServed":"IN"},
-          {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in RENT_FAQS]}]
+          {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in RENT_FAQS if not any(w in q + a for w in RENT_SKIP)]}]
     h = head('Rent agreement online with e-stamp paper | BharatScheme',
              'Make a rent agreement online with e-stamp paper. See your draft build as you type, get it checked and stamped for your state, and delivered as a PDF or printed copy.',
              'rent-agreement.html', ''.join(f'<script type="application/ld+json">{json.dumps(x)}</script>' for x in ld), active='services')
