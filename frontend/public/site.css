@@ -560,6 +560,7 @@ body.rbapp .fwa{display:none}
 .rhead h1{font:800 26px var(--hd);color:var(--n2);margin:0 0 4px}.rhead p{margin:0 0 20px;color:var(--mut);font-size:15.5px}
 .rcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 26px 0;box-shadow:0 4px 18px rgba(2,43,80,.05)}
 .rcard .fld{margin-bottom:20px}
+.rnote{margin:-8px 0 20px;padding:10px 12px;border-radius:10px;background:#fff8e1;border:1px solid #f5d77a;color:#6b4e00;font-size:14px;line-height:1.45}.rnote[hidden]{display:none}.rnote span{display:block}.rnote span+span{margin-top:6px}
 .rcom{border:1px solid #dbe4ff;background:#f5f8ff;border-radius:14px;padding:16px 16px 4px;margin:0 0 20px}.rcom[hidden]{display:none}.rcomh{font:700 13px var(--hd);color:#3b5bdb;text-transform:uppercase;letter-spacing:.04em;margin:0 0 14px}
 .rcard .fld>label{display:block;font:700 14.5px var(--hd);color:#2d3748;margin-bottom:7px}
 .rcard .req{color:#e53e3e;font-style:normal}.rcard .optl{font:500 13px var(--hd);color:var(--mut)}

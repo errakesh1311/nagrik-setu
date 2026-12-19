@@ -15,7 +15,7 @@
 <meta property="og:title" content="Create your rent agreement | BharatScheme"><meta property="og:description" content="Fill in the details and see your rent agreement build live, page by page."><meta property="og:type" content="website"><meta property="og:image" content="https://bharatscheme.com/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700;800&family=Roboto:wght@400;500;700&family=Mukta:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=7093e5ff">
+<link rel="stylesheet" href="site.css?v=b938a36d">
 
 </head>
 <body class="rbapp">
@@ -47,9 +47,11 @@
    <div class="rstep" hidden>
     <div class="fld"><label>Tenancy start date <i class=req>*</i></label><input type="date" data-k="start" placeholder="" ><small class="rq">Required</small></div>
     <div class="fld"><label>Period of tenancy (months) <i class=req>*</i></label><input type="number" data-k="months" placeholder="11" inputmode="numeric" min="1" max="120"><small class="rq">Required</small><small class="hint">11 months is the most common. 12 months or more usually needs registration.</small></div>
+    <p class="rnote" data-note="reg" hidden></p>
     <div class="fld"><label>Monthly rent (₹) <i class=req>*</i></label><input type="number" data-k="rent" placeholder="e.g. 18000" inputmode="numeric" min="0"><small class="rq">Required</small></div>
     <div class="fld"><label>Rent due on (day of the month) <i class=req>*</i></label><select data-k="due"><option value="">Select…</option><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4">4th</option><option value="5">5th</option><option value="6">6th</option><option value="7">7th</option><option value="8">8th</option><option value="9">9th</option><option value="10">10th</option><option value="11">11th</option><option value="12">12th</option><option value="13">13th</option><option value="14">14th</option><option value="15">15th</option><option value="16">16th</option><option value="17">17th</option><option value="18">18th</option><option value="19">19th</option><option value="20">20th</option><option value="21">21st</option><option value="22">22nd</option><option value="23">23rd</option><option value="24">24th</option><option value="25">25th</option><option value="26">26th</option><option value="27">27th</option><option value="28">28th</option><option value="29">29th</option><option value="30">30th</option><option value="31">31st</option></select><small class="rq">Required</small></div>
     <div class="fld"><label>Security deposit (₹) <i class=req>*</i></label><input type="number" data-k="deposit" placeholder="e.g. 36000" inputmode="numeric" min="0"><small class="rq">Required</small></div>
+    <p class="rnote" data-note="dep" hidden></p>
     <div class="fld"><label>Is maintenance included in the rent? <i class=req>*</i></label><select data-k="maint"><option value="">Select…</option><option value="yes">Yes, included in rent</option><option value="no">No, tenant pays separately</option></select><small class="rq">Required</small><small class="hint">Society, building or common-area maintenance charges.</small></div>
     <div class="rcom" data-com hidden>
      <p class="rcomh">For a shop, office or other commercial space</p>
@@ -96,6 +98,6 @@
 <div class="rmbar"><button type="button" class="btn gh" data-save>Save draft</button><button type="button" class="btn gh" id="rmprev">Preview</button><button type="button" class="btn rnext" id="rmnext">Next</button></div>
 <script src="data.js?v=560f4f59"></script>
 <script src="site.js?v=6afda68d"></script>
-<script src="rent.js?v=36c93bdc"></script>
+<script src="rent.js?v=312cfc51"></script>
 </body>
 </html>

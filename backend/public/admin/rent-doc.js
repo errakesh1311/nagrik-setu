@@ -42,6 +42,27 @@ const SAMPLE = {
   delivery: 'e-Stamped PDF', who: 'tenant', cname: '', cmobile: '', email: '', police: false, consent: false
 };
 
+// ---------- state rules ----------
+// Uttar Pradesh Regulation of Urban Premises Tenancy Act, 2021: deposit up to 2 months' rent (homes) or 6 (other premises);
+// Rent Authority to be informed within two months, except residential tenancies under 12 months.
+// Tamil Nadu Regulation of Rights and Responsibilities of Landlords and Tenants Act, 2017: register with the Rent Authority within 90 days.
+const depositCap = d => d.state === 'Uttar Pradesh' ? (d.kind === 'Commercial' ? 6 : 2) : 0;
+function rentAuthority(d) {
+  if (d.state === 'Uttar Pradesh' && (d.kind === 'Commercial' || Number(d.months) >= 12))
+    return 'The Landlord and the Tenant shall jointly inform the Rent Authority about this tenancy within two months of signing this Agreement, as required by the Uttar Pradesh Regulation of Urban Premises Tenancy Act, 2021.';
+  if (d.state === 'Tamil Nadu')
+    return 'The Landlord shall register this Agreement with the Rent Authority within ninety days of signing it, as required by the Tamil Nadu Regulation of Rights and Responsibilities of Landlords and Tenants Act, 2017, and shall give one original of the registered Agreement to the Tenant.';
+  return '';
+}
+function stateNotes(d) {
+  const out = [], cap = depositCap(d), r = Number(d.rent), dep = Number(d.deposit);
+  if (cap && r > 0 && dep > cap * r) out.push(['dep', `In Uttar Pradesh the security deposit can't be more than ${cap} months' rent for ${d.kind === 'Commercial' ? 'a commercial' : 'a residential'} property (₹${(cap * r).toLocaleString('en-IN')} here).`]);
+  if (d.state === 'Maharashtra') out.push(['reg', 'In Maharashtra every leave and licence agreement has to be registered, whatever its length. We help with the online registration.']);
+  else if (Number(d.months) >= 12) out.push(['reg', 'An agreement of 12 months or more usually has to be registered with the sub-registrar.']);
+  const ra = rentAuthority(d); if (ra) out.push(['reg', d.state === 'Tamil Nadu' ? 'In Tamil Nadu the agreement must be registered with the Rent Authority within 90 days. This is added to the agreement.' : 'In Uttar Pradesh the Rent Authority must be told about this tenancy within two months. This is added to the agreement.']);
+  return out;
+}
+
 // ---------- document ----------
 function blocks(d) {
   const B = (x, ph, w) => x ? `<b>${esc(x)}</b>` : `<span class="blank" style="min-width:${w || 90}px">${ph ? `<i>${ph}</i>` : ''}</span>`;
@@ -96,6 +117,7 @@ function blocks(d) {
     else if (d.gst !== 'na') rent.push('The monthly rent does not include GST. If GST is payable on the rent, the Tenant shall pay it in addition to the rent against a tax invoice issued by the Landlord.');
     rent.push('If the Tenant is required by law to deduct tax at source (TDS) from the rent, it shall deduct and deposit the tax on time and give the Landlord the TDS certificate within the period allowed by law.');
   }
+  if (res && Number(d.rent) > 50000) rent.push('As the monthly rent is more than ₹50,000, the Tenant shall deduct tax at source (TDS) from the rent as required by the income-tax law and give the Landlord the TDS certificate within the period allowed by law.');
   S.push(['Rent and Security Deposit', rent]);
   S.push(['Utilities and Maintenance', [
     res ? 'Charges for electricity, water, cooking gas, internet and similar services used during the Term shall be paid by the Tenant as per the actual bills.' : 'Charges for electricity, water, internet and similar services used during the Term shall be paid by the Tenant as per the actual bills. The Tenant shall not draw electricity beyond the sanctioned load of the Premises.',
@@ -136,6 +158,8 @@ function blocks(d) {
   if (d.custom && String(d.custom).trim()) S.push(['Additional Terms', String(d.custom).split('\n').map(s => s.trim()).filter(Boolean).map(esc)]);
   S.push(['Dispute Resolution', ['The Parties shall first try to settle any dispute arising out of this Agreement through mutual discussion. If the dispute is not settled within thirty days, either Party may approach the appropriate forum, including the Rent Authority where applicable.']]);
   S.push(['Governing Law and Jurisdiction', [`This Agreement shall be governed by the laws of India and the laws in force in ${B(d.state, 'the State')}. The courts at ${B(d.city, 'the city')} shall have exclusive jurisdiction.`]]);
+  const ra = rentAuthority(d);
+  if (ra) S.push(['Rent Authority', [ra]]);
   S.push(['Stamp Duty and Registration', ['The stamp duty payable on this Agreement shall be borne as mutually agreed between the Parties. Where registration is required by law, both Parties shall cooperate to get this Agreement registered.']]);
   S.push(['Force Majeure', ['Neither Party shall be liable for any failure or delay in performing its obligations caused by events beyond its reasonable control, such as natural disasters, fire, epidemics or orders of a government authority.']]);
   S.push(['Indemnity', [`The Tenant shall keep the Landlord indemnified against any loss, claim or penalty arising from any unlawful act or negligence of the Tenant in the Premises${res ? '' : ', or from the running of its business'} during the Term.`]]);
@@ -278,6 +302,8 @@ function markReq() {
 function progress() {
   const req = allReqNow(), n = req.filter(filled).length, pct = Math.round(n / req.length * 100);
   $$('[data-com]').forEach(x => { x.hidden = D.kind !== 'Commercial'; });
+  const notes = stateNotes(D);
+  $$('[data-note]').forEach(box => { const t = notes.filter(n => n[0] === box.dataset.note).map(n => n[1]); box.hidden = !t.length; box.innerHTML = t.map(x => `<span>${esc(x)}</span>`).join(''); });
   $('#rpct').textContent = pct + '%'; $('#rpbar').style.width = pct + '%';
   const ready = STEPS.slice(0, 5).every((_, i) => stepDone(i));
   $('#rstatus').textContent = ready ? 'Ready' : 'In progress'; $('#rstatus').classList.toggle('ok', ready);

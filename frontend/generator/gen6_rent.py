@@ -46,8 +46,8 @@ STATES_TBL = [
  ("Maharashtra", "Yes. Leave and licence agreements must be registered, whatever the term. Online e-registration is available.", "igrmaharashtra.gov.in"),
  ("Delhi", "No, if under 12 months. e-Stamp of the right value is enough.", "shcilestamp.com"),
  ("Karnataka", "No, if under 12 months.", "igr.karnataka.gov.in"),
- ("Tamil Nadu", "The state's 2017 tenancy law asks for tenancy agreements to be registered with the Rent Authority.", "tnreginet.gov.in"),
- ("Uttar Pradesh", "No registration under 12 months, but the state's 2021 tenancy law requires the Rent Authority to be informed.", "igrsup.gov.in"),
+ ("Tamil Nadu", "The state's 2017 tenancy law asks for tenancy agreements to be registered with the Rent Authority within 90 days.", "tnreginet.gov.in"),
+ ("Uttar Pradesh", "No, if under 12 months. Under the state's 2021 tenancy law, the Rent Authority must be told about commercial tenancies and homes let for 12 months or more, within two months.", "igrsup.gov.in"),
  ("Telangana", "No, if under 12 months.", "registration.telangana.gov.in"),
  ("Haryana", "No, if under 12 months.", "egrashry.nic.in"),
  ("West Bengal", "No, if under 12 months.", "wbregistration.gov.in"),
@@ -353,9 +353,11 @@ def builder_page():
    <div class="rstep" hidden>
     {fld('Tenancy start date', inp('start', t='date'))}
     {fld('Period of tenancy (months)', inp('months','11','number','inputmode="numeric" min="1" max="120"'), '11 months is the most common. 12 months or more usually needs registration.')}
+    <p class="rnote" data-note="reg" hidden></p>
     {fld('Monthly rent (₹)', inp('rent','e.g. 18000','number','inputmode="numeric" min="0"'))}
     {fld('Rent due on (day of the month)', sel('due', days))}
     {fld('Security deposit (₹)', inp('deposit','e.g. 36000','number','inputmode="numeric" min="0"'))}
+    <p class="rnote" data-note="dep" hidden></p>
     {fld('Is maintenance included in the rent?', sel('maint', [('yes','Yes, included in rent'),('no','No, tenant pays separately')]), 'Society, building or common-area maintenance charges.')}
     <div class="rcom" data-com hidden>
      <p class="rcomh">For a shop, office or other commercial space</p>
