@@ -105,7 +105,7 @@ if (hq) {
 // "Continue editing your rent agreement" bar, like the reference site, when a draft is saved on this device
 (() => {
   try {
-    if (/rent-agreement-(create|checkout)|\/login|\/my-order|\/dashboard|\/apply/.test(location.pathname)) return;
+    if (/rent-agreement(-create|-checkout)?(\.html)?$|\/login|\/my-order|\/dashboard|\/apply/.test(location.pathname)) return;
     const d = JSON.parse(localStorage.getItem('bs_rent_builder_v2') || 'null');
     if (!d || !(d.address || d.city || d.rent) || sessionStorage.getItem('bs_resume_x')) return;
     const ann = document.querySelector('.ann'); if (!ann) return;
