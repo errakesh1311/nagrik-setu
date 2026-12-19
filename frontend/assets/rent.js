@@ -99,7 +99,8 @@ function blocks(d) {
     'The Tenant shall not sublet, assign or part with possession of the whole or any part of the Premises without the prior written consent of the Landlord.'
   ]]);
   S.push(['Peaceful Possession', ['As long as the Tenant pays the rent and follows the terms of this Agreement, the Tenant shall be entitled to occupy and use the Premises peacefully during the Term without any interruption by the Landlord or anyone claiming through the Landlord.']]);
-  S.push(['Police Verification', ['The Tenant shall provide the identity documents and photographs needed for tenant police verification, and the Landlord shall complete the verification with the local police as required by law.']]);
+  // Left out of the public sample on the landing page (the ad review reads it as a police-verification offer); real agreements keep it.
+  if (!d._public) S.push(['Police Verification', ['The Tenant shall provide the identity documents and photographs needed for tenant police verification, and the Landlord shall complete the verification with the local police as required by law.']]);
   S.push(['Society Rules and Common Areas', ['The Tenant shall follow the rules and bye-laws of the housing society or building, and shall use the common areas, parking and amenities in a way that does not cause inconvenience to other occupants.']]);
   const term = [];
   if (lock) term.push(`Neither Party shall terminate this Agreement during a lock-in period of <b>${monthsTxt(lock)}</b> from the start date, except for a breach of its terms by the other Party.`);
@@ -148,15 +149,17 @@ function render(host, d, label) {
 function scaleTo(wrap, host, z) { const par = wrap.parentElement, cs = getComputedStyle(par); const avail = par.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2; if (avail <= 0 && !z) return 1; const sc = z || Math.min(1, avail / PAGE_W); host.style.transform = `scale(${sc})`; wrap.style.height = (host.scrollHeight * sc) + 'px'; wrap.style.width = (PAGE_W * sc) + 'px'; return sc; }
 
 window.BSRent = { render, scaleTo, SAMPLE, KEY: 'bs_rent_builder_v2' };
+// Sample shown on the landing page: no police clause and no Aadhaar ID type (see the note above the clause).
+const pubSample = () => { const x = JSON.parse(JSON.stringify(SAMPLE)); x._public = true; [...(x.landlords || []), ...(x.tenants || [])].forEach(p => { if (p.idType === 'Aadhaar') { p.idType = 'PAN'; p.idNo = 'ABCDE1234F'; } }); return x; };
 
 // ---------- landing page: sample in the side card and in the sample section ----------
 $$('.rcardpg').forEach(sideHost => {
-  render(sideHost, SAMPLE, 'Sample'); [...sideHost.children].slice(1).forEach(x => x.remove());
+  render(sideHost, pubSample(), 'Sample'); [...sideHost.children].slice(1).forEach(x => x.remove());
   const w = sideHost.parentElement; const fit = () => { if (!w.clientWidth) return; const sc = w.clientWidth / PAGE_W; sideHost.style.transform = `scale(${sc})`; w.style.height = Math.round(1123 * sc * .62) + 'px'; }; fit(); addEventListener('resize', fit);
 });
 const sw = $('#rsamplewrap');
 if (sw) {
-  const host = $('#rsample'); const n = render(host, SAMPLE, 'Sample – made-up names'); const fit = () => scaleTo(sw, host); fit(); addEventListener('resize', fit);
+  const host = $('#rsample'); const n = render(host, pubSample(), 'Sample – made-up names'); const fit = () => scaleTo(sw, host); fit(); addEventListener('resize', fit);
   const box = $('#rsampbox'), more = $('#rsampmore');
   if (box && more) { more.textContent = `Show all ${n} pages ↓`; more.addEventListener('click', () => { const open = box.classList.toggle('open'); more.textContent = open ? 'Show less ↑' : `Show all ${n} pages ↓`; if (!open) box.scrollIntoView({ block: 'start' }); }); }
 }

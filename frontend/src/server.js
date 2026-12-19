@@ -27,6 +27,8 @@ app.use((req, res, next) => {
   else if (p.length > 1 && p.endsWith('/')) to = p.replace(/\/+$/, '');
   if (to !== null) { if (to === '/index' || to === '') to = '/'; return res.redirect(301, to + q); }
   if (p === '/index') return res.redirect(301, '/' + q);
+  // Retired ad landing page: everything for the rent agreement now lives on /rent-agreement
+  if (p === '/rent-agreement-online') return res.redirect(301, '/rent-agreement' + q);
   next();
 });
 
