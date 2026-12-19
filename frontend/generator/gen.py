@@ -61,6 +61,11 @@ GTAG = f'''<script async src="https://www.googletagmanager.com/gtm.js?id={GTM_ID
 <script async src="https://www.googletagmanager.com/gtag/js?id={GADS_ID}"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag('js',new Date());{''.join(f"gtag('config','{i}');" for i, _ in GADS)}window.BS_ADS={{purchase:{json.dumps([f'{i}/{l}' for i, l in GADS])}}};</script>'''
 
+# weblytic360 analytics (pageviews), snippet as given by the owner
+GTAG += '''
+<script defer data-domain="bharatscheme.com/782f1a" src="https://weblytic360.com/script.manual.min.js"></script>
+<script>window.weblytic360=window.weblytic360||function(){(window.weblytic360.q=window.weblytic360.q||[]).push(arguments)};weblytic360('pageview');</script>'''
+
 def mega():
     cols=''.join(f'<div><h4>{icon(c,18)}{c}</h4>' + ''.join(f'<a href="{href(x)}">{e(x["name"])}</a>' for x in S if x["cat"]==c) + '</div>' for c in CATS)
     return f'<div class="mega" id="mega"><div class="wrap">{cols}<a class="all" href="services.html">View all {len(S)} services →</a></div></div>'
