@@ -110,5 +110,6 @@ exec(compile(open(os.path.join(here,'gen6_rent.py')).read(),'gen6_rent.py','exec
 exec(compile(open(os.path.join(here,'gen11_services.py')).read(),'gen11_services.py','exec'))
 exec(compile(open(os.path.join(here,'gen10_app.py')).read(),'gen10_app.py','exec'))
 exec(compile(open(os.path.join(here,'gen9_account.py')).read(),'gen9_account.py','exec'))
+exec(compile(open(os.path.join(here,'gen12_itr.py')).read(),'gen12_itr.py','exec'))
 exec(compile(open(os.path.join(here,'gen8_sitemap.py')).read(),'gen8_sitemap.py','exec'))
 exec(compile(open(os.path.join(here,'gen7_urls.py')).read(),'gen7_urls.py','exec'))
