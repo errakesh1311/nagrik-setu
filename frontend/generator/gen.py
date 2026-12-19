@@ -66,6 +66,10 @@ GTAG += '''
 <script defer data-domain="bharatscheme.com/782f1a" src="https://weblytic360.com/script.manual.min.js"></script>
 <script>window.weblytic360=window.weblytic360||function(){(window.weblytic360.q=window.weblytic360.q||[]).push(arguments)};weblytic360('pageview');</script>'''
 
+# Microsoft Clarity (heatmaps and session recordings), project id as given by the owner
+GTAG += '''
+<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zvk48xue6l");</script>'''
+
 def mega():
     cols=''.join(f'<div><h4>{icon(c,18)}{c}</h4>' + ''.join(f'<a href="{href(x)}">{e(x["name"])}</a>' for x in S if x["cat"]==c) + '</div>' for c in CATS)
     return f'<div class="mega" id="mega"><div class="wrap">{cols}<a class="all" href="services.html">View all {len(S)} services →</a></div></div>'
@@ -247,7 +251,7 @@ def legal_pages():
 <h2>How we use your data</h2><ul><li>To provide the service you asked for and keep you updated on it by WhatsApp, call, SMS or email</li><li>To process payments and send receipts</li><li>To keep records required by law and to resolve complaints</li></ul>
 <h2>Consent and your rights</h2><p>We process your personal data with your consent, in line with the Digital Personal Data Protection Act, 2023. You can ask us to access, correct or delete your data, or withdraw consent, by writing to <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>.</p>
 <h2>Sharing</h2><p>We don't sell your data. We share it only with service providers who help us run the service (for example hosting, messaging, payment processing, stamp paper vendors, notaries and couriers for orders that need them), under confidentiality, or when required by law.</p>
-<h2>Cookies and advertising</h2><p>We use the Google tag and Google Tag Manager (Google Ads) to measure whether our ads lead to orders. It sets cookies in your browser and tells Google when an order is paid, with the order number and amount only. We do not send your name, mobile number, email or documents to Google. You can turn off personalised ads at <a href="https://adssettings.google.com" rel="noopener">adssettings.google.com</a> or block cookies in your browser; the site will still work.</p><h2>Retention</h2><p>We keep your data only as long as needed for your request and our legal obligations, then delete it.</p>
+<h2>Cookies and advertising</h2><p>We use the Google tag and Google Tag Manager (Google Ads) to measure whether our ads lead to orders. It sets cookies in your browser and tells Google when an order is paid, with the order number and amount only. We do not send your name, mobile number, email or documents to Google. You can turn off personalised ads at <a href="https://adssettings.google.com" rel="noopener">adssettings.google.com</a> or block cookies in your browser; the site will still work. We also use Microsoft Clarity and weblytic360 to understand how visitors use our pages, such as pages visited, clicks and scrolling, so we can improve the site. Clarity uses cookies and can record how you move through a page; see Microsoft's privacy statement at privacy.microsoft.com.</p><h2>Retention</h2><p>We keep your data only as long as needed for your request and our legal obligations, then delete it.</p>
 <h2>Security</h2><p>We use reasonable safeguards to protect your data. No online system is fully secure, so please share only what's needed.</p>
 <h2>Grievance officer</h2><p>{GRIEVANCE_NAME} · <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a> · {CONTACT_PHONE}{addr}. We reply within 7 working days.</p>
 </div></section>"""
