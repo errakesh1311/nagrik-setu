@@ -212,15 +212,7 @@ if (stk && 'IntersectionObserver' in window) {
 }
 const heroEl = $('.rh2'), asd = $('.rasd');
 if (heroEl && asd) { const place = () => { asd.style.marginTop = innerWidth > 1000 ? -(heroEl.offsetHeight - 34) + 'px' : ''; }; place(); addEventListener('resize', place); }
-// Booking card: the chosen type and city ride along on every start button, and prefill the builder
-const bookQ = { type: 'Residential', city: '', state: '' };
-const syncGo = () => { const p = new URLSearchParams({ type: bookQ.type }); if (bookQ.city) { p.set('city', bookQ.city); p.set('state', bookQ.state); } $$('[data-rgo]').forEach(a => { a.href = a.getAttribute('href').split('?')[0] + '?' + p; }); };
-$$('.rbook').forEach(c => {
-  c.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { bookQ.type = b.dataset.kind; $$('.rbook [data-kind]').forEach(x => { const on = x.dataset.kind === bookQ.type; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); syncGo(); }));
-  const sel = c.querySelector('[data-rcity]');
-  if (sel) sel.addEventListener('change', () => { const o = sel.selectedOptions[0]; bookQ.city = sel.value; bookQ.state = sel.value ? o.dataset.st : ''; $$('.rbook [data-rcity]').forEach(x => { if (x !== sel) x.value = sel.value; }); syncGo(); });
-});
-if ($('.rbook')) syncGo();
+$$('[data-rkind]').forEach(sel => { const go = sel.parentElement.querySelector('[data-rgo]'); const u = () => { go.href = go.getAttribute('href').split('?')[0] + '?type=' + sel.value; }; sel.addEventListener('change', u); u(); });
 
 // ---------- builder ----------
 const app = $('#rbuild');
@@ -232,8 +224,6 @@ D = Object.assign(blankData(), D || {});
 const qs = new URLSearchParams(location.search);
 if (/^(Residential|Commercial)$/.test(qs.get('type') || '')) { D.kind = qs.get('type'); if (D.kind === 'Commercial' && String(D.notice) === '1') D.notice = '3'; }
 if (qs.get('delivery')) D.delivery = qs.get('delivery');
-if (qs.get('city')) D.city = qs.get('city').slice(0, 60);
-if (qs.get('state') && $$('select[data-states] option').some(o => o.value && o.value === qs.get('state'))) D.state = qs.get('state');
 
 const okPh = p => /^[6-9]\d{9}$/.test(String(p || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, ''));
 const STEPS = [
