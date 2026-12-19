@@ -399,6 +399,7 @@ if (AP) {
     $('#apname').value = user.name || '';
     if (user.phone) { $('#apphone').value = user.phone; $('#apphone').readOnly = true; $('#apphonev').hidden = false; }
     $('#apemail').value = user.email || '';
+    if (slug === 'trademark-registration') { try { const b = sessionStorage.getItem('bs_tm_brand'); if (b && !$('#apnote').value) $('#apnote').value = 'Brand name: ' + b; } catch (_) { } }
     $('#apwho').textContent = user.phone ? '+91 ' + user.phone : (user.email || '');
   })();
   // Shows a problem next to the field it is about, and as a short message on screen

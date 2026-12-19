@@ -68,19 +68,33 @@ def lp_rewrite(slug, c):
 
     cut('<body', '<div class="hd1">', lp_header(c['wa'], c['nav']))
     swap('Apply free yourself on', c.get('selfline', 'Apply yourself on'))
-    h = _re12.sub(r'<div class="crumb">.*?</div>', f'<div class="crumb"><a href="index.html">Home</a> › {e(c["crumb"])}</div>', h, count=1, flags=_re12.S)
-    swap('<em>with expert help</em>', f'<em>{e(c["em"])}</em>')
-    swap(c['old_lede'], c['lede'])
-    h = _re12.sub(r'<ul class="ticks">.*?</ul>', '<ul class="ticks">' + ''.join(f'<li>{e(t)}</li>' for t in c['ticks']) + '</ul>', h, count=1, flags=_re12.S)
-    h = _re12.sub(r'<div class="chips">.*?</div>', '<div class="chips">' + ''.join(f'<span>{e(t)}</span>' for t in c['chips']) + '</div>', h, count=1, flags=_re12.S)
-    swap('+ official fee, if any, paid on the official portal', c['pricechip'])
-    swap('We check your case, collect the documents on WhatsApp and apply with you on the official portal.', c['booksub'])
-    swap('+ government fee, if any, at actual', c['apcard'])
+    if c.get('hero'):
+        cut('<section class="hx svc-hero">', '<section class="wrap sec"><div class="two">', c['hero'])
+    if not c.get('hero'):
+        h = _re12.sub(r'<div class="crumb">.*?</div>', f'<div class="crumb"><a href="index.html">Home</a> › {e(c["crumb"])}</div>', h, count=1, flags=_re12.S)
+    if not c.get('hero'):
+        swap('<em>with expert help</em>', f'<em>{e(c["em"])}</em>')
+    if not c.get('hero'):
+        swap(c['old_lede'], c['lede'])
+    if not c.get('hero'):
+        h = _re12.sub(r'<ul class="ticks">.*?</ul>', '<ul class="ticks">' + ''.join(f'<li>{e(t)}</li>' for t in c['ticks']) + '</ul>', h, count=1, flags=_re12.S)
+    if not c.get('hero'):
+        h = _re12.sub(r'<div class="chips">.*?</div>', '<div class="chips">' + ''.join(f'<span>{e(t)}</span>' for t in c['chips']) + '</div>', h, count=1, flags=_re12.S)
+    if not c.get('hero'):
+        swap('+ official fee, if any, paid on the official portal', c['pricechip'])
+    if not c.get('hero'):
+        swap('We check your case, collect the documents on WhatsApp and apply with you on the official portal.', c['booksub'])
+    if not c.get('hero'):
+        swap('+ government fee, if any, at actual', c['apcard'])
     cut('<section class="wrap sec"><div class="two">', '<section class="cta">', c['body'])
     h = _re12.sub(r'<section class="cta"><div class="wrap"><div><h2>.*?</h2>', f'<section class="cta"><div class="wrap"><div><h2>{c["cta"]}</h2>', h, count=1, flags=_re12.S)
     h = h[:h.index('<footer')] + lp_footer(c['name'], c['blurb'], c['nav'], c['book'], c['disclaimer'])
 
+    # login on the booking page uses a mobile OTP, so ad pages must not say 'No OTP'
+    h = h.replace('No OTP, no password, no confusion.', 'Log in with your mobile number or Google, then pay securely.')
+    h = h.replace('✓ No OTP or password asked · ✓ Pay securely online', '✓ Log in with mobile OTP or Google · ✓ Pay securely online')
     page = h.split('</head>', 1)[1]
+    assert 'No OTP' not in page, f'{slug} page still says No OTP'
     for w in AD_BANNED:
         assert w not in page, f'{slug} page still mentions {w}'
     open(p, 'w', encoding='utf-8').write(h)
@@ -199,6 +213,37 @@ TM_FAQS = [
 ]
 
 
+def tm_hero():
+    fee = f'₹{TM_FEE:,}'
+    return f'''<section class="hx tmx"><div class="wrap">
+ <div class="tmxl">
+  <div class="crumb"><a href="/">Home</a> › Trademark registration</div>
+  <span class="tmxk">Trademark · all India</span>
+  <h1>Register your brand <em>as a trademark</em><span>We search for similar marks, pick the class and file it on IP India for you.</span></h1>
+  <form class="tmxbox" action="{TM_BOOK}" method="get" data-tmform>
+   <label for="tmbrand">Your brand name</label>
+   <div class="tmxin"><input id="tmbrand" maxlength="60" placeholder="e.g. Chai Corner" autocomplete="off" data-tmin><button class="btn y" type="submit">Protect it →</button></div>
+   <p class="tmxp"><b>{fee}</b> our fee <span>+ government fee from ₹4,500 per class, paid to IP India</span></p>
+  </form>
+  <ul class="tmxt"><li>Search for similar marks first</li><li>Right class picked for you</li><li>Filed on IP India in your name</li><li>Help in Hindi or English</li></ul>
+ </div>
+ <div class="tmxr">
+  <div class="tmcard" aria-label="Sample of what your trademark application covers">
+   <div class="tmch"><span>Trademark application</span><em>Sample preview</em></div>
+   <div class="tmmark"><b data-tmname>YOUR BRAND</b><sup>™</sup></div>
+   <dl><div><dt>Word mark</dt><dd data-tmname>YOUR BRAND</dd></div><div><dt>Class</dt><dd>Picked for you</dd></div><div><dt>Applicant</dt><dd>You or your business</dd></div><div><dt>Filed on</dt><dd>IP India portal</dd></div></dl>
+   <ol class="tmst"><li class="tmok">Similar-mark search</li><li class="tmok">Class picked</li><li class="tmok">Application checked</li><li class="tmnow">Filed · application number</li></ol>
+  </div>
+ </div>
+</div></section>
+<section class="tmv"><div class="wrap">
+ <div><b>Search before you pay the government fee</b><p>If your name is too close to one already filed, we tell you first, so you can change it.</p></div>
+ <div><b>Filed in your name</b><p>The application is yours, on the official IP India portal, with your own application number.</p></div>
+ <div><b>Updates on WhatsApp</b><p>We tell you when it is filed and when the Registry replies, in Hindi or English.</p></div>
+</div></section>
+'''
+
+
 def tm_body():
     fee = f'₹{TM_FEE:,}'
     faqs = ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in TM_FAQS)
@@ -232,6 +277,7 @@ def tm_body():
   <div><h3>Government fee, paid to IP India</h3><b>₹4,500 per class</b><p class="sub" style="font-size:15px">For an individual, startup or small enterprise, filing online. ₹9,000 per class for others, such as a company or LLP without an MSME certificate. <a href="{TM_FEES_URL}" target="_blank" rel="noopener nofollow">Official fee list ↗</a></p></div>
   <div><h3>BharatScheme fee</h3><b>{fee}</b><p style="font-size:15px;margin:0">For one mark in one class: search, class selection, application and updates. No hidden charges.</p></div>
  </div>
+ <div class="tmtot"><span>Example: one brand name in one class, for an individual, startup or small enterprise</span><b>{fee} + ₹4,500 = ₹{TM_FEE + 4500:,} in total</b><small>You pay {fee} to us when you book. The government fee is paid to IP India when the application is filed.</small><a class="btn y" href="{TM_BOOK}">Book now →</a></div>
  <div class="portal" style="max-width:760px;margin:22px auto 0"><span><span class="note">Prefer to do it yourself? Apply on the official portal</span><br><b>IP India</b></span><a class="btn gh" href="{TM_PORTAL}" target="_blank" rel="noopener nofollow">Open portal ↗</a></div>
 </section>
 
@@ -255,7 +301,7 @@ TM_PAGE = lambda: dict(
     pricechip='+ government fee from ₹4,500 per class, paid to IP India',
     booksub='We check your brand name, collect the details on WhatsApp and prepare your application for the official IP India portal.',
     apcard='+ government fee per class, paid to IP India',
-    body=tm_body(), cta='Protect your brand name <em>before someone else files it.</em>',
+    hero=tm_hero(), body=tm_body(), cta='Protect your brand name <em>before someone else files it.</em>',
     name='Trademark registration', blurb='Trademark search and application for your brand name or logo, in Hindi or English.', book=TM_BOOK,
     disclaimer='BharatScheme is a private service, not a government website, and is not part of the Trade Marks Registry or IP India. The government fee is paid to IP India. Our fee is only for our help.')
 

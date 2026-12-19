@@ -151,3 +151,16 @@ if (hq) {
     else if (st === 401) { try { localStorage.removeItem('bs_me'); } catch (_) { } if (hint) unpaint(); }
   }).catch(() => { });
 })();
+
+// Trademark landing: the brand name typed in the hero shows in the sample preview and rides along to the booking form
+(() => {
+  const f = document.querySelector('[data-tmform]'); if (!f) return;
+  const inp = f.querySelector('[data-tmin]'), names = document.querySelectorAll('[data-tmname]');
+  const paint = () => { const v = inp.value.trim().slice(0, 40); names.forEach(n => { n.textContent = v ? v.toUpperCase() : 'YOUR BRAND'; }); };
+  inp.addEventListener('input', paint);
+  f.addEventListener('submit', ev => {
+    ev.preventDefault();
+    try { const v = inp.value.trim().slice(0, 60); if (v) sessionStorage.setItem('bs_tm_brand', v); else sessionStorage.removeItem('bs_tm_brand'); } catch (_) { }
+    location.href = f.getAttribute('action');
+  });
+})();
