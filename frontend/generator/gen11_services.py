@@ -14,7 +14,7 @@ FEE_BY_SLUG = {
     'udyam-registration': 499, 'gst-registration': 999, 'fssai-registration': 999, 'import-export-code': 999,
     'shop-establishment-licence': 999, 'digital-signature': 1499, 'startup-india-dpiit': 1999, 'trademark-registration': 1999,
     'llp-registration': 4999, 'company-registration': 6999,
-    'itr-filing': 499, 'pf-withdrawal': 299,
+    'itr-filing': 999, 'pf-withdrawal': 299,
     'affidavit': 299, 'gazette-name-change': 1499, 'tenant-police-verification': 299, 'e-stamp-paper': 99,
     'legal-heir-certificate': 499,
     'cyber-crime-complaint': 0, 'lost-mobile-block': 0,
