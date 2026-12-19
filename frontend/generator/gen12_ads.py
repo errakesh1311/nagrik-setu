@@ -11,10 +11,10 @@ AD_BANNED = ('Aadhaar', 'aadhaar', 'Passport', 'passport', 'driving', 'licence',
              'Udyam', 'FSSAI', 'claim your refund', 'expert')
 
 
-def lp_header(wa, nav):
+def lp_header(wa, nav, bars=True):
     links = ''.join(f'<a href="#{k}">{e(v)}</a>' for k, v in nav)
     return f'''<body class="has-sticky">
-<div class="ann"><b>Private service</b>Not a government website · Help in Hindi or English on WhatsApp</div>
+{'<div class="ann"><b>Private service</b>Not a government website · Help in Hindi or English on WhatsApp</div>' if bars else ''}
 <header><div class="wrap hd">
  <a class="logo" href="index.html" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
  <nav class="main lpnav">{links}</nav>
@@ -66,8 +66,10 @@ def lp_rewrite(slug, c):
     h = _re12.sub(r'<script type="application/ld\+json">\{"@context": "https://schema.org", "@type": "FAQPage".*?</script>',
                   lambda m: f'<script type="application/ld+json">{json.dumps(ld)}</script>', h, count=1, flags=_re12.S)
 
-    cut('<body', '<div class="hd1">', lp_header(c['wa'], c['nav']))
+    cut('<body', '<div class="hd1">', lp_header(c['wa'], c['nav'], bars=not c.get('no_bars')))
     swap('Apply free yourself on', c.get('selfline', 'Apply yourself on'))
+    if c.get('no_bars'):
+        h = _re12.sub(r'<div class="hd1">.*?</div></div>\n?', '', h, count=1, flags=_re12.S)
     if c.get('hero'):
         cut('<section class="hx svc-hero">', '<section class="wrap sec"><div class="two">', c['hero'])
     if not c.get('hero'):
@@ -222,7 +224,7 @@ def tm_hero():
   <h1>Register your brand <em>as a trademark</em><span>We search for similar marks, pick the class and file it on IP India for you.</span></h1>
   <form class="tmxbox" action="{TM_BOOK}" method="get" data-tmform>
    <label for="tmbrand">Your brand name</label>
-   <div class="tmxin"><input id="tmbrand" maxlength="60" placeholder="e.g. Chai Corner" autocomplete="off" data-tmin><button class="btn y" type="submit">Protect it →</button></div>
+   <div class="tmxin"><input id="tmbrand" maxlength="60" placeholder="e.g. Shubh Organics" autocomplete="off" data-tmin><button class="btn y" type="submit">Protect it →</button></div>
    <p class="tmxp"><b>{fee}</b> our fee <span>+ government fee from ₹4,500 per class, paid to IP India</span></p>
   </form>
   <ul class="tmxt"><li>Search for similar marks first</li><li>Right class picked for you</li><li>Filed on IP India in your name</li><li>Help in Hindi or English</li></ul>
@@ -301,7 +303,7 @@ TM_PAGE = lambda: dict(
     pricechip='+ government fee from ₹4,500 per class, paid to IP India',
     booksub='We check your brand name, collect the details on WhatsApp and prepare your application for the official IP India portal.',
     apcard='+ government fee per class, paid to IP India',
-    hero=tm_hero(), body=tm_body(), cta='Protect your brand name <em>before someone else files it.</em>',
+    no_bars=True, hero=tm_hero(), body=tm_body(), cta='Protect your brand name <em>before someone else files it.</em>',
     name='Trademark registration', blurb='Trademark search and application for your brand name or logo, in Hindi or English.', book=TM_BOOK,
     disclaimer='BharatScheme is a private service, not a government website, and is not part of the Trade Marks Registry or IP India. The government fee is paid to IP India. Our fee is only for our help.')
 
