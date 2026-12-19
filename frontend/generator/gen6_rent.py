@@ -141,7 +141,6 @@ RENT_SKIP = () if ESIGN_LIVE else ('Aadhaar',)
 
 def rent_header(body_cls=''):
     return f'''<body{body_cls}>
-<div class="ann"><b>Private service</b>Not a government website · Help in Hindi or English on WhatsApp</div>
 <header><div class="wrap hd">
  <a class="logo" href="index.html" aria-label="BharatScheme home">{LOGO}<span>Bharat<i>Scheme</i></span></a>
  <nav class="main lpnav"><a href="#how">How it works</a><a href="#price">Price</a><a href="#duty">Stamp duty</a><a href="#faq">FAQs</a></nav>
