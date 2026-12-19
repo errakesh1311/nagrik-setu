@@ -267,8 +267,104 @@ def rent_page():
     h = h.replace('</body>', '<script src="rent.js"></script>\n</body>', 1)
     write('rent-agreement.html', h)
     shutil.copy(os.path.join(here, '..', 'assets', 'rent.js'), OUT)
+    rent_ads_page()
     builder_page()
     account_pages()
+
+
+# Landing page for rent agreement ads (rent-agreement-online.html).
+# Google Ads reviews the whole landing page. This page is only about the rent agreement we sell:
+# no menu of other services, nothing about police verification, ID cards or address changes,
+# which fall under Google's "Government documents and services" policy. Same product, same price,
+# same builder as rent-agreement.html. The sample agreement isn't shown here: its standard clauses mention
+# police verification and ID types, which the ad review reads as in-scope text. noindex, so it doesn't compete with the main page in search.
+LP = 'rent-agreement-online.html'
+LP_SKIP = ('Aadhaar', 'address proof')
+
+def rent_ads_page():
+    faqs = [(q, a) for q, a in RENT_FAQS if not any(w in q + a for w in LP_SKIP)]
+    ld = {"@context":"https://schema.org","@type":"Service","name":"Rent agreement with e-stamp paper",
+          "provider":{"@type":"Organization","name":LEGAL_ENTITY},"areaServed":"IN",
+          "offers":{"@type":"Offer","price":str(RENT_FEES['pdf']),"priceCurrency":"INR"}}
+    h = head('Rent agreement online with e-stamp paper | BharatScheme',
+             f'Make your rent agreement online. We check the draft, add e-stamp paper of the right value for your state and send a PDF or a printed copy. From {fee("start")} + stamp duty.',
+             LP, f'<script type="application/ld+json">{json.dumps(ld)}</script>', noindex=True, active='services')
+    # simple header: no services menu, no site search
+    h = h[:h.index('<body')] + f'''<body class="lpg">
+<div class="ann"><b>Private service</b>Not a government website · Help in Hindi or English on WhatsApp</div>
+<header><div class="wrap hd">
+ <a class="logo" href="{LP}" aria-label="BharatScheme rent agreement">{LOGO}<span>Bharat<i>Scheme</i></span></a>
+ <nav class="main lpnav"><a href="#how">How it works</a><a href="#price">Price</a><a href="#duty">Stamp duty</a><a href="#faq">FAQs</a></nav>
+ <a class="btn y" href="#" data-wa="Hi BharatScheme, I need a rent agreement.">WhatsApp us</a>
+</div></header>
+<a class="fwa" href="#" data-wa="Hi BharatScheme, I need a rent agreement." aria-label="Chat on WhatsApp">{WA_SVG}</a>
+'''
+    states = ''.join(f'<tr><td data-l="State"><b>{e(s)}</b></td><td data-l="Registration">{e(r)}</td><td data-l="Official site"><a href="https://{p}" target="_blank" rel="noopener nofollow">{e(p)} ↗</a></td></tr>' for s,r,p in STATES_TBL)
+    fq = ''.join(f'<details><summary><span>{e(q)}</span><i aria-hidden="true"></i></summary><p>{e(a)}</p></details>' for q,a in faqs)
+    h += f'''<section class="rh2"><div class="rh2glow"></div><div class="wrap rh2g">
+ <div>
+  <h1>Rent Agreement Online with e-Stamp Paper</h1>
+  <p class="rh2p">Starting from <b>{fee('start')}</b> + stamp duty at actual cost</p>
+  <p class="rh2d">Fill five short steps and watch your rent agreement build as you type. Our team checks the draft, adds e-stamp paper of the right value for your state, and sends it as a PDF or a printed copy at your door.</p>
+  <div class="rh2b"><span><i>📜</i>e-Stamp paper</span><span><i>🚚</i>Printed copy at your door</span><span><i>💬</i>Help on WhatsApp</span></div>
+  <div class="rh2s"><div><b>5 steps</b><span>short form, live draft</span></div><div><b>20+ clauses</b><span>from rent to repairs</span></div><div><b>Same day</b><span>checked draft, usually</span></div></div>
+ </div><div></div>
+</div></section>
+
+<div class="wrap rbody">
+ <article class="rart">
+  <div class="rmcard">{start_card(' m')}</div>
+
+  <div class="rfeat">
+   <div><i>{RI['live']}</i><b>Read it before you pay</b><p>Every answer drops straight into the agreement, so you read exactly what you'll sign.</p></div>
+   <div><i>{RI['stamp']}</i><b>Right stamp duty, checked</b><p>We confirm the duty for your state before you pay, so the agreement holds up.</p></div>
+   <div><i>{RI['check']}</i><b>Checked by our team</b><p>We usually share the checked draft the same day and make any changes you ask for.</p></div>
+   <div><i>{RI['lock']}</i><b>Only what the agreement needs</b><p>No ID numbers, no OTPs. Your draft stays on your device until you send it.</p></div>
+  </div>
+
+  <h2 id="how">How it works</h2>
+  <ol class="rsteps2">
+   <li><b>Open the builder.</b> Pick residential or commercial and click Generate rent agreement. No login needed to start.</li>
+   <li><b>Fill five short sections.</b> Agreement, property, terms and rent, landlord and tenant. The draft updates as you type.</li>
+   <li><b>Choose how you want it.</b> A stamped PDF, or a printed copy delivered to your door for signing.</li>
+   <li><b>We check and stamp it.</b> We confirm the stamp duty for your state, make any changes you ask for, and add the e-stamp.</li>
+   <li><b>Sign and keep it.</b> Landlord, tenant and two witnesses sign. You keep the original or the PDF.</li>
+  </ol>
+
+  <h2 id="price">Price</h2>
+  <div class="plans rplans">
+   <div class="plan"><h3>e-Stamped PDF</h3><div class="pfee">{fee('pdf')}<small> + stamp duty</small></div><ul><li>Draft checked by our team</li><li>e-Stamp of the right value</li><li>Stamped copy as PDF</li></ul><a class="btn gh" href="{CREATE}?delivery=e-Stamped%20PDF">Choose</a></div>
+   <div class="plan pop"><span class="ptag">Most chosen</span><h3>Printed at your door</h3><div class="pfee">{fee('doorstep')}<small> + stamp duty</small></div><ul><li>Everything in the PDF plan</li><li>Printed on stamp paper</li><li>Delivered for signing</li></ul><a class="btn y" href="{CREATE}?delivery=Printed%20copy%20at%20doorstep">Choose</a></div>
+  </div>
+  <p class="note">Our fee is shown before you pay. Stamp duty is paid at actual cost, and we tell you the exact amount for your state first. Notary attestation is available as an add-on.</p>
+
+  <h2 id="duty">Stamp duty and registration: state by state</h2>
+  <p>Stamp duty depends on the state, the rent, the deposit and the length of the agreement. Rates change often, so we confirm the exact amount for your agreement before you pay.</p>
+  <div class="rtbl"><table class="cmp rst"><thead><tr><th>State</th><th>Registration for an 11-month agreement?</th><th>Official site</th></tr></thead><tbody>{states}</tbody></table></div>
+  <p class="note">General guidance only. For any state not listed here, we'll tell you what applies when you send your draft.</p>
+
+  <h2 id="faq">Frequently asked questions</h2>
+  <div class="rfaq">{fq}</div>
+ </article>
+ <aside class="rasd">{start_card()}</aside>
+</div>
+
+<section class="rend"><div class="wrap rendg"><div><span class="smkick">Rent agreement</span><h2>Your rent agreement, <em>sorted today.</em></h2><p>Fill it in, read it, send it. We'll check the stamp duty and get it to you as a PDF or a printed copy.</p></div>
+ <div class="rendb"><a class="btn y big" href="{CREATE}">Generate rent agreement →</a><a class="btn rendwa" href="#" data-wa="Hi BharatScheme, I need a rent agreement.">Ask on WhatsApp</a></div></div></section>
+
+<footer><div class="wrap">
+ <div class="disc"><p><b style="color:#fff">BharatScheme</b> is a brand of {e(LEGAL_ENTITY)} · {LEGAL_IDS} · {e(LEGAL_DPIIT)}<br>Registered office: {e(CONTACT_ADDRESS)}</p>
+ <p>BharatScheme is a private service, not a government website. Our fee is for drafting and checking your rent agreement; stamp duty is paid to the government at actual cost.</p>
+ <p style="margin:0"><a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms and refunds</a> · © <span id="yr"></span> BharatScheme</p></div>
+</div></footer>
+<div class="rsticky"><a class="btn y" href="{CREATE}">Generate rent agreement →</a></div>
+<script src="data.js"></script>
+<script src="site.js"></script>
+<script src="rent.js"></script>
+</body>
+</html>
+'''
+    write(LP, h)
 
 
 def builder_page():
