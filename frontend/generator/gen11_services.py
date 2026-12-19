@@ -90,6 +90,19 @@ GOV_COLLECT = {
 }
 GOV_COLLECT['passport-renewal'] = GOV_COLLECT['passport-fresh']
 
+# Services where the official application itself is free. Say so plainly instead of
+# "official fee, if any", so nobody thinks part of our fee goes to the government.
+NO_GOV_FEE = {
+  'gst-registration': {
+    'en': dict(chip='No government fee: GST registration is free on the GST portal',
+               off='₹0 (free)', offsub='GST registration has no government fee. You can apply yourself on the GST portal for free; our fee is only for our help.',
+               we=['We check your documents before you apply', 'We guide you field by field on the GST portal', 'We follow up till your GSTIN is issued', 'Updates on WhatsApp till it is done']),
+    'hi': dict(chip='कोई सरकारी फीस नहीं: GST पोर्टल पर रजिस्ट्रेशन मुफ्त है',
+               off='₹0 (मुफ्त)', offsub='GST रजिस्ट्रेशन की कोई सरकारी फीस नहीं है। आप GST पोर्टल पर खुद मुफ्त में आवेदन कर सकते हैं; हमारी फीस सिर्फ हमारी मदद के लिए है।',
+               we=['आवेदन से पहले हम आपके दस्तावेज़ जांचते हैं', 'GST पोर्टल पर हर स्टेप में हम साथ रहते हैं', 'GSTIN जारी होने तक हम फॉलो-अप करते हैं', 'काम पूरा होने तक WhatsApp पर अपडेट']),
+  },
+}
+
 
 def booking_info(s, L='en'):
     """What the booking card says: a service's own text, or the general one every service gets."""
@@ -132,6 +145,8 @@ def booking_card(s, L='en'):
         sub = '+ स्टांप ड्यूटी असल दर पर' if hi else '+ stamp duty at actual'
     elif f == 0:
         sub = 'हमारी मदद मुफ्त' if hi else 'Our help is free'
+    elif slug in NO_GOV_FEE:
+        sub = NO_GOV_FEE[slug][L]['chip']
     else:
         sub = '+ सरकारी फीस, अगर हो, असल दर पर' if hi else '+ government fee, if any, at actual'
     price = ('मुफ्त' if hi else 'Free') if f == 0 else (('₹' + format(f, ',') + (' से' if hi else '')) if rent and hi else (('From ₹' + format(f, ',')) if rent else '₹' + format(f, ',')))

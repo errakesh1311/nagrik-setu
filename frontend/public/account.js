@@ -390,6 +390,7 @@ if (AP) {
     if (fee) apCp = couponBox(AP, slug, () => HS ? hsrpTotal : fee, () => HS ? hsrpPrice() : llPaint ? llPaint() : fmPaint ? fmPaint() : paintSvc()); else { const cb = AP.querySelector('[data-cpbox]'); if (cb) cb.hidden = true; }
     if (slug === 'hsrp-number-plate' && live.packages) setupHsrp(live);
     if (slug === 'learner-licence') setupLL(fee, paintSvc);
+    if (slug === 'gst-registration') $('#apgov').textContent = 'No government fee: GST registration is free on the GST portal';
     if ((window.BS_FORMS || {})[slug]) setupForm(window.BS_FORMS[slug], fee);
     if (!fee) { $('#aptotl').textContent = 'Total'; $('#apbarl').textContent = 'Total'; $('#apstep2').textContent = 'Submit request'; $('.cosub').textContent = 'Share a few details. Our help for this is free.'; $('#appaytxt').textContent = 'Submit request'; $('#appay2').textContent = 'Submit →'; $('#appm').textContent = 'No payment needed. We call you to help.'; $('#apgov').textContent = 'We help you file it, no charge'; }
     else if (!payReady) $('#appm').textContent = pr.upi ? 'Place the order, then pay by UPI (PhonePe, Google Pay, Paytm) on the next page.' : 'Online payment is being set up. Place the order and we will call you to complete payment.';

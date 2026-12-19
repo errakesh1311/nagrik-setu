@@ -32,7 +32,7 @@ RENT_FAQS = [
  ("What documents are needed?", "ID and address proof of every landlord and tenant, the full property address, and the names and addresses of two witnesses. For registration, both parties also need to be present in person or through e-registration where the state allows it."),
  ("How much security deposit can a landlord take?", "Under the Model Tenancy Act, the limit is two months' rent for homes and six months' rent for commercial premises. It applies only in states that have adopted a law based on it. Elsewhere, the deposit is whatever both sides agree."),
  ("Is stamp duty the same as the registration fee?", "No. Stamp duty is a tax on the document and is paid on almost every rent agreement. The registration fee is a separate charge paid only when the agreement is registered with the sub-registrar."),
- ("What if stamp duty is not paid?", "An unstamped or under-stamped agreement can't be relied on as evidence until the duty and a penalty are paid. It may also be rejected as address proof by banks and government offices."),
+ ("What if stamp duty is not paid?", "An unstamped or under-stamped agreement can't be relied on as evidence until the duty and a penalty are paid. Banks and other offices that ask to see it may also refuse it."),
  ("Is e-stamp paper the same as physical stamp paper?", "Yes, it does the same job. An e-stamp certificate is generated online with a unique number that anyone can verify, and it's now the usual method in most states."),
  ("Do we need witnesses?", "Yes. Two adult witnesses should sign the agreement, with their names and addresses. They don't need to be related to either side."),
  ("Can an NRI landlord sign from abroad?", "Yes. The NRI landlord can sign through a person holding a valid power of attorney in India, or sign the agreement abroad and send it back. Tenants paying rent to an NRI landlord also have to deduct tax at source."),
@@ -142,8 +142,7 @@ def rent_page():
     toc = ''.join(f'<li class="{"sub" if len(t)>2 else ""}"><a href="#{t[0]}">{e(t[1])}</a></li>' for t in TOC)
     states = ''.join(f'<tr><td data-l="State"><b>{e(s)}</b></td><td data-l="Registration">{e(r)}</td><td data-l="Official site"><a href="https://{p}" target="_blank" rel="noopener nofollow">{e(p)} ↗</a></td></tr>' for s,r,p in STATES_TBL)
     faqs = ''.join(f'<details><summary><span>{e(q)}</span><i aria-hidden="true"></i></summary><p>{e(a)}</p></details>' for q,a in RENT_FAQS)
-    pv = href(BY['tenant-police-verification']) if 'tenant-police-verification' in BY else 'services.html'
-    rel = ''.join(acard(x) for x in [a for a in A if a['svc'] in ('rent-agreement','tenant-police-verification','affidavit')][:3])
+    rel = ''.join(acard(x) for x in [a for a in A if a['svc'] in ('rent-agreement','affidavit')][:3])
     h += f'''<section class="rh2"><div class="rh2glow"></div><div class="wrap rh2g">
  <div>
   <nav class="crumb"><a href="index.html">Home</a> › <a href="services.html">Services</a> › <span>Rent agreement</span></nav>
@@ -170,7 +169,7 @@ def rent_page():
 
   <h2 id="what">What is a rent agreement?</h2>
   <p>A rent agreement is a written contract between the owner of a property (the landlord) and the person renting it (the tenant). It records the rent, the security deposit, how long the tenancy lasts, who pays for what, and how either side can end it.</p>
-  <p>A proper agreement protects both sides. Tenants use it as address proof for Aadhaar, bank accounts, gas connections and passports, and as proof of rent for HRA. Landlords use it to show the terms the tenant agreed to if there's ever a dispute over rent, damage or vacating.</p>
+  <p>A proper agreement protects both sides. Tenants use it as proof of rent, for example when claiming HRA. Landlords use it to show the terms the tenant agreed to if there's ever a dispute over rent, damage or vacating.</p>
 
   <h2 id="rules">Rent agreement rules in 2026</h2>
   <p>Renting in India is governed by a mix of central and state laws. The Registration Act decides when an agreement must be registered, the state's stamp law decides how much stamp duty is paid, and the state's rent or tenancy law decides things like eviction and deposits.</p>
@@ -249,7 +248,7 @@ def rent_page():
    <div class="plan pop"><span class="ptag">Most chosen</span><h3>Printed at your door</h3><div class="pfee">{fee('doorstep') or '<span class=pask>Price on request</span>'}<small> + stamp duty</small></div><ul><li>Everything in the PDF plan</li><li>Printed on stamp paper</li><li>Delivered for signing</li></ul><a class="btn y" href="{CREATE}?delivery=Printed%20copy%20at%20doorstep">Choose</a></div>
    <div class="plan"><h3>Registered</h3><div class="pfee">{fee('registered') or '<span class=pask>Price on request</span>'}<small> + duty + fees</small></div><ul><li>Everything in the printed plan</li><li>Sub-registrar appointment</li><li>Help on the day</li></ul><a class="btn gh" href="{CREATE}?delivery=Registered%20agreement">Choose</a></div>
   </div>
-  <p class="note">Stamp duty and registration fees are paid to the government at actual cost. Moving in? Many cities also need <a href="{pv}">tenant police verification</a>, which we can help with too.</p>
+  <p class="note">Stamp duty and registration fees are paid to the government at actual cost.</p>
 
   <h2 id="faq">Frequently asked questions</h2>
   <div class="rfaq">{faqs}</div>
