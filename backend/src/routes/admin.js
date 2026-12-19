@@ -48,6 +48,33 @@ router.get('/customers', admin, async (req, res) => {
   catch (e) { fail(res, e, 'customers'); }
 });
 
+// Live list of who logged in, newest first, with what they have ordered. The dashboard polls this every few seconds.
+const users = require('../lib/users');
+const utc = v => { const d = v instanceof Date ? v : new Date(String(v || '').replace(' ', 'T') + 'Z'); return isNaN(d) ? null : d; };
+router.get('/logins', admin, async (req, res) => {
+  try {
+    const [people, list] = await Promise.all([users.listRecentLogins(req.query.limit), orders.listAll({ limit: 5000, internal: true })]);
+    const byUser = new Map();
+    for (const o of list) if (o.user_id) { const k = Number(o.user_id); if (!byUser.has(k)) byUser.set(k, []); byUser.get(k).push(o); }
+    const istDay = d => new Date(+d + 330 * 60e3).toISOString().slice(0, 10), today = istDay(new Date());
+    const logins = people.map(u => {
+      const os = (byUser.get(Number(u.id)) || []).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      const last = os[0], c = (last && last.contact) || {};
+      const joined = utc(u.created_at), seen = utc(u.last_login) || joined;
+      return {
+        user_id: Number(u.id), name: u.name || c.name || '', phone: u.phone || c.phone || '', email: u.email || c.email || '',
+        method: u.google_sub ? 'Google' : u.phone ? 'Mobile OTP' : 'Email code',
+        signed_up: joined ? joined.toISOString() : '', last_login: seen ? seen.toISOString() : '',
+        first_time: !!(joined && seen && seen - joined < 120e3),
+        today: !!(seen && istDay(seen) === today),
+        orders: os.length, paid: os.filter(o => o.status === 'paid').length,
+        latest: last ? { id: last.id, title: last.title, status: last.status, amount: Number(last.amount) || 0, created_at: last.created_at } : null
+      };
+    });
+    res.set('Cache-Control', 'no-store').json({ ok: true, logins, today: logins.filter(x => x.today).length, new_today: logins.filter(x => x.today && x.first_time).length });
+  } catch (e) { fail(res, e, 'logins'); }
+});
+
 router.get('/orders/:id', admin, async (req, res) => {
   try { const o = await orders.get(req.params.id); if (!o) return res.status(404).json({ ok: false, error: 'Order not found.' }); res.set('Cache-Control', 'no-store').json({ ok: true, order: o }); }
   catch (e) { fail(res, e, 'order'); }

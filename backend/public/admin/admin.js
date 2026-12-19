@@ -66,9 +66,14 @@
     LS = st.stats || {}; leads = ls.leads || [];
   }
 
+  let LG = { logins: [], today: 0, new_today: 0 }, lgReady = false;
+  async function loadLogins() {
+    try { LG = await api('/api/admin/logins?limit=60'); lgReady = true; }
+    catch (e) { if (e.message === '401') throw e; }
+  }
   async function refresh(quiet) {
     try {
-      await Promise.all([loadOrders(), loadLeads()]);
+      await Promise.all([loadOrders(), loadLeads(), loadLogins()]);
       $('#dberr').hidden = true;
       badges(); render();
       $('#updated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
@@ -93,6 +98,7 @@
     const now = new Map();
     orders.filter(o => fresh(o) || utrOf(o)).forEach(o => now.set('o' + o.id + (utrOf(o) ? 'u' : ''), utrOf(o) ? `UPI payment to check · ${inr(o.amount)} · ${o.contact?.name || ''}` : `New paid order · ${o.title} · ${isFree(o) ? 'Free' : inr(o.amount)}`));
     leads.filter(l => l.status === 'new' && !/\(order\)$/.test(l.service)).forEach(l => now.set('l' + l.id, `New enquiry · ${l.name} · ${l.service}`));
+    if (lgReady) (LG.logins || []).filter(x => x.today).forEach(x => now.set('g' + x.user_id + '@' + x.last_login, `${x.first_time ? 'New sign-up' : 'Login'} · ${who(x)} · ${x.method}`));
     if (seen && alertsOn) {
       const fresh2 = [...now.keys()].filter(k => !seen.has(k));
       if (fresh2.length) {
@@ -109,13 +115,24 @@
     if (alertsOn && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (_) { } }
     if (alertsOn) beep();
     paintAlerts(); toast(alertsOn ? 'Alerts on: keep this tab open' : 'Alerts off');
-    clearInterval(timer); timer = setInterval(() => { if (!cur) refresh(true); }, alertsOn ? 30000 : 60000);
+    clearInterval(timer); timer = setInterval(() => { if ((alertsOn || !document.hidden) && !cur) refresh(true); }, 10000);
   }));
   paintAlerts();
 
+  const who = x => x.name || (x.phone ? '+91 ' + x.phone : x.email) || 'Someone';
+  let lgTop = null;
+  function loginToast() {
+    if (!lgReady) return;
+    const l = LG.logins || [], top = l[0] ? l[0].last_login : '';
+    if (lgTop !== null && top > lgTop && !alertsOn) {
+      const fresh3 = l.filter(x => x.last_login > lgTop);
+      toast(fresh3.length > 1 ? `${fresh3.length} new logins` : `${fresh3[0].first_time ? 'New sign-up' : 'Login'}: ${who(fresh3[0])} · ${fresh3[0].method}`);
+    }
+    lgTop = top;
+  }
   let lastNew = null;
   function badges() {
-    checkNew();
+    checkNew(); loginToast();
     const todo = orders.filter(OT.todo[1]).length, nl = LS.enquiry_new || 0;
     $$('[data-count=orders]').forEach(b => { b.hidden = !todo; b.textContent = todo; });
     $$('[data-count=leads]').forEach(b => { b.hidden = !nl; b.textContent = nl; });
@@ -177,10 +194,30 @@
     $('#todo').innerHTML = rows.length ? rows.map(r => `<button type="button" class="trow" ${r.id ? `data-oid="${esc(r.id)}"` : `data-lead="${r.lead}"`}><span class="tic ${r.t}">${ic(r.ic)}</span><span class="tx"><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></span><span class="tm">${esc(ago(r.at))}</span>${ic('chev')}</button>`).join('')
       : '<div class="none"><b>All caught up 🎉</b>No new paid orders or enquiries waiting.</div>';
 
+    renderLogins();
     drawChart(ser.slice(-range));
     const top = OS.bysvc || [], mx = Math.max(1, ...top.map(t => t.revenue));
     $('#topsvc').innerHTML = top.length ? top.map(t => `<div class="tsr"><span>${esc(t.title)}</span><b>${inr(t.revenue)}<small>${t.n} order${t.n > 1 ? 's' : ''}</small></b><i><em style="width:${Math.max(4, Math.round(t.revenue / mx * 100))}%"></em></i></div>`).join('') : '<p class="muted" style="margin:6px 0">No paid orders in the last 30 days yet.</p>';
   }
+  function renderLogins() {
+    const box = $('#logins'); if (!box) return;
+    if (!lgReady) { box.innerHTML = '<div class="none"><b>Login list not available yet</b>It starts working after the latest backend update is deployed.</div>'; return; }
+    const l = (LG.logins || []).slice(0, 12);
+    $('#lgsub').textContent = `${LG.today || 0} today · ${LG.new_today || 0} new sign-ups · updates every 10 seconds`;
+    const initials = n => (n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    const ord = x => !x.latest ? '<i class="nochip">No order yet</i>'
+      : `${esc(x.latest.title)} · ${x.latest.amount ? inr(x.latest.amount) : 'Free'} · <em class="st ${x.latest.status === 'paid' ? 'ok' : x.latest.status === 'cancelled' ? 'bad' : 'warn'}">${x.latest.status === 'paid' ? 'paid' : x.latest.status === 'cancelled' ? 'cancelled' : 'not paid'}</em>${x.orders > 1 ? ` <small>+${x.orders - 1} more</small>` : ''}`;
+    box.innerHTML = l.length ? l.map(x => `<div class="lgrow${x.today && (Date.now() - toDate(x.last_login)) < 15 * 60e3 ? ' hot' : ''}">
+      <span class="av">${esc(x.name ? initials(x.name) : x.phone ? x.phone.slice(-2) : (x.email || '?')[0].toUpperCase())}</span>
+      <span class="lgwho"><b>${esc(x.name || (x.phone ? '+91 ' + x.phone : x.email) || 'No details')}</b><small>${esc([x.name && x.phone ? '+91 ' + x.phone : '', x.email && (x.name || x.phone) ? x.email : ''].filter(Boolean).join(' · '))}</small></span>
+      <span class="lgtag"><em class="mtag">${esc(x.method)}</em><em class="ntag ${x.first_time ? 'new' : ''}">${x.first_time ? 'New sign-up' : 'Returning'}</em></span>
+      <span class="lgord">${x.latest ? `<button type="button" class="lnk" data-oid="${esc(x.latest.id)}">${ord(x)}</button>` : ord(x)}</span>
+      <span class="lgtm" title="${esc(toDate(x.last_login).toLocaleString('en-IN'))}">${esc(ago(x.last_login))}</span>
+      <span class="qa">${x.phone ? `<a href="tel:+91${esc(x.phone)}" title="Call">${ic('phone')}</a><a class="wa" target="_blank" rel="noopener" href="https://wa.me/91${esc(x.phone)}?text=${encodeURIComponent(`Hi ${x.name || ''}, this is BharatScheme. We saw you on our website. How can we help?`)}" title="WhatsApp">${ic('wa')}</a>` : ''}${x.email ? `<a href="mailto:${esc(x.email)}" title="Email">${ic('mail')}</a>` : ''}</span>
+    </div>`).join('') + (LG.logins.length > 12 ? '<button type="button" class="lgall" data-view="customers">See everyone in Customers →</button>' : '')
+      : '<div class="none"><b>No logins yet</b>People who log in on the website show up here within a few seconds.</div>';
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !cur && typeof timer !== 'undefined' && timer) refresh(true); });
   let range = 14;
   $('#rng').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; range = Number(b.dataset.r); $$('#rng button').forEach(x => x.classList.toggle('on', x === b)); drawChart((OS.series || []).slice(-range)); });
   $('#v-overview').addEventListener('click', e => {
@@ -365,7 +402,7 @@
       <span><b>${esc(x.name || 'No name')}</b><small>${esc(x.phone ? '+91 ' + x.phone : x.email || '')}${x.state ? ' · ' + esc(x.state) : ''}</small></span>
       <span class="svcs"><small>${x.services.length ? esc(x.services.slice(0, 3).join(', ')) + (x.services.length > 3 ? ' +' + (x.services.length - 3) : '') : '<i class="nochip">Signed up, no order yet</i>'}</small></span>
       <span class="n"><b>${x.orders}</b><small>${x.orders ? x.paid + ' paid' : 'no order'}</small></span>
-      <span class="n spent"><b>${x.orders ? inr(x.spent) : '—'}</b><small class="last">${x.orders ? esc(ago(x.last)) : x.signed_up ? 'joined ' + esc(ago(x.signed_up)) : ''}</small></span>
+      <span class="n spent"><b>${x.orders ? inr(x.spent) : '—'}</b><small class="last">${x.orders ? esc(ago(x.last)) : x.last_login ? 'logged in ' + esc(ago(x.last_login)) : x.signed_up ? 'joined ' + esc(ago(x.signed_up)) : ''}</small></span>
       <span class="qa">${x.phone ? `<a href="tel:+91${esc(x.phone)}" title="Call">${ic('phone')}</a><a class="wa" target="_blank" rel="noopener" href="https://wa.me/91${esc(x.phone)}?text=${encodeURIComponent(`Hi ${x.name || ''}, this is BharatScheme.`)}" title="WhatsApp">${ic('wa')}</a>` : ''}${x.email ? `<a href="mailto:${esc(x.email)}" title="Email">${ic('mail')}</a>` : ''}</span>
     </div>`).join('') : `<div class="none"><b>No customers yet</b>${cq ? 'Try another search.' : 'People who sign up or place an order show up here.'}</div>`;
   }
@@ -520,7 +557,7 @@
     show('app');
     const h = location.hash.slice(1); if (['overview', 'orders', 'leads', 'customers', 'settings'].includes(h)) view = h;
     setView(view); refresh();
-    clearInterval(timer); timer = setInterval(() => { if ((alertsOn || !document.hidden) && !cur) refresh(true); }, alertsOn ? 30000 : 60000);
+    clearInterval(timer); timer = setInterval(() => { if ((alertsOn || !document.hidden) && !cur) refresh(true); }, 10000);
   }
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault(); token = $('#tok').value.trim(); if (!token) return;

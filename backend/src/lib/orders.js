@@ -142,7 +142,7 @@ async function customers({ q = '', limit = 300, filter = '' } = {}) {
     m.set(key, x);
   }
   const t = String(q).toLowerCase().trim();
-  const recent = x => String(x.last || x.last_login || x.signed_up);
+  const recent = x => [x.last, x.last_login, x.signed_up].map(v => String(v || '')).sort().pop(); // latest of last order, last login, sign-up
   return [...m.values()]
     .filter(x => filter === 'ordered' ? x.orders > 0 : filter === 'noorder' ? x.orders === 0 : true)
     .filter(x => !t || [x.name, x.phone, x.email, x.services.join(' ')].join(' ').toLowerCase().includes(t))

@@ -136,4 +136,12 @@ async function listUsers(limit = 5000) {
   return fdb.all('users').slice().sort((a, b) => Number(b.id) - Number(a.id)).slice(0, limit).map(({ id, phone, email, name, created_at, last_login }) => ({ id, phone, email, name, created_at, last_login }));
 }
 
-module.exports = { listUsers, issueOtp, checkOtp, findUser, createUser, updateUser, createSession, userFromToken, endSession, pub, OTP };
+// Most recent logins first, for the admin's live list
+async function listRecentLogins(limit = 40) {
+  const n = Math.min(Math.max(Number(limit) || 40, 1), 200), p = await db();
+  if (p) { const [rows] = await p.query('SELECT id, phone, email, name, google_sub, created_at, last_login FROM users ORDER BY last_login DESC, id DESC LIMIT ?', [n]); return rows; }
+  return fdb.all('users').slice().sort((a, b) => String(b.last_login || '').localeCompare(String(a.last_login || '')) || Number(b.id) - Number(a.id)).slice(0, n)
+    .map(({ id, phone, email, name, google_sub, created_at, last_login }) => ({ id, phone, email, name, google_sub, created_at, last_login }));
+}
+
+module.exports = { listRecentLogins, listUsers, issueOtp, checkOtp, findUser, createUser, updateUser, createSession, userFromToken, endSession, pub, OTP };
