@@ -156,7 +156,7 @@ if (hq) {
 (() => {
   const f = document.querySelector('[data-tmform]'); if (!f) return;
   const inp = f.querySelector('[data-tmin]'), names = document.querySelectorAll('[data-tmname]');
-  const paint = () => { const v = inp.value.trim().slice(0, 40); names.forEach(n => { n.textContent = v ? v.toUpperCase() : 'YOUR BRAND'; }); };
+  const paint = () => { const v = inp.value.trim().slice(0, 40); names.forEach(n => { n.textContent = v || 'YOUR BRAND'; }); };
   inp.addEventListener('input', paint);
   f.addEventListener('submit', ev => {
     ev.preventDefault();
