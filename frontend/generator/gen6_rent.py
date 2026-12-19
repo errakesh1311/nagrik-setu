@@ -55,9 +55,9 @@ STATES_TBL = [
 ]
 
 TOC = [('what','What is a rent agreement?'),('rules','Rent agreement rules in 2026'),('mta','Model Tenancy Act, 2021',1),('estamp','e-Stamping',1),
-       ('duty','Stamp duty and registration: state by state'),('regnot','Registered vs notarised rent agreement'),('esign','eSign via Aadhaar'),('how','How to make a rent agreement online'),
+       ('duty','Stamp duty and registration: state by state'),('regnot','Registered vs notarised rent agreement'),('esign','eSign via Aadhaar'),('steps','How to make a rent agreement online'),
        ('sample','Rent agreement sample format'),('clauses','Important clauses in a rent agreement'),('why11','Why most rent agreements are for 11 months'),
-       ('special','Rent agreements in special situations'),('price','Price'),('faq','Frequently asked questions')]
+       ('special','Rent agreements in special situations')]
 
 import random as _rnd_mod
 def estamp_svg():
@@ -126,12 +126,23 @@ def estamp_svg():
 
 _ESTAMP = estamp_svg()
 
+BOOK_CITIES = [('Delhi','Delhi'),('Gurugram','Haryana'),('Noida','Uttar Pradesh'),('Greater Noida','Uttar Pradesh'),
+  ('Ghaziabad','Uttar Pradesh'),('Faridabad','Haryana'),('Bengaluru','Karnataka'),('Hyderabad','Telangana'),('Mumbai','Maharashtra'),
+  ('Pune','Maharashtra'),('Chennai','Tamil Nadu'),('Kolkata','West Bengal'),('Ahmedabad','Gujarat'),('Jaipur','Rajasthan'),
+  ('Lucknow','Uttar Pradesh'),('Chandigarh','Chandigarh')]
+
 def start_card(extra=''):
-    return f'''<div class="rsc{extra}"><div class="rsch">Rent agreement with e-stamp paper</div>
+    opts = ''.join(f'<option value="{c}" data-st="{st}">{c}</option>' for c, st in BOOK_CITIES)
+    price = f'{fee("start")} + stamp duty · ' if fee('start') else ''
+    return f'''<div class="rsc rbook{extra}"><div class="rsch">Book your rent agreement</div>
   <div class="rscimg">{_ESTAMP}</div>
-  <div class="rscb"><select data-rkind aria-label="Agreement type"><option value="Residential">Residential</option><option value="Commercial">Commercial</option></select>
-  <a class="btn rgen" data-rgo href="{CREATE}">Generate rent agreement →</a>
-  <p>No login needed · Saved on your device</p></div></div>'''
+  <div class="rscb">
+   <div class="rkind" role="group" aria-label="Agreement type"><button type="button" class="on" data-kind="Residential" aria-pressed="true">Residential<small>Flat or house</small></button><button type="button" data-kind="Commercial" aria-pressed="false">Commercial<small>Shop or office</small></button></div>
+   <select data-rcity aria-label="Property city"><option value="">Select property city</option>{opts}<option value="">Other city</option></select>
+   <a class="btn rgen" data-rgo href="{CREATE}">Start my rent agreement →</a>
+   <p>{price}usually ready in 1 working day</p>
+   <a class="rwa" href="#" data-wa="Hi BharatScheme, I need a rent agreement.">Prefer chat? Order on WhatsApp →</a>
+  </div></div>'''
 
 # The rent agreement page is also our Google Ads landing page. Google's ad review reads the whole page,
 # so it gets its own header and footer: no menu of passport, licence, police verification and other
@@ -200,6 +211,23 @@ def rent_page():
  <article class="rart">
   <div class="rmcard">{start_card(' m')}</div>
 
+  <h2 id="how" class="rtop">How it works</h2>
+  <ol class="rflow">
+   <li><b>1</b><div><h3>Fill a short form</h3><p>About five minutes. Your draft builds on screen as you type.</p></div></li>
+   <li><b>2</b><div><h3>We check and stamp it</h3><p>We confirm the stamp duty for your state and add the e-stamp, usually within 1 working day.</p></div></li>
+   <li><b>3</b><div><h3>Sign and keep it</h3><p>Get the stamped PDF, or a printed copy at your door for signing.</p></div></li>
+  </ol>
+  <div class="rinl"><a class="btn rgen" data-rgo href="{CREATE}">Start my rent agreement →</a><a class="btn rwab" href="#" data-wa="Hi BharatScheme, I need a rent agreement.">Order on WhatsApp</a></div>
+
+  <h2 id="price">Price</h2>
+  <div class="plans rplans">
+   <div class="plan"><h3>e-Stamped PDF</h3><div class="pfee">{fee('pdf') or '<span class=pask>Price on request</span>'}<small> + stamp duty</small></div><ul><li>Draft checked by our team</li><li>e-Stamp of the right value</li><li>Stamped copy as PDF</li></ul><a class="btn gh" href="{CREATE}?delivery=e-Stamped%20PDF">Choose</a></div>
+   <div class="plan pop"><span class="ptag">Most chosen</span><h3>Printed at your door</h3><div class="pfee">{fee('doorstep') or '<span class=pask>Price on request</span>'}<small> + stamp duty</small></div><ul><li>Everything in the PDF plan</li><li>Printed on stamp paper</li><li>Delivered for signing</li></ul><a class="btn y" href="{CREATE}?delivery=Printed%20copy%20at%20doorstep">Choose</a></div>
+   <div class="plan"><h3>Registered</h3><div class="pfee">{fee('registered') or '<span class=pask>Price on request</span>'}<small> + duty + fees</small></div><ul><li>Everything in the printed plan</li><li>Sub-registrar appointment</li><li>Help on the day</li></ul><a class="btn gh" href="{CREATE}?delivery=Registered%20agreement">Choose</a></div>
+  </div>
+  <p class="note">Stamp duty and registration fees are paid to the government at actual cost.</p>
+
+  <h2 id="why">Why book with BharatScheme</h2>
   <div class="rfeat">
    <div><i>{RI['live']}</i><b>Watch it being written</b><p>Every answer drops straight into the agreement, so you read exactly what you'll sign.</p></div>
    <div><i>{RI['stamp']}</i><b>Right stamp duty, checked</b><p>We confirm the duty for your state before you pay, so the agreement holds up.</p></div>
@@ -207,6 +235,12 @@ def rent_page():
    <div><i>{RI['lock']}</i><b>Only what the agreement needs</b><p>No ID numbers, no OTPs. Your draft stays on your device until you send it.</p></div>
   </div>
 
+  <div class="rquick"><div><b>Short on time?</b><p>Send the landlord's and tenant's names, the property address and the rent on WhatsApp. We'll make the draft and share it with you to check before you pay.</p></div><a class="btn rwab" href="#" data-wa="Hi BharatScheme, please make my rent agreement. Details:">Send details on WhatsApp</a></div>
+
+  <h2 id="faq">Frequently asked questions</h2>
+  <div class="rfaq">{faqs}</div>
+
+  <div class="rguide"><span class="kick">Rent agreement guide</span><p>Everything to know before you sign: the rules, stamp duty by state, a sample format and the clauses that matter.</p></div>
   <nav class="rtoc" aria-label="Table of contents"><b>Table of contents</b><ol>{toc}</ol></nav>
 
   <h2 id="what">What is a rent agreement?</h2>
@@ -232,9 +266,9 @@ def rent_page():
   <p>Notarising doesn't replace stamp duty, and it doesn't replace registration where registration is compulsory.</p>
 
 {ESIGN_HTML}
-  <h2 id="how">How to make a rent agreement online with BharatScheme</h2>
+  <h2 id="steps">How to make a rent agreement online with BharatScheme</h2>
   <ol class="rsteps2">
-   <li><b>Open the builder.</b> Pick residential or commercial and click Generate rent agreement.</li>
+   <li><b>Open the builder.</b> Pick residential or commercial and click Start my rent agreement.</li>
    <li><b>Fill five short sections.</b> Agreement, property, terms and rent, landlord and tenant. The draft on the right updates as you type.</li>
    <li><b>Send it to us.</b> Choose a stamped PDF, a printed copy at your door, or a registered agreement.</li>
    <li><b>We check and stamp it.</b> We confirm the stamp duty, make any changes you ask for, and add the e-stamp.</li>
@@ -276,25 +310,15 @@ def rent_page():
   <h3>Subletting</h3>
   <p>A tenant can sublet only if the main agreement allows it in writing. Our draft prohibits subletting by default; change it in additional clauses if the landlord agrees.</p>
 
-  <h2 id="price">Price</h2>
-  <div class="plans rplans">
-   <div class="plan"><h3>e-Stamped PDF</h3><div class="pfee">{fee('pdf') or '<span class=pask>Price on request</span>'}<small> + stamp duty</small></div><ul><li>Draft checked by our team</li><li>e-Stamp of the right value</li><li>Stamped copy as PDF</li></ul><a class="btn gh" href="{CREATE}?delivery=e-Stamped%20PDF">Choose</a></div>
-   <div class="plan pop"><span class="ptag">Most chosen</span><h3>Printed at your door</h3><div class="pfee">{fee('doorstep') or '<span class=pask>Price on request</span>'}<small> + stamp duty</small></div><ul><li>Everything in the PDF plan</li><li>Printed on stamp paper</li><li>Delivered for signing</li></ul><a class="btn y" href="{CREATE}?delivery=Printed%20copy%20at%20doorstep">Choose</a></div>
-   <div class="plan"><h3>Registered</h3><div class="pfee">{fee('registered') or '<span class=pask>Price on request</span>'}<small> + duty + fees</small></div><ul><li>Everything in the printed plan</li><li>Sub-registrar appointment</li><li>Help on the day</li></ul><a class="btn gh" href="{CREATE}?delivery=Registered%20agreement">Choose</a></div>
-  </div>
-  <p class="note">Stamp duty and registration fees are paid to the government at actual cost.</p>
-
-  <h2 id="faq">Frequently asked questions</h2>
-  <div class="rfaq">{faqs}</div>
  </article>
  <aside class="rasd">{start_card()}</aside>
 </div>
 
 <section class="rend"><div class="wrap rendg"><div><span class="smkick">Rent agreement</span><h2>Your rent agreement, <em>sorted today.</em></h2><p>Fill it in, read it, send it. We'll check the stamp duty and get it to you as a PDF or a printed copy.</p></div>
- <div class="rendb"><a class="btn y big" href="{CREATE}">Generate rent agreement →</a><a class="btn rendwa" href="#" data-wa="Hi BharatScheme, I need a rent agreement.">Ask on WhatsApp</a></div></div></section>
+ <div class="rendb"><a class="btn y big" data-rgo href="{CREATE}">Start my rent agreement →</a><a class="btn rendwa" href="#" data-wa="Hi BharatScheme, I need a rent agreement.">Ask on WhatsApp</a></div></div></section>
 
 <section class="wrap sec"><h2>You might also like</h2><div class="agrid">{rel}</div></section>
-<div class="rsticky"><a class="btn y" href="{CREATE}">Generate rent agreement →</a></div>
+<div class="rsticky"><a class="btn y" data-rgo href="{CREATE}">Start my rent agreement →</a><a class="btn rstwa" href="#" data-wa="Hi BharatScheme, I need a rent agreement." aria-label="Order on WhatsApp">{WA_SVG}</a></div>
 '''
     h += rent_footer()
     h = h.replace('</body>', '<script src="rent.js"></script>\n</body>', 1)
