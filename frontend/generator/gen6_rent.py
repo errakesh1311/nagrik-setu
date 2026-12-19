@@ -356,9 +356,16 @@ def builder_page():
     {fld('Monthly rent (₹)', inp('rent','e.g. 18000','number','inputmode="numeric" min="0"'))}
     {fld('Rent due on (day of the month)', sel('due', days))}
     {fld('Security deposit (₹)', inp('deposit','e.g. 36000','number','inputmode="numeric" min="0"'))}
-    {fld('Is society maintenance included in the rent?', sel('maint', [('yes','Yes, included in rent'),('no','No, tenant pays separately')]))}
+    {fld('Is maintenance included in the rent?', sel('maint', [('yes','Yes, included in rent'),('no','No, tenant pays separately')]), 'Society, building or common-area maintenance charges.')}
+    <div class="rcom" data-com hidden>
+     <p class="rcomh">For a shop, office or other commercial space</p>
+     {fld('Business to be run from the premises', inp('bizuse','e.g. Retail shop for readymade garments', extra='maxlength="120"'), 'Written into the use clause, so the tenant can run only this business there.')}
+     {fld('GST on rent', sel('gst', [('extra','GST extra, if applicable'),('incl','Rent includes GST'),('na','Not applicable')], blank=False), 'Commercial rent can attract GST if the landlord is GST-registered.', req=False)}
+     {fld('Rent-free fit-out period (days)', inp('fitout','e.g. 15','number','inputmode="numeric" min="0" max="90"'), 'Days at the start to set up the shop or office before rent begins. Leave empty for none.', req=False, opt=True)}
+     {fld('Can the tenant put up a signboard?', sel('signage', [('yes',"Yes, at the tenant's cost"),('no','No')], blank=False), req=False)}
+    </div>
     {fld('Lock-in period (months)', inp('lockin','e.g. 6','number','inputmode="numeric" min="0" max="60"'), 'Minimum stay before either side can end the agreement. Leave empty for none.', req=False, opt=True)}
-    {fld('Notice period', sel('notice', [('1','1 month'),('2','2 months'),('3','3 months')], blank=False), req=False)}
+    {fld('Notice period', sel('notice', [('1','1 month'),('2','2 months'),('3','3 months')], blank=False), 'Homes usually use 1 month, shops and offices 3 months.', req=False)}
     {fld('Rent increase on renewal (%)', inp('escalation','e.g. 5','number','inputmode="decimal" min="0" max="50"'), req=False, opt=True)}
     {fld('Late payment interest (% per month)', inp('latefee','e.g. 1.5','number','inputmode="decimal" min="0" max="5" step="0.5"'), 'Charged only if rent is more than seven days late.', req=False, opt=True)}
     {fld('Additional clauses', '<textarea data-k="custom" rows="3" maxlength="800" placeholder="One clause per line, e.g. No pets without the landlord\'s written consent."></textarea>', req=False, opt=True)}

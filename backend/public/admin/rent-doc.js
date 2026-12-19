@@ -35,7 +35,7 @@ const SAMPLE = {
   kind: 'Residential', agDate: iso(today), city: 'Bengaluru', state: 'Karnataka',
   address: 'Flat 204, Lake View Apartments, 27th Main, HSR Layout, Bengaluru 560102',
   furnished: 'Ceiling fans - 4\nTube lights - 6\nGeyser - 2\nWardrobe - 2\nModular kitchen',
-  start: nextFirst, months: '11', rent: '25000', due: '5', deposit: '100000', maint: 'yes', lockin: '6', notice: '1', escalation: '5', latefee: '1.5',
+  start: nextFirst, months: '11', rent: '25000', due: '5', deposit: '100000', maint: 'yes', lockin: '6', notice: '1', escalation: '5', latefee: '1.5', bizuse: '', gst: 'extra', fitout: '', signage: 'yes',
   custom: 'The Tenant shall not keep pets in the Premises without the written consent of the Landlord.',
   ltype: 'Individual', landlords: [{ name: 'Ramesh Rao', rel: 'S/o', father: 'Mohan Rao', idType: 'PAN', idNo: 'ABCDE1234F', address: '12, 5th Cross, Jayanagar, Bengaluru 560041' }],
   ttype: 'Individual', tenants: [{ name: 'Priya Sharma', rel: 'D/o', father: 'Anil Sharma', idType: 'Aadhaar', idNo: '1234', address: '45, Civil Lines, Jaipur 302006' }],
@@ -89,19 +89,35 @@ function blocks(d) {
   if (late) rent.push(`If the rent is not paid within seven days of the due date, the Tenant shall pay interest at <b>${late}% per month</b> on the unpaid amount for the period of delay.`);
   rent.push(`The Tenant has paid the Landlord an interest-free refundable security deposit of ${d.deposit ? `<b>${inr(d.deposit)}/- (${words(d.deposit)})</b>` : B('', 'deposit amount')}, the receipt of which the Landlord acknowledges.`);
   rent.push(`The security deposit shall be refunded to the Tenant when the Tenant hands back vacant possession of the Premises, after deducting any unpaid rent, unpaid bills and the cost of repairing any damage beyond normal wear and tear.`);
+  if (!res) {
+    const fit = Number(d.fitout);
+    if (fit) rent.splice(1, 0, `The Landlord allows the Tenant a rent-free period of <b>${fit} day${fit > 1 ? 's' : ''}</b> from the start date to fit out the Premises. Rent shall be payable from the day after this period ends.`);
+    if (d.gst === 'incl') rent.push('The monthly rent includes GST, if any is payable on it.');
+    else if (d.gst !== 'na') rent.push('The monthly rent does not include GST. If GST is payable on the rent, the Tenant shall pay it in addition to the rent against a tax invoice issued by the Landlord.');
+    rent.push('If the Tenant is required by law to deduct tax at source (TDS) from the rent, it shall deduct and deposit the tax on time and give the Landlord the TDS certificate within the period allowed by law.');
+  }
   S.push(['Rent and Security Deposit', rent]);
   S.push(['Utilities and Maintenance', [
-    'Charges for electricity, water, cooking gas, internet and similar services used during the Term shall be paid by the Tenant as per the actual bills.',
+    res ? 'Charges for electricity, water, cooking gas, internet and similar services used during the Term shall be paid by the Tenant as per the actual bills.' : 'Charges for electricity, water, internet and similar services used during the Term shall be paid by the Tenant as per the actual bills. The Tenant shall not draw electricity beyond the sanctioned load of the Premises.',
     d.maint === 'yes' ? 'The monthly rent includes the society maintenance charges, which shall be paid by the Landlord.' : d.maint === 'no' ? 'Society maintenance charges are not included in the rent and shall be paid by the Tenant directly to the society.' : `Society maintenance charges shall be paid by the ${B('', 'Landlord / Tenant', 110)}.`
   ]]);
   S.push(['Use of Premises', [
-    `The Tenant shall use the Premises only for ${res ? 'residential purposes for the Tenant and the Tenant\'s family' : 'lawful commercial purposes'}, and for no other purpose.`,
+    res ? 'The Tenant shall use the Premises only for residential purposes for the Tenant and the Tenant\'s family, and for no other purpose.' : `The Tenant shall use the Premises only for running its business of ${B(d.bizuse, 'business', 160)}, and for no other purpose. The Tenant shall not store any illegal, hazardous or highly inflammable goods on the Premises.`,
     'The Tenant shall not sublet, assign or part with possession of the whole or any part of the Premises without the prior written consent of the Landlord.'
   ]]);
   S.push(['Peaceful Possession', ['As long as the Tenant pays the rent and follows the terms of this Agreement, the Tenant shall be entitled to occupy and use the Premises peacefully during the Term without any interruption by the Landlord or anyone claiming through the Landlord.']]);
   // Left out of the public sample on the landing page (the ad review reads it as a police-verification offer); real agreements keep it.
-  if (!d._public) S.push(['Police Verification', ['The Tenant shall provide the identity documents and photographs needed for tenant police verification, and the Landlord shall complete the verification with the local police as required by law.']]);
-  S.push(['Society Rules and Common Areas', ['The Tenant shall follow the rules and bye-laws of the housing society or building, and shall use the common areas, parking and amenities in a way that does not cause inconvenience to other occupants.']]);
+  if (res && !d._public) S.push(['Police Verification', ['The Tenant shall provide the identity documents and photographs needed for tenant police verification, and the Landlord shall complete the verification with the local police as required by law.']]);
+  if (res) S.push(['Society Rules and Common Areas', ['The Tenant shall follow the rules and bye-laws of the housing society or building, and shall use the common areas, parking and amenities in a way that does not cause inconvenience to other occupants.']]);
+  else {
+    S.push(['Building Rules and Common Areas', ['The Tenant shall follow the rules of the building, market or complex, including its opening hours, and shall use the common areas, parking and amenities in a way that does not cause inconvenience to other occupants.']]);
+    S.push(['Business Licences and Compliance', [
+      'The Tenant shall obtain and keep valid, at its own cost, all licences, registrations and permissions needed to run its business from the Premises, and shall comply with all laws that apply to its business, including fire safety rules.',
+      'The Landlord shall provide copies of ownership documents and any no-objection letter reasonably needed by the Tenant for these licences.'
+    ]]);
+    if (d.signage !== 'no') S.push(['Signboard', ['The Tenant may put up a signboard for its business on the Premises at its own cost, following the building rules and local laws, and shall remove it and make good any damage when vacating.']]);
+    S.push(['Insurance', ['The Tenant shall insure its own stock, goods, furniture and equipment kept in the Premises. The Landlord shall be responsible for insuring the building structure.']]);
+  }
   const term = [];
   if (lock) term.push(`Neither Party shall terminate this Agreement during a lock-in period of <b>${monthsTxt(lock)}</b> from the start date, except for a breach of its terms by the other Party.`);
   term.push(`${lock ? 'After the lock-in period, either' : 'Either'} Party may end this Agreement by giving the other Party <b>${monthsTxt(notice)}</b>' notice in writing, or rent in lieu of the notice period.`);
@@ -110,18 +126,19 @@ function blocks(d) {
   S.push(['Repairs and Alterations', [
     'Day-to-day minor repairs, such as fuses, switches, taps and bulbs, shall be carried out by the Tenant at the Tenant\'s own cost.',
     'Major and structural repairs, including seepage and leakage not caused by the Tenant, shall be carried out by the Landlord.',
-    'The Tenant shall not make any structural change or addition to the Premises without the prior written consent of the Landlord.'
+    'The Tenant shall not make any structural change or addition to the Premises without the prior written consent of the Landlord.',
+    ...(res ? [] : ['With the Landlord\'s prior written consent, the Tenant may carry out non-structural interior work needed for its business, such as partitions, lighting and counters, at its own cost. When vacating, the Tenant may remove these items and shall restore the Premises, subject to normal wear and tear.'])
   ]]);
   S.push(['Inspection by Landlord', ['The Landlord or the Landlord\'s authorised representative may enter the Premises to inspect them or carry out repairs at a reasonable time, after giving at least twenty-four hours\' notice to the Tenant.']]);
   S.push(['Default and Eviction', ['If the Tenant fails to pay rent for two consecutive months, or breaches any material term of this Agreement and does not correct it within fifteen days of written notice, the Landlord may terminate this Agreement and take back possession of the Premises in accordance with law.']]);
   S.push(['Renewal and Rent Increase', [inc ? `If the Parties agree to renew the tenancy after the Term, the monthly rent for the renewed period shall be increased by <b>${inc}%</b>, unless the Parties agree otherwise in writing.` : 'If the Parties agree to renew the tenancy after the Term, the rent and other terms for the renewed period shall be as agreed between them in writing.']]);
-  S.push(['Absence from Premises', ['If the Tenant intends to leave the Premises unoccupied for more than thirty consecutive days, the Tenant shall inform the Landlord in advance.']]);
+  if (res) S.push(['Absence from Premises', ['If the Tenant intends to leave the Premises unoccupied for more than thirty consecutive days, the Tenant shall inform the Landlord in advance.']]);
   if (d.custom && String(d.custom).trim()) S.push(['Additional Terms', String(d.custom).split('\n').map(s => s.trim()).filter(Boolean).map(esc)]);
   S.push(['Dispute Resolution', ['The Parties shall first try to settle any dispute arising out of this Agreement through mutual discussion. If the dispute is not settled within thirty days, either Party may approach the appropriate forum, including the Rent Authority where applicable.']]);
   S.push(['Governing Law and Jurisdiction', [`This Agreement shall be governed by the laws of India and the laws in force in ${B(d.state, 'the State')}. The courts at ${B(d.city, 'the city')} shall have exclusive jurisdiction.`]]);
   S.push(['Stamp Duty and Registration', ['The stamp duty payable on this Agreement shall be borne as mutually agreed between the Parties. Where registration is required by law, both Parties shall cooperate to get this Agreement registered.']]);
   S.push(['Force Majeure', ['Neither Party shall be liable for any failure or delay in performing its obligations caused by events beyond its reasonable control, such as natural disasters, fire, epidemics or orders of a government authority.']]);
-  S.push(['Indemnity', ['The Tenant shall keep the Landlord indemnified against any loss, claim or penalty arising from any unlawful act or negligence of the Tenant in the Premises during the Term.']]);
+  S.push(['Indemnity', [`The Tenant shall keep the Landlord indemnified against any loss, claim or penalty arising from any unlawful act or negligence of the Tenant in the Premises${res ? '' : ', or from the running of its business'} during the Term.`]]);
   S.push(['Notices', ['Any notice under this Agreement shall be in writing and delivered by hand, registered post, email or WhatsApp to the addresses or numbers last shared between the Parties.']]);
 
   S.forEach(([h, pts], i) => { out.push(`<p class="sh">${i + 1}. ${h}</p>`); pts.forEach(p => out.push(`<p class="bp">${p}</p>`)); });
@@ -177,11 +194,11 @@ $$('[data-rkind]').forEach(sel => { const go = sel.parentElement.querySelector('
 const app = $('#rbuild');
 if (!app) return;
 const KEY = 'bs_rent_builder_v2';
-const blankData = () => ({ kind: 'Residential', agDate: iso(today), city: '', state: '', address: '', furnished: '', start: nextFirst, months: '11', rent: '', due: '', deposit: '', maint: '', lockin: '', notice: '1', escalation: '', latefee: '', custom: '', ltype: '', landlords: [person()], ttype: '', tenants: [person()], delivery: 'e-Stamped PDF', who: '', cname: '', cmobile: '', email: '', police: false, consent: false });
+const blankData = () => ({ kind: 'Residential', agDate: iso(today), city: '', state: '', address: '', furnished: '', start: nextFirst, months: '11', rent: '', due: '', deposit: '', maint: '', lockin: '', notice: '1', escalation: '', latefee: '', bizuse: '', gst: 'extra', fitout: '', signage: 'yes', custom: '', ltype: '', landlords: [person()], ttype: '', tenants: [person()], delivery: 'e-Stamped PDF', who: '', cname: '', cmobile: '', email: '', police: false, consent: false });
 let D; try { D = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { }
 D = Object.assign(blankData(), D || {});
 const qs = new URLSearchParams(location.search);
-if (/^(Residential|Commercial)$/.test(qs.get('type') || '')) D.kind = qs.get('type');
+if (/^(Residential|Commercial)$/.test(qs.get('type') || '')) { D.kind = qs.get('type'); if (D.kind === 'Commercial' && String(D.notice) === '1') D.notice = '3'; }
 if (qs.get('delivery')) D.delivery = qs.get('delivery');
 
 const okPh = p => /^[6-9]\d{9}$/.test(String(p || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, ''));
@@ -201,8 +218,9 @@ const filled = k => {
   if (k === 'months') return Number(v) > 0 && Number(v) <= 120;
   return typeof v === 'boolean' ? v : String(v ?? '').trim() !== '';
 };
-const stepDone = i => STEPS[i].req.every(filled);
-const allReq = STEPS.flatMap(s => s.req);
+const reqOf = i => STEPS[i].req.concat(i === 2 && D.kind === 'Commercial' ? ['bizuse'] : []);
+const stepDone = i => reqOf(i).every(filled);
+const allReqNow = () => STEPS.flatMap((_, i) => reqOf(i));
 let cur = 0;
 const tried = new Set();
 
@@ -244,15 +262,22 @@ function readEl(el) {
   const k = el.dataset.k; if (!k) return;
   if (el.type === 'checkbox') D[k] = el.checked; else if (el.type === 'radio') { if (el.checked) D[k] = el.value; } else D[k] = el.value;
   if ((k === 'ltype' || k === 'ttype') && $('#rland')) drawParties();
+  if (k === 'kind') { // homes usually give 1 month's notice, shops and offices 3
+    const n = $('#rbform [data-k="notice"]');
+    if (D.kind === 'Commercial' && String(D.notice) === '1') D.notice = '3';
+    else if (D.kind === 'Residential' && String(D.notice) === '3') D.notice = '1';
+    if (n) n.value = D.notice;
+  }
 }
 function markReq() {
   // "Required" shows only after the person has tried to move on from that step
   $$('#rbform .rstep').forEach((s, i) => s.classList.toggle('tried', tried.has(i)));
-  $$('#rbform [data-k]').forEach(el => { const f = el.closest('.fld,.chk'); if (f && allReq.includes(el.dataset.k)) f.classList.toggle('bad', !filled(el.dataset.k)); });
+  $$('#rbform [data-k]').forEach(el => { const f = el.closest('.fld,.chk'); if (f && allReqNow().includes(el.dataset.k)) f.classList.toggle('bad', !filled(el.dataset.k)); });
   $$('#rbform .pbox [data-p]').forEach(el => { const f = el.closest('.fld'); const v = el.value.trim(); const pb = el.closest('.pbox'); f.classList.toggle('bad', el.dataset.p === 'idNo' ? !idOk(D[pb.dataset.role][Number(pb.dataset.i)]) : el.dataset.p === 'address' ? v.length < 6 : el.dataset.p === 'rel' ? false : !v); });
 }
 function progress() {
-  const n = allReq.filter(filled).length, pct = Math.round(n / allReq.length * 100);
+  const req = allReqNow(), n = req.filter(filled).length, pct = Math.round(n / req.length * 100);
+  $$('[data-com]').forEach(x => { x.hidden = D.kind !== 'Commercial'; });
   $('#rpct').textContent = pct + '%'; $('#rpbar').style.width = pct + '%';
   const ready = STEPS.slice(0, 5).every((_, i) => stepDone(i));
   $('#rstatus').textContent = ready ? 'Ready' : 'In progress'; $('#rstatus').classList.toggle('ok', ready);
@@ -309,7 +334,7 @@ $('#rmprev').addEventListener('click', () => full(true)); $('#rclose').addEventL
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('.rpanel.full')) full(false); });
 addEventListener('resize', () => { if (!zoom) preview(); });
 $('#rpdf').addEventListener('click', () => { const z = zoom; zoom = 0; document.body.classList.add('printing'); preview(); window.print(); setTimeout(() => { document.body.classList.remove('printing'); zoom = z; preview(); }, 600); });
-$('#rfill').addEventListener('click', () => { D = Object.assign(blankData(), JSON.parse(JSON.stringify(SAMPLE)), { kind: D.kind }); saveLocal(); bindForm(); progress(); preview(); });
+$('#rfill').addEventListener('click', () => { D = Object.assign(blankData(), JSON.parse(JSON.stringify(SAMPLE)), { kind: D.kind }); if (D.kind === 'Commercial') Object.assign(D, { notice: '3', bizuse: 'Retail shop for readymade garments', fitout: '15' }); saveLocal(); bindForm(); progress(); preview(); });
 $('#rclear').addEventListener('click', e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to clear everything'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Start over'; }, 2500); return; } delete b.dataset.sure; b.textContent = 'Start over'; const k = D.kind; D = blankData(); D.kind = k; tried.clear(); saveLocal(); bindForm(); show(0); preview(); });
 
 function send() {

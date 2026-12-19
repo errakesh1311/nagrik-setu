@@ -15,7 +15,7 @@
 <meta property="og:title" content="Create your rent agreement | BharatScheme"><meta property="og:description" content="Fill in the details and see your rent agreement build live, page by page."><meta property="og:type" content="website"><meta property="og:image" content="https://bharatscheme.com/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700;800&family=Roboto:wght@400;500;700&family=Mukta:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=c31d17b8">
+<link rel="stylesheet" href="site.css?v=7093e5ff">
 
 </head>
 <body class="rbapp">
@@ -50,9 +50,16 @@
     <div class="fld"><label>Monthly rent (₹) <i class=req>*</i></label><input type="number" data-k="rent" placeholder="e.g. 18000" inputmode="numeric" min="0"><small class="rq">Required</small></div>
     <div class="fld"><label>Rent due on (day of the month) <i class=req>*</i></label><select data-k="due"><option value="">Select…</option><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4">4th</option><option value="5">5th</option><option value="6">6th</option><option value="7">7th</option><option value="8">8th</option><option value="9">9th</option><option value="10">10th</option><option value="11">11th</option><option value="12">12th</option><option value="13">13th</option><option value="14">14th</option><option value="15">15th</option><option value="16">16th</option><option value="17">17th</option><option value="18">18th</option><option value="19">19th</option><option value="20">20th</option><option value="21">21st</option><option value="22">22nd</option><option value="23">23rd</option><option value="24">24th</option><option value="25">25th</option><option value="26">26th</option><option value="27">27th</option><option value="28">28th</option><option value="29">29th</option><option value="30">30th</option><option value="31">31st</option></select><small class="rq">Required</small></div>
     <div class="fld"><label>Security deposit (₹) <i class=req>*</i></label><input type="number" data-k="deposit" placeholder="e.g. 36000" inputmode="numeric" min="0"><small class="rq">Required</small></div>
-    <div class="fld"><label>Is society maintenance included in the rent? <i class=req>*</i></label><select data-k="maint"><option value="">Select…</option><option value="yes">Yes, included in rent</option><option value="no">No, tenant pays separately</option></select><small class="rq">Required</small></div>
+    <div class="fld"><label>Is maintenance included in the rent? <i class=req>*</i></label><select data-k="maint"><option value="">Select…</option><option value="yes">Yes, included in rent</option><option value="no">No, tenant pays separately</option></select><small class="rq">Required</small><small class="hint">Society, building or common-area maintenance charges.</small></div>
+    <div class="rcom" data-com hidden>
+     <p class="rcomh">For a shop, office or other commercial space</p>
+     <div class="fld"><label>Business to be run from the premises <i class=req>*</i></label><input type="text" data-k="bizuse" placeholder="e.g. Retail shop for readymade garments" maxlength="120"><small class="rq">Required</small><small class="hint">Written into the use clause, so the tenant can run only this business there.</small></div>
+     <div class="fld"><label>GST on rent</label><select data-k="gst"><option value="extra">GST extra, if applicable</option><option value="incl">Rent includes GST</option><option value="na">Not applicable</option></select><small class="hint">Commercial rent can attract GST if the landlord is GST-registered.</small></div>
+     <div class="fld"><label>Rent-free fit-out period (days) <span class=optl>(optional)</span></label><input type="number" data-k="fitout" placeholder="e.g. 15" inputmode="numeric" min="0" max="90"><small class="hint">Days at the start to set up the shop or office before rent begins. Leave empty for none.</small></div>
+     <div class="fld"><label>Can the tenant put up a signboard?</label><select data-k="signage"><option value="yes">Yes, at the tenant's cost</option><option value="no">No</option></select></div>
+    </div>
     <div class="fld"><label>Lock-in period (months) <span class=optl>(optional)</span></label><input type="number" data-k="lockin" placeholder="e.g. 6" inputmode="numeric" min="0" max="60"><small class="hint">Minimum stay before either side can end the agreement. Leave empty for none.</small></div>
-    <div class="fld"><label>Notice period</label><select data-k="notice"><option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option></select></div>
+    <div class="fld"><label>Notice period</label><select data-k="notice"><option value="1">1 month</option><option value="2">2 months</option><option value="3">3 months</option></select><small class="hint">Homes usually use 1 month, shops and offices 3 months.</small></div>
     <div class="fld"><label>Rent increase on renewal (%) <span class=optl>(optional)</span></label><input type="number" data-k="escalation" placeholder="e.g. 5" inputmode="decimal" min="0" max="50"></div>
     <div class="fld"><label>Late payment interest (% per month) <span class=optl>(optional)</span></label><input type="number" data-k="latefee" placeholder="e.g. 1.5" inputmode="decimal" min="0" max="5" step="0.5"><small class="hint">Charged only if rent is more than seven days late.</small></div>
     <div class="fld"><label>Additional clauses <span class=optl>(optional)</span></label><textarea data-k="custom" rows="3" maxlength="800" placeholder="One clause per line, e.g. No pets without the landlord's written consent."></textarea></div>
@@ -89,6 +96,6 @@
 <div class="rmbar"><button type="button" class="btn gh" data-save>Save draft</button><button type="button" class="btn gh" id="rmprev">Preview</button><button type="button" class="btn rnext" id="rmnext">Next</button></div>
 <script src="data.js?v=560f4f59"></script>
 <script src="site.js?v=6afda68d"></script>
-<script src="rent.js?v=e25c572f"></script>
+<script src="rent.js?v=36c93bdc"></script>
 </body>
 </html>

@@ -72,6 +72,7 @@ function cleanDraft(d) {
     address: str(d.address, 400), furnished: str(d.furnished, 600), start: date(d.start), months: num(d.months, 120), rent: num(d.rent, 1e8),
     due: num(d.due, 31), deposit: num(d.deposit, 1e9), maint: ['yes', 'no'].includes(d.maint) ? d.maint : '', lockin: num(d.lockin, 120),
     notice: num(d.notice, 12) || '1', escalation: num(d.escalation, 100), latefee: num(d.latefee, 10), custom: str(d.custom, 800),
+    bizuse: str(d.bizuse, 120), gst: ['extra', 'incl', 'na'].includes(d.gst) ? d.gst : 'extra', fitout: num(d.fitout, 90), signage: d.signage === 'no' ? 'no' : 'yes',
     ltype: str(d.ltype, 20), landlords: people(d.landlords), ttype: str(d.ttype, 20), tenants: people(d.tenants)
   };
   const miss = [];
