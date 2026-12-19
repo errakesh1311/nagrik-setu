@@ -298,15 +298,32 @@
     list.push(['Ask for a review', `Hi${n}, thank you for using BharatScheme for your ${t}. If we helped, a short Google review would mean a lot to us.`]);
     return list;
   };
-  const QUICK = ['Please send the documents on WhatsApp.', 'We have started work on your application.', 'Application submitted. We will share the receipt soon.', 'Your document is ready.'];
+  const QUICK = ['Please upload the documents on your order page.', 'We have started work on your application.', 'Application submitted. We will share the receipt soon.', 'Your document is ready.'];
 
+  let curFiles = [];
+  const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const filesHtml = () => `<div class="dsec" id="dfiles"><h3>Documents <span class="muted" style="font-weight:500">(${curFiles.length})</span></h3>
+    ${curFiles.length ? `<ul class="dfl">${curFiles.map(f => `<li class="${f.by === 'team' ? 'team' : ''}"><span class="dfic${f.mime === 'application/pdf' ? ' pdf' : ''}">${f.mime === 'application/pdf' ? 'PDF' : 'IMG'}</span><span class="dfnm"><b>${esc(f.name)}</b><small>${kb(f.size)} · ${f.by === 'team' ? 'uploaded by team' : 'uploaded by customer'} · ${esc(when(f.created_at))}</small></span><button type="button" class="btn sec sm" data-fopen="${esc(f.id)}">Open</button><button type="button" class="btn ghost sm" data-fdl="${esc(f.id)}">Download</button></li>`).join('')}</ul>`
+      : '<p class="muted" style="margin:0 0 10px">No documents yet. The customer uploads them on their order page.</p>'}
+    <label class="btn sec sm dfup"><input type="file" id="dfin" multiple accept=".pdf,image/*" hidden>Upload a file for the customer</label><p class="muted" id="dfmsg" style="margin:8px 0 0;font-size:12.5px"></p></div>`;
+  async function fileBlob(fid) { return api(`/api/admin/orders/${encodeURIComponent(cur.id)}/files/${encodeURIComponent(fid)}`, { headers: { 'Content-Type': 'text/plain' } }); }
   async function openOrder(id) {
     $('#scrim').hidden = false; const d = $('#drawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
     $('#did').textContent = '#' + id; $('#dtitle').textContent = 'Loading…'; $('#dbody').innerHTML = '<div class="skel"></div><div class="skel"></div>';
-    try { cur = (await api('/api/admin/orders/' + encodeURIComponent(id))).order; drawOrder(); }
+    try { const r0 = await api('/api/admin/orders/' + encodeURIComponent(id)); cur = r0.order; curFiles = r0.files || []; drawOrder(); }
     catch (e) { if (e.message !== '401') $('#dbody').innerHTML = `<p class="err">Could not load this order: ${esc(e.message)}</p>`; }
   }
   function closeOrder() { $('#scrim').hidden = true; const d = $('#drawer'); d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); cur = null; }
+  $('#dbody').addEventListener('change', async e => {
+    if (e.target.id !== 'dfin' || !cur) return;
+    const list = [...e.target.files], id = cur.id; e.target.value = '';
+    for (const f of list) {
+      $('#dfmsg').textContent = `Uploading ${f.name}…`;
+      try { const r = await api(`/api/admin/orders/${encodeURIComponent(id)}/files?name=${encodeURIComponent(f.name)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: f }); if (cur && cur.id === id) curFiles = r.files || curFiles; }
+      catch (err) { if (err.message === '401') return; toast(`${f.name}: ${err.message}`); }
+    }
+    if (cur && cur.id === id) { drawOrder(); toast('Uploaded. The customer can see it on their order page.'); }
+  });
   $('#dclose').addEventListener('click', closeOrder); $('#scrim').addEventListener('click', closeOrder);
   addEventListener('keydown', e => { if (e.key === 'Escape' && cur) closeOrder(); });
 
@@ -319,6 +336,7 @@
     $('#dbody').innerHTML = `
       <div class="chips">${payChip(o)}${stepChip(o)}<span class="st mute">Placed ${esc(when(o.created_at))}</span></div>
       ${o.service === 'rent-agreement' && o.draft ? `<a class="agopen" href="agreement.html?id=${encodeURIComponent(o.id)}" data-agopen><span class="agpg"><i></i><i></i><i></i></span><span><b>View the full rent agreement</b><small>Same format the customer made · print or save as PDF</small></span>${ic('chev')}</a>` : ''}
+      ${filesHtml()}
       <div class="dsec"><h3>Customer</h3>
         <div class="dl"><div><small>Name</small><span>${esc(c.name || '—')}</span></div><div><small>Mobile</small><span>${c.phone ? '+91 ' + esc(c.phone) : '—'}</span></div>
         ${c.email ? `<div class="w"><small>Email</small><span>${esc(c.email)}</span></div>` : ''}${o.delivery_address ? `<div class="w"><small>Delivery / fitment address</small><span>${esc(o.delivery_address)}</span></div>` : ''}</div>
@@ -328,7 +346,7 @@
       ${o.status === 'cancelled' ? '' : `<div class="dsec"><h3>Update the customer</h3>
         <div class="steps" id="dsteps">${Object.entries(STEPS).map(([k, v]) => `<button type="button" data-step="${k}" class="${k === stepNow ? 'on' : ''}">${esc(v)}</button>`).join('')}</div>
         ${unpaid ? '<p class="muted" style="font-size:12.5px;margin:8px 0 0">Not paid yet. The customer sees steps only after payment.</p>' : ''}
-        <label class="fld"><span>Message to the customer (optional)</span><textarea id="dmsg" maxlength="500" placeholder="e.g. Please send the tenant's Aadhaar on WhatsApp"></textarea></label>
+        <label class="fld"><span>Message to the customer (optional)</span><textarea id="dmsg" maxlength="500" placeholder="e.g. Please upload the tenant's ID proof on your order page"></textarea></label>
         <div class="quick">${QUICK.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
         <label class="chk" style="margin:12px 0 0!important"><input type="checkbox" id="dnotify"${c.email ? ' checked' : ' disabled'}> Email the customer${c.email ? '' : ' (no email on this order)'}</label>
         <div class="drow"><button type="button" class="btn pri" id="dsave">Save update</button></div>
@@ -354,6 +372,17 @@
   }
 
   $('#dbody').addEventListener('click', async e => {
+    const fo = e.target.closest('[data-fopen]'), fd = e.target.closest('[data-fdl]');
+    if (fo || fd) {
+      const fid = (fo || fd).dataset.fopen || (fo || fd).dataset.fdl, f = curFiles.find(x => x.id === fid) || {};
+      const w = fo ? window.open('', '_blank') : null;
+      try {
+        const b = await fileBlob(fid), url = URL.createObjectURL(b);
+        if (w) w.location = url; else { const a = document.createElement('a'); a.href = url; a.download = f.name || 'document'; document.body.appendChild(a); a.click(); a.remove(); }
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } catch (err) { if (w) w.close(); if (err.message !== '401') toast('Could not open the file: ' + err.message); }
+      return;
+    }
     if (!cur) return;
     const s = e.target.closest('[data-step]'); if (s) { $$('#dsteps button').forEach(b => b.classList.toggle('on', b === s)); return; }
     const q = e.target.closest('[data-q]'); if (q) { const m = $('#dmsg'); m.value = q.dataset.q; m.focus(); return; }
@@ -363,7 +392,7 @@
     const nb = e.target.closest('#dnext');
     if (nb) {
       nb.disabled = true;
-      const msg = { in_review: 'We are checking your details and documents.', waiting: 'We need a document from you. We will message you on WhatsApp.', processing: 'We have started work on your application.', ready: 'Your document is ready.', completed: 'Your order is complete. Thank you for choosing BharatScheme.' }[nb.dataset.next] || '';
+      const msg = { in_review: 'We are checking your details and documents.', waiting: 'We need a document from you. Please upload it on your order page.', processing: 'We have started work on your application.', ready: 'Your document is ready.', completed: 'Your order is complete. Thank you for choosing BharatScheme.' }[nb.dataset.next] || '';
       await patchOrder(id, { progress: nb.dataset.next, note: msg, notify: !!(cur.contact && cur.contact.email) }, 'Moved to ' + STEPS[nb.dataset.next]);
       return;
     }

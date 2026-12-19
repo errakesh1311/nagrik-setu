@@ -66,6 +66,12 @@ async function migrate(p) {
     created_at DATETIME NOT NULL, paid_at DATETIME NULL, updated_at DATETIME NULL,
     INDEX idx_user (user_id), INDEX idx_status (status), INDEX idx_created (created_at)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  // v1.2: documents attached to an order (customer uploads, team uploads)
+  await p.query(`CREATE TABLE IF NOT EXISTS order_files (
+    id CHAR(18) PRIMARY KEY, order_id VARCHAR(40) NOT NULL, uploaded_by ENUM('customer','team') NOT NULL DEFAULT 'customer',
+    name VARCHAR(100) NOT NULL, mime VARCHAR(40) NOT NULL, size INT UNSIGNED NOT NULL, sha256 CHAR(64) NOT NULL,
+    data MEDIUMBLOB NOT NULL, created_at DATETIME NOT NULL, INDEX idx_order (order_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
   // v0.6: work progress that the team updates and the customer sees
   const [ocols] = await p.query('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', ['orders']);
   const ohave = new Set(ocols.map(c => c.COLUMN_NAME));

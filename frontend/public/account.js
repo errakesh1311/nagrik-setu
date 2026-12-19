@@ -345,6 +345,7 @@ if (OS) {
     $$('[data-oamt]').forEach(x => { x.textContent = inr(o.amount); });
     $$('[data-os=failed] a.btn.y').forEach(a => { a.href = o.service && o.service !== 'rent-agreement' ? '/apply?s=' + encodeURIComponent(o.service) : '/rent-agreement-checkout'; });
     $$('[data-otitle]').forEach(x => { x.textContent = o.title || 'Rent Agreement'; });
+    $$('[data-oup]').forEach(a => { if (o.id) a.href = '/my-order?id=' + encodeURIComponent(o.id) + '&upload=1'; });
     if (o.items) $('#ositems').innerHTML = o.items.map(l => `<div><span>${esc(l.label)}</span><b>${inr(l.amount)}</b></div>`).join('') + `<div class="tot"><span>Total paid</span><b>${inr(o.amount)}</b></div>`;
     const w = waLink(`Hi BharatScheme, about my order ${o.id || id}.`);
     $$('[data-owa]').forEach(a => { if (w) a.href = w; else a.hidden = true; });
@@ -431,7 +432,7 @@ if (AP) {
     const b = $('#appay'); b.disabled = true; const old = b.innerHTML; b.textContent = 'Placing your order…';
     const r = await api('/api/orders', { method: 'POST', body: { service: slug, state, note: $('#apnote').value, coupon: apCp.code || '', contact: { name, phone, email }, ...(hsrp ? { hsrp } : {}), ...(ll ? { ll } : {}), ...(form ? { form } : {}) } });
     if (!r.ok) { b.disabled = false; b.innerHTML = old; err.textContent = r.error || 'Could not place the order.'; if (r.status === 401) location.replace('/login?next=' + encodeURIComponent('/apply?s=' + slug)); return; }
-    if (!r.payment) { location.href = '/my-order?id=' + encodeURIComponent(r.order.id) + '&new=1'; return; }
+    if (!r.payment) { location.href = '/my-order?id=' + encodeURIComponent(r.order.id) + '&new=1&upload=1'; return; }
     b.textContent = 'Opening secure payment…';
     try { await startPay(r.payment); } catch (e) { leftPay(r.order.id, e); }
   }
@@ -483,8 +484,8 @@ if (AP) {
     if (form.kind === 'passport') {
       $('.cosub').textContent = 'Fill your details once. We check them, fill the Passport Seva form with you and book your appointment.';
       $('.coeta b').textContent = 'We start the same working day';
-      $('.coeta p').textContent = 'We check your details and documents on WhatsApp, fill the Passport Seva form with you and book your PSK or POPSK slot. You pay only our fee now. The government fee is collected later, at the time of appointment booking.';
-      $('.conext ol').innerHTML = '<li><i>1</i><b>Booking confirmed</b><span>You get an order ID and can track it in My Orders.</span></li><li><i>2</i><b>We check and submit</b><span>Documents on WhatsApp, form on Passport Seva, appointment booked.</span></li><li><i>3</i><b>Your PSK visit</b><span>Carry originals. Then police verification and the passport comes by post.</span></li>';
+      $('.coeta p').textContent = 'We check your details and the documents you upload, fill the Passport Seva form with you and book your PSK or POPSK slot. You pay only our fee now. The government fee is collected later, at the time of appointment booking.';
+      $('.conext ol').innerHTML = '<li><i>1</i><b>Booking confirmed</b><span>You get an order ID and can track it in My Orders.</span></li><li><i>2</i><b>We check and submit</b><span>Documents uploaded on your order page, form on Passport Seva, appointment booked.</span></li><li><i>3</i><b>Your PSK visit</b><span>Carry originals. Then police verification and the passport comes by post.</span></li>';
       $('#apnote').placeholder = 'e.g. name spelling differs on two documents, need it before a trip date…';
     }
     const paint = () => {
@@ -814,6 +815,59 @@ if (APP) {
       sent ? done() : form();
     };
     const id = new URLSearchParams(location.search).get('id') || '';
+    // ---- documents: upload on the order page instead of WhatsApp ----
+    const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+    const fileUrl = f => `${API}/api/orders/${encodeURIComponent(id)}/files/${encodeURIComponent(f.id)}`;
+    function paintFiles(list) {
+      $('#oddlist').innerHTML = list.map(f => `<li class="${f.by === 'team' ? 'team' : ''}"><span class="oddic${f.mime === 'application/pdf' ? ' pdf' : ''}">${f.mime === 'application/pdf' ? 'PDF' : 'IMG'}</span>
+        <span class="oddnm"><b>${esc(f.name)}</b><small>${kb(f.size)} · ${esc(fmtD(f.created_at))}${f.by === 'team' ? ' · From BharatScheme' : ''}</small></span>
+        <a class="lnk" href="${fileUrl(f)}" target="_blank" rel="noopener">View</a>${f.by === 'customer' ? `<button type="button" class="lnk oddel" data-fdel="${esc(f.id)}">Delete</button>` : ''}</li>`).join('');
+      $('#oddlist').hidden = !list.length;
+    }
+    // big phone photos are shrunk in the browser so they fit under 5 MB
+    async function shrink(file) {
+      if (file.size <= 4.8 * 1048576 || !/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+      try {
+        const bmp = await createImageBitmap(file), sc = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+        const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc);
+        cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+        const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.85));
+        return blob ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+      } catch (_) { return file; }
+    }
+    async function upload(files) {
+      const msg = $('#oddmsg'), lbl = $('.oddup'); let done = 0, last = null;
+      lbl.classList.add('isbusy');
+      for (const raw of files) {
+        msg.className = 'oddmsg'; msg.textContent = files.length > 1 ? `Uploading ${done + 1} of ${files.length}…` : `Uploading ${raw.name}…`;
+        const f = await shrink(raw);
+        if (f.size > 5 * 1048576) { msg.className = 'oddmsg bad'; msg.textContent = `${raw.name} is over 5 MB. Please upload a smaller photo or PDF.`; continue; }
+        let r, j = {};
+        try { r = await fetch(`${API}/api/orders/${encodeURIComponent(id)}/files?name=${encodeURIComponent(f.name)}`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/octet-stream' }, body: f }); j = await r.json().catch(() => ({})); }
+        catch (_) { msg.className = 'oddmsg bad'; msg.textContent = 'Could not reach our server. Check your internet and try again.'; continue; }
+        if (!r.ok || !j.ok) { msg.className = 'oddmsg bad'; msg.textContent = `${raw.name}: ${j.error || 'Upload failed. Please try again.'}`; continue; }
+        done++; last = j.files;
+      }
+      lbl.classList.remove('isbusy');
+      if (last) paintFiles(last);
+      if (done && !/bad/.test(msg.className)) { msg.className = 'oddmsg ok'; msg.textContent = done > 1 ? `${done} files uploaded. Our team will check them.` : 'Uploaded. Our team will check it.'; }
+    }
+    function docsCard(o, list) {
+      const card = $('#oddocs'); card.hidden = false;
+      const need = ((window.BS_DOCS || {})[o.service] || []);
+      if (need.length) { $('#oddneed').hidden = false; $('#oddneed').innerHTML = need.map(d => `<li>${esc(d)}</li>`).join(''); }
+      if (o.service === 'rent-agreement') $('#oddsub').textContent = 'Optional: upload anything our team asks for. No need to send it on WhatsApp.';
+      paintFiles(list);
+      $('#oddfile').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) upload(fs); });
+      $('#oddlist').addEventListener('click', async e => {
+        const b = e.target.closest('[data-fdel]'); if (!b || !confirm('Delete this file?')) return;
+        b.disabled = true;
+        const r = await api(`/api/orders/${encodeURIComponent(id)}/files/${encodeURIComponent(b.dataset.fdel)}/delete`, { method: 'POST' });
+        if (r.ok) paintFiles(r.files || []); else { b.disabled = false; $('#oddmsg').className = 'oddmsg bad'; $('#oddmsg').textContent = r.error || 'Could not delete. Please try again.'; }
+      });
+      document.addEventListener('click', e => { if (e.target.closest('[data-oddgo]')) { e.preventDefault(); card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+      if (new URLSearchParams(location.search).get('upload')) setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    }
     document.addEventListener('bs:me', async () => {
       const r = await api('/api/orders/' + encodeURIComponent(id));
       $('#odload').hidden = true;
@@ -827,7 +881,7 @@ if (APP) {
       const steps = rent ? [['Order placed', fmtD(o.created_at), true], ['Payment', paid ? `Paid ${fmtD(o.paid_at)}` : (STAT[o.status] || [o.status])[0], paid],
         ['Draft check and stamp duty', paid ? 'Our team is on it. We\'ll WhatsApp you if anything needs a change.' : 'Starts after payment', false], ['Ready to sign', 'PDF on WhatsApp and email, or delivered to your door', false]]
         : [['Request placed', fmtD(o.created_at), true], ...(free ? [] : [['Payment', paid ? `Paid ${fmtD(o.paid_at)}` : (STAT[o.status] || [o.status])[0], paid]]),
-        ['We call you', (paid || free) ? 'Usually the same working day. We check your case and collect documents on WhatsApp.' : 'After payment', false],
+        ['We call you', (paid || free) ? 'Usually the same working day. Upload your documents on this page.' : 'After payment', false],
         ['Application filed', (o.draft && o.draft.govFee ? 'On the official portal, with you. The government fee is collected at this step.' : 'On the official portal, with you. Government fees are paid at actual.'), false], ['Done', 'You get the receipt or document, and we close the order', false]];
       // the team's work step (set in /admin) moves the timeline forward
       const PG = { received: 0, in_review: 1, waiting: 1, processing: 2, ready: 3, completed: 4 }, pr = o.progress && (paid || free) ? PG[o.progress] ?? 0 : -1;
@@ -845,7 +899,8 @@ if (APP) {
       const cur = steps.findIndex(x => !x[2]);
       $('#odtl').innerHTML = steps.map(([t, sub, done], i) => `<li class="${done ? 'done' : i === cur ? 'now' : ''}"><i></i><b>${t}</b><small>${esc(sub)}</small></li>`).join('');
       if (log.length) { $('#odupc').hidden = false; $('#odup').innerHTML = log.slice().reverse().map(h => `<li><b>${esc(PSTEP[h.step] || h.step)}</b><small>${esc(fmtD(h.at))}</small>${h.note ? `<p>${esc(h.note)}</p>` : ''}</li>`).join(''); }
-      if (o.progress === 'waiting') { const wb = $('#odwait'); wb.hidden = false; wb.querySelector('p').textContent = lastNote || 'We need something from you to continue. Please check WhatsApp or message us.'; }
+      if (o.progress === 'waiting') { const wb = $('#odwait'); wb.hidden = false; wb.querySelector('p').textContent = lastNote || 'We need a document from you to continue. Please upload it below.'; }
+      if (o.status !== 'cancelled') docsCard(o, r.files || []);
       if ((paid || free) && o.progress && o.status !== 'cancelled') $('#odstat').outerHTML = `<span id="odstat" class="appst stbig ${o.progress === 'completed' ? 'ok' : o.progress === 'waiting' ? 'warn' : 'info'}">${esc(PSTEP[o.progress] || '')}</span>`;
       $('#oditems').innerHTML = (o.items || []).map(l => `<div><span>${esc(l.label)}</span><b>₹${Number(l.amount).toLocaleString('en-IN')}</b></div>`).join('');
       $('#odamt').textContent = '₹' + Number(o.amount).toLocaleString('en-IN');

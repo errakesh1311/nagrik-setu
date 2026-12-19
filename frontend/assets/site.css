@@ -1768,3 +1768,23 @@ body.appb .cofoot{color:#8b95a7}
 .lw4 .lload{min-height:120px}
 @keyframes lspin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.lload::before{animation-duration:2.4s}}
+
+/* Documents card on My order */
+.oddocs{scroll-margin-top:90px}
+.oddh{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.oddsub{margin:4px 0 0;color:var(--mut);font-size:14px}
+.oddup{cursor:pointer;min-height:44px;white-space:nowrap}
+.oddup.isbusy{opacity:.6;pointer-events:none}
+.oddneed{margin:14px 0 0;padding:12px 14px 12px 32px;background:rgba(255,255,255,.05);border:1px solid rgba(148,163,184,.22);border-radius:12px;font-size:14px;color:inherit;display:grid;gap:4px}
+.oddmsg{margin:12px 0 0;font-size:14px;font-weight:600;min-height:0}
+.oddmsg:empty{display:none}.oddmsg.ok{color:#4ade80}.oddmsg.bad{color:#f87171}
+.oddlist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.oddlist li{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:rgba(255,255,255,.05);color:inherit}
+.oddlist li.team{background:rgba(91,108,240,.14);border-color:rgba(139,155,255,.4)}
+.oddic{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font:800 11px var(--hd);color:#fff;background:var(--bl)}
+.oddic.pdf{background:#dc2626}
+.oddnm{flex:1;min-width:0}.oddnm b{display:block;color:inherit;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.oddnm small{color:var(--mut);font-size:12.5px}
+.oddlist .lnk{font-weight:700;color:#8fb0ff;background:none;border:0;cursor:pointer;padding:4px;text-decoration:none;font-size:14px}
+.oddlist .oddel{color:#f87171}
+.oddhint{margin:12px 0 0;font-size:12.5px;color:var(--mut)}
+.oddmsg.ok,.oddmsg.bad{background:none;border:0;padding:0;box-shadow:none}

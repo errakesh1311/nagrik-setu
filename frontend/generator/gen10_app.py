@@ -116,15 +116,26 @@ def app_pages():
    <div class="appempty" id="oempty" hidden><i>{_SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>')}</i><b>No orders yet</b><p>When you place an order, it shows up here.</p><button type="button" class="btn rgen" data-create>Start a new service</button></div></div>
  </main>''')
 
+    import json as _jd
+    _docs = _jd.dumps({x['slug']: x.get('docs', [])[:8] for x in S if x.get('docs')}, ensure_ascii=False).replace('</', '<\\/')
     _app_shell('my-order.html', 'Order details | BharatScheme', 'orders', f'''<main class="appc" id="apporder">
+  <script>window.BS_DOCS={_docs};</script>
   <a class="appback" href="my-orders.html">← My Orders</a>
   <p class="lload" id="odload">Loading order…</p>
   <div id="odwrap" hidden>
    <div class="apph1"><div><h1 id="odtitle"></h1><p>Order <b id="odid"></b> · placed <span id="oddate"></span></p></div><span class="appst" id="odstat"></span></div>
    <div class="odg">
     <div>
-     <div class="odwait" id="odwait" hidden><b>We need something from you</b><p></p><a class="btn" data-owa href="#">Reply on WhatsApp</a></div>
+     <div class="odwait" id="odwait" hidden><b>We need something from you</b><p></p><a class="btn" href="#oddocs" data-oddgo>Upload it here ↓</a></div>
      <div class="appcard"><b class="appct">Progress</b><ol class="odtl" id="odtl"></ol></div>
+     <div class="appcard oddocs" id="oddocs" hidden>
+      <div class="oddh"><div><b class="appct">Your documents</b><p class="oddsub" id="oddsub">Upload them here. No need to send anything on WhatsApp.</p></div>
+       <label class="btn rgen oddup"><input type="file" id="oddfile" multiple accept=".pdf,image/*" hidden>Upload documents</label></div>
+      <ul class="oddneed" id="oddneed" hidden></ul>
+      <p class="oddmsg" id="oddmsg" aria-live="polite"></p>
+      <ul class="oddlist" id="oddlist"></ul>
+      <p class="oddhint">PDF or photo (JPG, PNG), up to 5 MB each. Only you and our team can see these files.</p>
+     </div>
      <div class="appcard" id="odupc" hidden><b class="appct">Updates from our team</b><ul class="odup" id="odup"></ul></div>
      <div class="appcard" id="odnotec" hidden><b class="appct">Your note</b><p class="odnotep" id="odnote"></p></div>
      <div class="appcard" id="oddraftc"><b class="appct">Your draft</b><div class="oddoc"><div class="pgwrap" id="odpw"><div class="pages" id="odpages"></div></div></div>

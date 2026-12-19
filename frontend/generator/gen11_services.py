@@ -126,8 +126,8 @@ def booking_info(s, L='en'):
                     note='✓ OTP या पासवर्ड नहीं मांगते · ✓ उसी कार्यदिवस में संपर्क' if free else '✓ OTP या पासवर्ड नहीं मांगते · ✓ सुरक्षित ऑनलाइन भुगतान',
                     wa='पहले सवाल पूछें? WhatsApp पर बात करें')
     return dict(h=f'Book {nm} online' if not free else f'Get free help: {nm}',
-                p=('Our help for this is free. ' if free else '') + 'Takes about 2 minutes. We check your case, collect the documents on WhatsApp and apply with you on the official portal.',
-                ask=['Your name, mobile number and state', 'Anything special about your case (optional)', 'Documents: we collect them on WhatsApp after booking'],
+                p=('Our help for this is free. ' if free else '') + 'Takes about 2 minutes. We check your case, you upload the documents on your order page, and we apply with you on the official portal.',
+                ask=['Your name, mobile number and state', 'Anything special about your case (optional)', 'Documents: you upload them on your order page after booking'],
                 btn='Get free help →' if free else 'Book now →',
                 note='✓ No OTP or password asked · ✓ We contact you the same working day' if free else '✓ No OTP or password asked · ✓ Pay securely online',
                 wa='Questions first? Chat on WhatsApp')
@@ -199,7 +199,7 @@ def apply_page():
    <ol class="costep" aria-label="Steps"><li class="on"><i>1</i><span class="sl">Your details</span></li><li><i>2</i><span class="sl" id="apstep2">Secure payment</span></li><li><i>3</i><span class="sl">We start work</span></li></ol>
    <h1>Apply for <span data-st></span></h1>
    <p class="cosub">Share a few details and pay our service fee. We take it from there.</p>
-   <div class="coeta"><i>{clock_ic}</i><div><b>We call you, usually the same working day</b><p>Our team checks what you need, collects the documents on WhatsApp, and files the application with you. We work Monday to Saturday.</p></div></div>
+   <div class="coeta"><i>{clock_ic}</i><div><b>We call you, usually the same working day</b><p>Our team checks what you need. You upload the documents on your order page, and we file the application with you. We work Monday to Saturday.</p></div></div>
 
    <h2 class="coh">Your details</h2>
    <div class="cocard codet" id="apdet">
@@ -281,7 +281,7 @@ def apply_page():
    <div class="cocard apdocs" id="apdocs" hidden><h3>Documents you'll usually need</h3><ul class="list" id="apdoclist"></ul><p class="note">Keep clear photos ready. We tell you exactly what's needed for your case on the call.</p></div>
 
    <div class="cocard conext"><h3>What happens after you apply</h3>
-    <ol><li><i>1</i><b>Order confirmed</b><span>You get an order ID and can track it in My Orders.</span></li><li><i>2</i><b>We call you</b><span>We check your case and collect documents on WhatsApp.</span></li><li><i>3</i><b>We apply with you</b><span>On the official portal. Government fees are paid at actual.</span></li></ol></div>
+    <ol><li><i>1</i><b>Order confirmed</b><span>You get an order ID and can track it in My Orders.</span></li><li><i>2</i><b>We call you</b><span>We check your case. You upload the documents on your order page.</span></li><li><i>3</i><b>We apply with you</b><span>On the official portal. Government fees are paid at actual.</span></li></ol></div>
   </div>
  </div>
  <div class="appcard appempty" id="apmissing" hidden style="max-width:560px;margin:40px auto"><b>Service not found</b><p>Pick a service from our list to apply online.</p><a class="btn rgen" href="services.html">See all services</a></div>

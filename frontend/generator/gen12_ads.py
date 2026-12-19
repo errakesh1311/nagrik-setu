@@ -85,7 +85,7 @@ def lp_rewrite(slug, c):
     if not c.get('hero'):
         swap('+ official fee, if any, paid on the official portal', c['pricechip'])
     if not c.get('hero'):
-        swap('We check your case, collect the documents on WhatsApp and apply with you on the official portal.', c['booksub'])
+        swap('We check your case, you upload the documents on your order page, and we apply with you on the official portal.', c['booksub'])
     if not c.get('hero'):
         swap('+ government fee, if any, at actual', c['apcard'])
     cut('<section class="wrap sec"><div class="two">', '<section class="cta">', c['body'])
@@ -138,7 +138,7 @@ def itr_body():
     return f'''<section class="wrap sec" id="how"><div class="ctr" style="margin-bottom:28px"><span class="kick">How it works</span><h2 class="bar">Five steps, and you stay in control</h2></div>
  <ol class="steps" style="max-width:760px;margin-inline:auto">
   <li><b>Book and pay {fee}.</b> Tell us your name, mobile number and state. It takes about 2 minutes.</li>
-  <li><b>Send your documents on WhatsApp.</b> We tell you exactly what we need for your case.</li>
+  <li><b>Upload your documents on your order page.</b> We tell you exactly what we need for your case.</li>
   <li><b>We prepare your return.</b> We check your Form 16, AIS and Form 26AS, compare the old and new tax regimes, and tell you which ITR form applies and whether tax is due.</li>
   <li><b>You file it on the official portal, with us on a call.</b> You log in yourself, we guide you field by field, and you submit and e-verify the return with your own OTP.</li>
   <li><b>We follow up.</b> We send you the acknowledgement and help you check the processing status.</li>
@@ -186,7 +186,7 @@ ITR_PAGE = lambda: dict(
     ticks=['Old vs new regime compared', 'AIS and Form 26AS checked', 'Guidance on a call while you file', 'Hindi and English support'],
     chips=['Salary and pension', 'Interest income', 'ITR-1 and ITR-4'],
     pricechip='Filing on the official portal is free. Any tax or late fee is paid to the government.',
-    booksub='We check your case, collect the documents on WhatsApp and guide you while you file on the official portal.',
+    booksub='We check your case, you upload the documents on your order page, and we guide you while you file on the official portal.',
     apcard='Tax or late fee, if any, is paid to the government',
     body=itr_body(), cta='File your income tax return <em>with help, today.</em>',
     name='ITR filing', blurb='Help with filing your income tax return, step by step, in Hindi or English.', book=ITR_BOOK,
@@ -245,7 +245,7 @@ def tm_hero():
 <section class="tmv"><div class="wrap">
  <div><b>Search before you pay the government fee</b><p>If your name is too close to one already filed, we tell you first, so you can change it.</p></div>
  <div><b>Filed in your name</b><p>The application is yours, on the official IP India portal, with your own application number.</p></div>
- <div><b>Updates on WhatsApp</b><p>We tell you when it is filed and when the Registry replies, in Hindi or English.</p></div>
+ <div><b>Everything online</b><p>Upload your logo and documents on your order page, and follow every step in My Orders.</p></div>
 </div></section>
 '''
 
@@ -256,16 +256,16 @@ def tm_body():
     return f'''<section class="wrap sec" id="how"><div class="ctr" style="margin-bottom:28px"><span class="kick">How it works</span><h2 class="bar">From brand name to application number</h2></div>
  <ol class="steps" style="max-width:760px;margin-inline:auto">
   <li><b>Book and pay {fee}.</b> Tell us your name, mobile number and state. It takes about 2 minutes.</li>
-  <li><b>Send your brand name or logo on WhatsApp,</b> with a line on what you sell or what service you offer.</li>
+  <li><b>Upload your logo on your order page,</b> if you have one, with a line on what you sell or what service you offer. No WhatsApp needed.</li>
   <li><b>We search for similar marks.</b> If your name looks too close to one already filed, we tell you before anything is filed, so you can change it.</li>
   <li><b>We pick the class and prepare the application.</b> Form TM-A, with a user affidavit if you already use the name.</li>
-  <li><b>The application is filed on IP India in your name.</b> You get the application number, can start using ™, and we send you status updates on WhatsApp.</li>
+  <li><b>The application is filed on IP India in your name.</b> You get the application number, can start using ™, and you can follow every update in My Orders.</li>
  </ol>
 </section>
 
 <section class="sec" id="included" style="background:var(--sky);padding-block:clamp(44px,5vw,72px)"><div class="wrap two" style="align-items:start">
  <div class="box"><h2 style="font-size:26px">What {fee} includes</h2>
-  <ul class="list"><li>Trademark search for similar marks</li><li>Choosing the right class for your goods or services</li><li>Preparing the application for one mark in one class</li><li>User affidavit, if you already use the name</li><li>Status updates on WhatsApp</li></ul></div>
+  <ul class="list"><li>Trademark search for similar marks</li><li>Choosing the right class for your goods or services</li><li>Preparing the application for one mark in one class</li><li>User affidavit, if you already use the name</li><li>Status updates in My Orders</li></ul></div>
  <div class="box"><h2 style="font-size:26px">Not included</h2>
   <ul class="list x"><li>Government fee, paid to IP India</li><li>Each extra class or extra mark</li><li>Reply to an examination report (objection)</li><li>Hearings and oppositions</li></ul>
   <p class="sub" style="font-size:15px;margin:12px 0 0">If any of these is needed, we tell you the cost first. Nothing is charged without your yes.</p></div>
@@ -305,7 +305,7 @@ TM_PAGE = lambda: dict(
     ticks=['Trademark search included', 'Right class chosen for you', 'Application prepared and checked', 'Hindi and English support'],
     chips=['Brand name', 'Logo', 'Tagline'],
     pricechip='+ government fee from ₹4,500 per class, paid to IP India',
-    booksub='We check your brand name, collect the details on WhatsApp and prepare your application for the official IP India portal.',
+    booksub='We check your brand name, you upload the details on your order page, and we prepare your application for the official IP India portal.',
     apcard='+ government fee per class, paid to IP India',
     no_bars=True, book_label='Register Trademark', hero=tm_hero(), body=tm_body(), cta='Protect your brand name <em>before someone else files it.</em>',
     name='Trademark registration', blurb='Trademark search and application for your brand name or logo, in Hindi or English.', book=TM_BOOK,

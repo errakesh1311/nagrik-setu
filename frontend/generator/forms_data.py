@@ -119,7 +119,7 @@ _PP = {
   fnote='Lost or damaged passport replacements cost more. Fees can change, so the amount on passportindia.gov.in is the one that counts. Our ₹499 is separate and covers our help only.',
   sk='After you book', sh='What happens next',
   steps=[('Book and pay ₹499', 'Only our fee now. Takes about 5 minutes, and you get an order ID to track.'),
-         ('Document check', 'We check your documents on WhatsApp and flag anything that does not match.'),
+         ('Document check', 'We check the documents you upload and flag anything that does not match.'),
          ('Form filled with you', 'You sign in to your own Passport Seva account and we guide every field. We never ask your password.'),
          ('Fee and appointment', 'You pay the government fee at this step and we book your PSK or POPSK slot.'),
          ('PSK visit', 'We send you a checklist of the originals to carry.'),

@@ -150,8 +150,8 @@ def account_pages():
  <p class="lload" id="osload">Checking your payment…</p>
  <div class="oscard" data-os="paid" hidden><div class="osic ok">{ic['check']}</div><h1>Payment received</h1><p>Thank you. Your order <b data-oid></b> for <b data-otitle></b> is confirmed.</p>
   <div class="ositems" id="ositems"></div>
-  <div class="osnext"><h3>What happens next</h3><ol><li>Our team checks your order, usually the same working day.</li><li>We call or WhatsApp you for any documents or changes.</li><li>You can follow every step in My Orders.</li></ol></div>
-  <div class="osact"><a class="btn y" href="/my-orders">View in My Orders</a><a class="btn gh" data-owa href="#" target="_blank" rel="noopener">Message us on WhatsApp</a></div></div>
+  <div class="osnext"><h3>What happens next</h3><ol><li>Upload your documents on your order page. No need to send them on WhatsApp.</li><li>Our team checks your order, usually the same working day.</li><li>You can follow every step in My Orders.</li></ol></div>
+  <div class="osact"><a class="btn y" data-oup href="/my-orders">Upload documents →</a><a class="btn gh" href="/my-orders">View in My Orders</a></div></div>
  <div class="oscard" data-os="checking" hidden><div class="osic spin"></div><h1>Confirming your payment…</h1><p>This usually takes a few seconds. Please don't close this page.</p></div>
  <div class="oscard" data-os="unpaid" hidden><div class="osic warn">!</div><h1>Payment not completed</h1><p>Your order <b data-oid></b> (<b data-oamt></b>) is saved, but we haven't received the payment yet. If money left your account, it will be updated here automatically, so please don't pay twice.</p>
   <p class="coerr" id="oserr"></p><div class="osact"><button class="btn y" data-retry type="button">Try again</button><a class="btn gh" data-owa href="#" target="_blank" rel="noopener">Ask on WhatsApp</a></div></div>

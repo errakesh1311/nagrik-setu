@@ -75,9 +75,23 @@ router.get('/logins', admin, async (req, res) => {
   } catch (e) { fail(res, e, 'logins'); }
 });
 
+const files = require('../lib/files');
 router.get('/orders/:id', admin, async (req, res) => {
-  try { const o = await orders.get(req.params.id); if (!o) return res.status(404).json({ ok: false, error: 'Order not found.' }); res.set('Cache-Control', 'no-store').json({ ok: true, order: o }); }
+  try { const o = await orders.get(req.params.id); if (!o) return res.status(404).json({ ok: false, error: 'Order not found.' }); res.set('Cache-Control', 'no-store').json({ ok: true, order: o, files: await files.list(o.id).catch(() => []) }); }
   catch (e) { fail(res, e, 'order'); }
+});
+
+// Documents on an order: open one, or upload one for the customer (they see it on their order page)
+router.get('/orders/:id/files/:fid', admin, async (req, res) => {
+  try { const f = await files.get(req.params.id, req.params.fid); if (!f) return res.status(404).json({ ok: false, error: 'File not found.' }); files.send(res, f, req.query.download === '1'); }
+  catch (e) { fail(res, e, 'file'); }
+});
+router.post('/orders/:id/files', admin, express.raw({ type: () => true, limit: files.MAX_BYTES + 1024 }), async (req, res) => {
+  try {
+    const o = await orders.get(req.params.id); if (!o) return res.status(404).json({ ok: false, error: 'Order not found.' });
+    const f = await files.add(o.id, 'team', String(req.query.name || ''), req.body);
+    res.status(201).json({ ok: true, file: f, files: await files.list(o.id) });
+  } catch (e) { if (e.status) return res.status(e.status).json({ ok: false, error: e.message }); fail(res, e, 'team upload'); }
 });
 
 // Body: { progress?, note?, notify?: bool, status?: 'paid' | 'cancelled' }

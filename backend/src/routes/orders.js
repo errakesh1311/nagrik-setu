@@ -309,9 +309,57 @@ router.get('/:id', session.requireUser, async (req, res) => {
     const r = await refresh(o);
     // canPay: an unpaid order can always be paid once Cashfree is switched on (/pay makes the session if needed)
     const unpaid = Number(r.amount) > 0 && ['created', 'pending', 'failed'].includes(r.status);
-    res.set('Cache-Control', 'no-store').json({ ok: true, order: { ...orders.forCustomer(r), payment_session_id: undefined }, canPay: unpaid && gatewayReady(), payments: gatewayReady(),
+    const docs = await require('../lib/files').list(r.id).catch(() => []);
+    res.set('Cache-Control', 'no-store').json({ ok: true, files: docs, order: { ...orders.forCustomer(r), payment_session_id: undefined }, canPay: unpaid && gatewayReady(), payments: gatewayReady(),
       upi: unpaid && !gatewayReady() && config.upi ? config.upi : null, mode: gateway.mode() });
   } catch (e) { fail(res, e, 'get'); }
+});
+
+// ---- documents on an order: the customer uploads them here instead of sending them on WhatsApp ----
+const files = require('../lib/files');
+const uploadLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false, message: { ok: false, error: 'Too many uploads. Please try again in a few minutes.' } });
+const rawFile = express.raw({ type: () => true, limit: files.MAX_BYTES + 1024 });
+async function ownOrder(req, res) {
+  const o = await orders.get(req.params.id);
+  if (!o || o.user_id !== Number(req.user.id)) { res.status(404).json({ ok: false, error: 'Order not found.' }); return null; }
+  return o;
+}
+router.get('/:id/files', session.requireUser, async (req, res) => {
+  try { const o = await ownOrder(req, res); if (!o) return; res.set('Cache-Control', 'no-store').json({ ok: true, files: await files.list(o.id) }); }
+  catch (e) { fail(res, e, 'files'); }
+});
+router.post('/:id/files', session.sameSiteOnly, uploadLimiter, session.requireUser, (req, res, next) => rawFile(req, res, e => {
+  if (e) return res.status(e.status === 413 || e.type === 'entity.too.large' ? 413 : 400).json({ ok: false, error: e.type === 'entity.too.large' ? 'This file is over 5 MB. Please upload a smaller photo or PDF.' : 'Could not read the file. Please try again.' });
+  next();
+}), async (req, res) => {
+  try {
+    const o = await ownOrder(req, res); if (!o) return;
+    if (o.status === 'cancelled') return res.status(400).json({ ok: false, error: 'This order is cancelled.' });
+    const f = await files.add(o.id, 'customer', String(req.query.name || ''), req.body);
+    const cur = await orders.get(o.id);
+    await orders.setFields(o.id, { admin_notes: [...(cur.admin_notes || []), { at: new Date().toISOString(), text: `Customer uploaded ${f.name}` }] }).catch(() => {});
+    res.status(201).json({ ok: true, file: f, files: await files.list(o.id) });
+  } catch (e) { if (e.status) return res.status(e.status).json({ ok: false, error: e.message }); fail(res, e, 'upload'); }
+});
+router.get('/:id/files/:fid', session.requireUser, async (req, res) => {
+  try {
+    const o = await ownOrder(req, res); if (!o) return;
+    const f = await files.get(o.id, req.params.fid);
+    if (!f) return res.status(404).json({ ok: false, error: 'File not found.' });
+    files.send(res, f, req.query.download === '1');
+  } catch (e) { fail(res, e, 'file'); }
+});
+router.post('/:id/files/:fid/delete', session.sameSiteOnly, session.requireUser, async (req, res) => {
+  try {
+    const o = await ownOrder(req, res); if (!o) return;
+    const f = (await files.list(o.id)).find(x => x.id === req.params.fid);
+    if (!f) return res.status(404).json({ ok: false, error: 'File not found.' });
+    if (f.by !== 'customer') return res.status(403).json({ ok: false, error: 'Only files you uploaded can be deleted.' });
+    await files.remove(o.id, f.id);
+    const cur = await orders.get(o.id);
+    await orders.setFields(o.id, { admin_notes: [...(cur.admin_notes || []), { at: new Date().toISOString(), text: `Customer deleted ${f.name}` }] }).catch(() => {});
+    res.json({ ok: true, files: await files.list(o.id) });
+  } catch (e) { fail(res, e, 'delete file'); }
 });
 
 // Try paying again for an unpaid order
