@@ -228,7 +228,7 @@ def tm_hero():
   <h1>Register your brand <em>as a trademark</em><span>We search for similar marks, pick the class and file it on IP India for you.</span></h1>
   <form class="tmxbox" action="{TM_BOOK}" method="get" data-tmform>
    <label for="tmbrand">Your brand name</label>
-   <div class="tmxin"><input id="tmbrand" maxlength="60" placeholder="e.g. Shubh Organics" autocomplete="off" data-tmin><button class="btn y" type="submit">Protect it →</button></div>
+   <div class="tmxin"><input id="tmbrand" maxlength="60" placeholder="e.g. Shubh Organics" autocomplete="off" data-tmin><button class="btn y" type="submit">Register Trademark →</button></div>
    <p class="tmxp"><b>{fee}</b> our fee <span>+ government fee from ₹4,500 per class, paid to IP India</span></p>
   </form>
   <ul class="tmxt"><li>Search for similar marks first</li><li>Right class picked for you</li><li>Filed on IP India in your name</li><li>Help in Hindi or English</li></ul>

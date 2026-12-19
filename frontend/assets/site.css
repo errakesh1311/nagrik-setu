@@ -1753,3 +1753,11 @@ body.appb .cofoot{color:#8b95a7}
  .sticky.lpsticky .btn{flex:1;justify-content:center;min-height:50px;background:var(--bl);color:#fff;font-size:16.5px}
  .sticky.lpsticky.off{opacity:0;pointer-events:none;transform:translateY(20px)}
 }
+
+/* Laptop and desktop: the same always-on bar, button centred */
+@media(min-width:761px){
+ .sticky.lpsticky{display:flex;justify-content:center;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(2,43,80,.08);padding:12px 16px}
+ .sticky.lpsticky .btn{flex:0 1 440px;justify-content:center;min-height:52px;background:var(--bl);color:#fff;font-size:17px}
+ body.has-sticky:has(.lpsticky){padding-bottom:78px}
+ body:has(.lpsticky) .fwa{bottom:96px}
+}
