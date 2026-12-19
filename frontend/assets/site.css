@@ -1675,3 +1675,18 @@ body.appb .cofoot{color:#8b95a7}
 @media(max-width:960px){.cofoot{padding-bottom:104px}}
 .dpiitline{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:18px auto 0;font-size:14px;color:var(--mut);text-align:center}.dpiitline span{font:800 11.5px var(--hd);letter-spacing:.06em;color:#0b6b3a;background:#e3f6eb;border:1px solid #b9e6cc;border-radius:999px;padding:3px 10px}
 .dpiit{margin-top:18px;border:1px solid #b9e6cc;background:#f1fbf5;border-radius:14px;padding:14px 16px}.dpiit b{color:#0b6b3a}.dpiit p{margin:6px 0 0;font-size:14.5px;color:#3b4757}
+/* Rent landing on phones: the start button must be on the first screen (ad visitors land here) */
+@media(max-width:640px){
+ .rh2 .rh2d,.rh2 .rh2s{display:none}
+ .rh2 h1{margin:10px 0 8px;font-size:28px}
+ .rh2g{padding-bottom:22px}
+ .rh2b{gap:8px}.rh2b span{padding:7px 11px;font-size:13px}
+ .rmcard{margin:16px 0 6px}
+ .rh2 .crumb{display:none}
+ .rh2g{padding-top:18px}
+ .rmcard .rsch{display:none}
+ .rmcard .rscimg{max-height:118px;overflow:hidden;padding:10px 12px 0}
+ .rmcard .rscimg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(rgba(255,255,255,0),#fff)}
+ .rmcard .rscb{padding:10px 12px 14px;gap:8px}
+ .rmcard .rgen{min-height:50px;font-size:16px}
+}
