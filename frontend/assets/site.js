@@ -158,6 +158,9 @@ if (hq) {
   const inp = f.querySelector('[data-tmin]'), names = document.querySelectorAll('[data-tmname]');
   const paint = () => { const v = inp.value.trim().slice(0, 40); names.forEach(n => { n.textContent = v ? v.toUpperCase() : 'YOUR BRAND'; }); };
   inp.addEventListener('input', paint);
+  // hide the phone bar while the brand box is on screen, like the rent page
+  const bar = document.querySelector('.lpsticky');
+  if (bar && 'IntersectionObserver' in window) new IntersectionObserver(es => { es.forEach(x => bar.classList.toggle('off', x.isIntersecting)); }).observe(f.querySelector('button[type=submit]'));
   f.addEventListener('submit', ev => {
     ev.preventDefault();
     try { const v = inp.value.trim().slice(0, 60); if (v) sessionStorage.setItem('bs_tm_brand', v); else sessionStorage.removeItem('bs_tm_brand'); } catch (_) { }

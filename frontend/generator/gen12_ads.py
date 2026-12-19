@@ -92,6 +92,10 @@ def lp_rewrite(slug, c):
     h = _re12.sub(r'<section class="cta"><div class="wrap"><div><h2>.*?</h2>', f'<section class="cta"><div class="wrap"><div><h2>{c["cta"]}</h2>', h, count=1, flags=_re12.S)
     h = h[:h.index('<footer')] + lp_footer(c['name'], c['blurb'], c['nav'], c['book'], c['disclaimer'])
 
+    if c.get('book_label'):
+        # one start button in the phone bar, like the rent page, and the same words on every book button
+        h = _re12.sub(r'<div class="sticky">.*?</div>', f'<div class="sticky lpsticky"><a class="btn" href="{c["book"]}">{c["book_label"]} →</a></div>', h, count=1, flags=_re12.S)
+        h = h.replace('>Book now →<', f'>{c["book_label"]} →<').replace('>Book now<', f'>{c["book_label"]}<')
     # login on the booking page uses a mobile OTP, so ad pages must not say 'No OTP'
     h = h.replace('No OTP, no password, no confusion.', 'Log in with your mobile number or Google, then pay securely.')
     h = h.replace('✓ No OTP or password asked · ✓ Pay securely online', '✓ Log in with mobile OTP or Google · ✓ Pay securely online')
@@ -303,7 +307,7 @@ TM_PAGE = lambda: dict(
     pricechip='+ government fee from ₹4,500 per class, paid to IP India',
     booksub='We check your brand name, collect the details on WhatsApp and prepare your application for the official IP India portal.',
     apcard='+ government fee per class, paid to IP India',
-    no_bars=True, hero=tm_hero(), body=tm_body(), cta='Protect your brand name <em>before someone else files it.</em>',
+    no_bars=True, book_label='Register Trademark', hero=tm_hero(), body=tm_body(), cta='Protect your brand name <em>before someone else files it.</em>',
     name='Trademark registration', blurb='Trademark search and application for your brand name or logo, in Hindi or English.', book=TM_BOOK,
     disclaimer='BharatScheme is a private service, not a government website, and is not part of the Trade Marks Registry or IP India. The government fee is paid to IP India. Our fee is only for our help.')
 

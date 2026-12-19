@@ -1746,3 +1746,10 @@ body.appb .cofoot{color:#8b95a7}
  .tmxt{grid-template-columns:minmax(0,1fr);gap:7px}
  .tmcard{padding:16px}
 }
+
+/* Ad page phone bar with one start button, styled like the rent page bar */
+@media(max-width:760px){
+ .sticky.lpsticky{background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(2,43,80,.08);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));transition:opacity .2s,transform .2s}
+ .sticky.lpsticky .btn{flex:1;justify-content:center;min-height:50px;background:var(--bl);color:#fff;font-size:16.5px}
+ .sticky.lpsticky.off{opacity:0;pointer-events:none;transform:translateY(20px)}
+}
