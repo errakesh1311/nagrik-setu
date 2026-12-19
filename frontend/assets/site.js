@@ -161,6 +161,23 @@ if (hq) {
   f.addEventListener('submit', ev => {
     ev.preventDefault();
     try { const v = inp.value.trim().slice(0, 60); if (v) sessionStorage.setItem('bs_tm_brand', v); else sessionStorage.removeItem('bs_tm_brand'); } catch (_) { }
-    location.href = f.getAttribute('action');
+    location.href = window.bsBookHref ? window.bsBookHref(f.getAttribute('action')) : f.getAttribute('action');
   });
 })();
+
+// Booking links: if this browser has not logged in before, open the login page straight away,
+// instead of loading the booking page only to be sent on to login (that hop looked like a blank page)
+window.bsBookHref = href => {
+  try {
+    const u = new URL(href, location.href);
+    if (u.origin !== location.origin || !/^\/apply(\.html)?$/.test(u.pathname) || !u.searchParams.get('s')) return href;
+    if (localStorage.getItem('bs_me')) return href;
+    return '/login?next=' + encodeURIComponent('/apply?s=' + u.searchParams.get('s'));
+  } catch (_) { return href; }
+};
+document.addEventListener('click', ev => {
+  const a = ev.target.closest && ev.target.closest('a[href]');
+  if (!a || ev.defaultPrevented || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || a.target === '_blank') return;
+  const to = window.bsBookHref(a.getAttribute('href'));
+  if (to !== a.getAttribute('href')) { ev.preventDefault(); location.href = to; }
+});

@@ -370,10 +370,9 @@ if (AP) {
   (async () => {
     if (!svc) { $('#coload').hidden = true; $('#apmissing').hidden = false; return; }
     if (slug === 'rent-agreement') { location.replace('/rent-agreement-create'); return; }
-    const me = await api('/api/auth/me');
+    const [me, pr] = await Promise.all([api('/api/auth/me'), api('/api/orders/prices')]);
     if (me.status === 401) { location.replace('/login?next=' + encodeURIComponent('/apply?s=' + slug)); return; }
     const user = me.user || {};
-    const pr = await api('/api/orders/prices');
     const live = pr.ok && pr.services && pr.services[slug] ? pr.services[slug] : svc; // the server's price wins
     const payReady = pr.ok && pr.payments;
     const fee = Number(live.fee) || 0;

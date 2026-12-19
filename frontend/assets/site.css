@@ -1761,3 +1761,10 @@ body.appb .cofoot{color:#8b95a7}
  body.has-sticky:has(.lpsticky){padding-bottom:78px}
  body:has(.lpsticky) .fwa{bottom:96px}
 }
+
+/* Loading state on account and booking pages: a spinner and a line, never a bare page */
+.lload{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:55vh;padding:40px 16px;font:700 16px var(--hd);color:var(--n2)}
+.lload::before{content:"";width:44px;height:44px;border-radius:50%;border:4px solid #dbe4f3;border-top-color:var(--bl);animation:lspin .8s linear infinite}
+.lw4 .lload{min-height:120px}
+@keyframes lspin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.lload::before{animation-duration:2.4s}}
