@@ -35,6 +35,13 @@ async function sendOtp(phone, code, fetchImpl = global.fetch) {
   }
 }
 
+// How the code reaches the phone. 2Factor's OTP route without an approved OTP template delivers it as a voice call.
+function channel() {
+  const s = config.sms;
+  if (s.provider === '2factor' && !s.twoFactorTemplate) return 'call';
+  return 'sms';
+}
+
 // For the admin "Test SMS" button: account balance where the provider offers it
 async function balance(fetchImpl = global.fetch) {
   const s = config.sms;
@@ -45,4 +52,4 @@ async function balance(fetchImpl = global.fetch) {
   return null;
 }
 
-module.exports = { sendOtp, ready, devCodes, balance };
+module.exports = { sendOtp, ready, channel, devCodes, balance };

@@ -18,7 +18,7 @@ const phoneOf = v => { const d = String(v ?? '').replace(/\D/g, '').replace(/^91
 router.use(session.sameSiteOnly);
 
 // What the login page can offer
-router.get('/options', (req, res) => res.json({ ok: true, otp: sms.ready(), email: mailer.ready(), google: !!config.googleClientId, googleClientId: config.googleClientId || null }));
+router.get('/options', (req, res) => res.json({ ok: true, otp: sms.ready(), otpChannel: sms.channel(), email: mailer.ready(), google: !!config.googleClientId, googleClientId: config.googleClientId || null }));
 
 router.post('/otp/send', sendLimiter, async (req, res) => {
   const phone = phoneOf(req.body?.phone);
@@ -33,7 +33,7 @@ router.post('/otp/send', sendLimiter, async (req, res) => {
       console.error('[auth] SMS provider refused:', e.message, JSON.stringify(e.provider || {}).slice(0, 300));
       return res.status(502).json({ ok: false, error: "We couldn't send the SMS right now. Please try again in a minute, or use email or Google to continue." });
     }
-    res.json({ ok: true, phone, resendIn: Math.round(users.OTP.gapMs / 1000) });
+    res.json({ ok: true, phone, channel: sms.channel(), resendIn: Math.round(users.OTP.gapMs / 1000) });
   } catch (e) { fail(res, e, 'otp send'); }
 });
 

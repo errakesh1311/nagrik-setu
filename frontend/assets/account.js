@@ -139,6 +139,7 @@ if (L) {
     // Always show every option. Anything not switched on yet explains itself when used.
     opts = { otp: true, email: true, google: !!(o.google && o.googleClientId), live: o };
     $('#lotp').hidden = false; mode = (o.ok && !o.otp && o.email) ? 'email' : 'phone'; show(mode);
+    if (o.otpChannel === 'call') { const sb = $('#lsend'); if (sb) sb.innerHTML = 'Get code by phone call<span aria-hidden="true">→</span>'; }
     $('#lor').hidden = false; $('#lgoogle').hidden = false;
     if (!opts.google) $('#gbtn').innerHTML = '<button type="button" class="gfake" id="gfake"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2.1 5-4.4 6.6v5.5h7.1C42.6 36.8 45 31.2 45 24.5z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.3c-.4-1.3-.7-2.8-.7-4.3s.3-3 .7-4.3V14H4.5C3 17 2 20.4 2 24s1 7 2.5 10l7.3-5.7z"/><path fill="#EA4335" d="M24 10.7c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.1 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14l7.3 5.7c1.7-5.2 6.5-9 12.2-9z"/></svg>' + (qs0.get('signup') ? 'Sign up with Google' : 'Continue with Google') + '</button>';
     $('#gfake')?.addEventListener('click', () => notReady('Google sign-in'));
@@ -198,8 +199,13 @@ if (L) {
     busy(b, false);
     if (r.status === 503) { notReady(mode === 'phone' ? 'Login with mobile OTP' : 'Login with email'); return; }
     if (!r.ok) { msg(r.error || 'Could not send the code.'); return; }
-    $('#lsent').innerHTML = mode === 'email' ? `We've emailed a 6-digit code to <b>${esc(label)}</b>` : `We've sent a 6-digit code to <b>${esc(label)}</b> by SMS`;
-    $('#lhelp').textContent = mode === 'email' ? 'Check your inbox and spam folder. No code? Sign in with your phone number instead.' : 'It can take up to a minute. Sometimes the code comes as a phone call instead of an SMS. Still nothing? Use your email instead.';
+    const call = mode === 'phone' && r.channel === 'call';
+    $('#lsent').innerHTML = mode === 'email' ? `We've emailed a 6-digit code to <b>${esc(label)}</b>`
+      : call ? `📞 We're calling <b>${esc(label)}</b> now. Please answer the call and note the 6-digit code it reads out.`
+      : `We've sent a 6-digit code to <b>${esc(label)}</b> by SMS`;
+    $('#lhelp').textContent = mode === 'email' ? 'Check your inbox and spam folder. No code? Sign in with your phone number instead.'
+      : call ? 'The call usually comes within a few seconds. Missed it? Tap resend after the timer, or continue with Google.'
+      : 'It can take up to a minute. Sometimes the code comes as a phone call instead of an SMS. Still nothing? Use your email instead.';
     $('#lcode').value = ''; show('code'); paintOtp(); countdown(r.resendIn || 30);
   }
   function countdown(s) {
