@@ -202,10 +202,10 @@ if (L) {
     const call = mode === 'phone' && r.channel === 'call';
     $('#lsent').innerHTML = mode === 'email' ? `We've emailed a 6-digit code to <b>${esc(label)}</b>`
       : call ? `📞 We're calling <b>${esc(label)}</b> now. Please answer the call and note the 6-digit code it reads out.`
-      : `We've sent a 6-digit code to <b>${esc(label)}</b> by SMS`;
+      : `We've sent a 6-digit code to <b>${esc(label)}</b> by SMS or a phone call. If your phone rings, please answer it: the call reads out your code.`;
     $('#lhelp').textContent = mode === 'email' ? 'Check your inbox and spam folder. No code? Sign in with your phone number instead.'
       : call ? 'The call usually comes within a few seconds. Missed it? Tap resend after the timer, or continue with Google.'
-      : 'It can take up to a minute. Sometimes the code comes as a phone call instead of an SMS. Still nothing? Use your email instead.';
+      : 'It can take up to a minute. Missed it? Tap resend after the timer, or continue with Google.';
     $('#lcode').value = ''; show('code'); paintOtp(); countdown(r.resendIn || 30);
   }
   function countdown(s) {
