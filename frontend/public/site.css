@@ -1788,3 +1788,7 @@ body.appb .cofoot{color:#8b95a7}
 .oddlist .oddel{color:#f87171}
 .oddhint{margin:12px 0 0;font-size:12.5px;color:var(--mut)}
 .oddmsg.ok,.oddmsg.bad{background:none;border:0;padding:0;box-shadow:none}
+
+/* rent hero: one-line disclosure under the price */
+.rh2disc{margin:-4px 0 14px!important;font-size:13px!important;line-height:1.45!important;color:#c9d6e6!important;font-weight:500}
+@media(max-width:640px){.rh2 .rh2disc{font-size:12px!important;margin:-6px 0 10px!important}}

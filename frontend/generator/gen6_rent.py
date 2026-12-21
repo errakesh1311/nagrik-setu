@@ -190,6 +190,7 @@ def rent_page():
   <nav class="crumb"><a href="index.html">Home</a> › <a href="services.html">Services</a> › <span>Rent agreement</span></nav>
   <h1>Rent Agreement with e-Stamp Paper</h1>
   <p class="rh2p">{f"Starting from <b>{fee('start')}</b> + stamp duty" if fee('start') else "Clear upfront price · stamp duty at actual cost"}</p>
+  <p class="rh2disc">Private legal drafting service. Not a government website. Stamp duty is paid to the government at actual cost.</p>
   <p class="rh2d">Make your rent agreement online and watch the draft build as you type. We check it, add e-stamp paper of the right value for your state, and send it as a PDF or a printed copy at your door.</p>
   <div class="rh2b"><span><i>📜</i>e-Stamp paper</span><span><i>🚚</i>Doorstep delivery</span>{f'<span class="rh2esb"><i>{RI["finger"]}</i>eSign via Aadhaar</span>' if ESIGN_LIVE else '<span><i>💬</i>Help on WhatsApp</span>'}</div>
   <div class="rh2s"><div><b>5 steps</b><span>short form, live draft</span></div><div><b>20+ clauses</b><span>from rent to repairs</span></div><div><b>All states</b><span>and union territories</span></div></div>
