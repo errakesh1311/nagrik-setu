@@ -1792,3 +1792,7 @@ body.appb .cofoot{color:#8b95a7}
 /* rent hero: one-line disclosure under the price */
 .rh2disc{margin:-4px 0 14px!important;font-size:13px!important;line-height:1.45!important;color:#c9d6e6!important;font-weight:500}
 @media(max-width:640px){.rh2 .rh2disc{font-size:12px!important;margin:-6px 0 10px!important}}
+
+/* login: optional WhatsApp consent */
+.lwa{display:flex!important;align-items:center;gap:9px;margin:12px 0 2px!important;font:500 14px var(--bd,inherit)!important;color:#3b4a60!important;cursor:pointer;text-transform:none!important;letter-spacing:0!important}
+.lwa input{-webkit-appearance:auto!important;appearance:auto!important;width:18px!important;height:18px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:none!important;outline-offset:2px;accent-color:#16a34a;flex:none;cursor:pointer}

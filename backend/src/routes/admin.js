@@ -75,6 +75,25 @@ router.get('/logins', admin, async (req, res) => {
   } catch (e) { fail(res, e, 'logins'); }
 });
 
+// ---- WhatsApp reminders for people who logged in and did not book ----
+const reminders = require('../lib/reminders');
+const whatsapp = require('../lib/whatsapp');
+router.get('/reminders', admin, async (req, res) => {
+  try {
+    const [due, recent] = await Promise.all([reminders.due(), reminders.recent()]);
+    res.set('Cache-Control', 'no-store').json({ ok: true, auto: whatsapp.ready(), delay_min: config.whatsapp.delayMin, due, recent });
+  } catch (e) { fail(res, e, 'reminders'); }
+});
+router.post('/reminders/run', admin, async (req, res) => {
+  if (!whatsapp.ready()) return res.status(400).json({ ok: false, error: 'WhatsApp is not set up yet (WHATSAPP_TOKEN, WHATSAPP_PHONE_ID, WHATSAPP_TEMPLATE).' });
+  try { res.json({ ok: true, ...(await reminders.sweep()) }); } catch (e) { fail(res, e, 'reminders run'); }
+});
+router.post('/reminders/:uid', admin, async (req, res) => {
+  const uid = Number(req.params.uid), action = String(req.body?.action || '');
+  if (!Number.isInteger(uid) || uid < 1 || !['manual', 'skip', 'stop'].includes(action)) return res.status(400).json({ ok: false, error: 'Invalid request' });
+  try { await reminders.mark(uid, action); res.json({ ok: true }); } catch (e) { fail(res, e, 'reminders mark'); }
+});
+
 const files = require('../lib/files');
 router.get('/orders/:id', admin, async (req, res) => {
   try { const o = await orders.get(req.params.id); if (!o) return res.status(404).json({ ok: false, error: 'Order not found.' }); res.set('Cache-Control', 'no-store').json({ ok: true, order: o, files: await files.list(o.id).catch(() => []) }); }

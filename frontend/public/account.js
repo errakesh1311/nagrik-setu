@@ -217,7 +217,7 @@ if (L) {
     const code = $('#lcode').value.replace(/\D/g, '');
     if (code.length !== 6) { msg('Please enter the 6-digit code.'); $('#lcode').focus(); return; }
     const b = $('#lverify'); busy(b, true, 'Checking…');
-    const r = mode === 'phone' ? await api('/api/auth/otp/verify', { method: 'POST', body: { phone: target, code } })
+    const r = mode === 'phone' ? await api('/api/auth/otp/verify', { method: 'POST', body: { phone: target, code, wa: !!$('#lwa')?.checked } })
       : await api('/api/auth/email/verify', { method: 'POST', body: { email: target, code } });
     if (r.ok) { msg('Done. Taking you in…', true); location.replace(nextUrl()); return; }
     busy(b, false); msg(r.error || 'Wrong code.'); $('#lcode').value = ''; $('#lcode').focus(); paintOtp(); const w = $('.otpw'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');

@@ -408,3 +408,17 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri)!imp
 .dfnm{flex:1;min-width:0}.dfnm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dfnm small{color:var(--mut);font-size:12px}
 .btn.sm{min-height:32px;padding:4px 11px;font-size:12.5px}
 .dfup{cursor:pointer}
+
+/* WhatsApp reminders card */
+.remcard .ch h2{display:flex;align-items:center;gap:8px}
+.remic{width:20px;height:20px;fill:none;stroke:#22c55e;stroke-width:1.8}
+.remauto{padding:0 20px 10px;font-size:13px;color:var(--mut);line-height:1.5}
+.remauto .st{margin-right:6px}
+.remskip{background:none;border:1px solid var(--line2);color:var(--mut);border-radius:8px;padding:6px 10px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;line-height:1}
+@media(min-width:1101px){.remrow{grid-template-columns:40px minmax(0,1.2fr) 190px minmax(0,1.5fr) 84px 124px}}
+.remskip:hover{color:var(--ink2);border-color:var(--mut)}
+.remdone{margin:4px 20px 12px;font-size:13px;color:var(--mut)}
+.remdone summary{cursor:pointer;color:var(--pri);font-weight:600;padding:6px 0}
+.remdone ul{list-style:none;margin:4px 0 0;padding:0}
+.remdone li{padding:5px 0;border-top:1px solid var(--line2)}
+.remdone li small{color:var(--mut)}

@@ -18,6 +18,8 @@ app.use(cors({
 app.use('/api/payments', require('./routes/payments'));
 app.use('/api/orders', express.json({ limit: '64kb' }));
 app.use(express.json({ limit: '10kb' }));
+// WhatsApp reminders run on traffic as well as on a timer, because the host may pause an idle app
+app.use((req, res, next) => { require('./lib/reminders').kick(); next(); });
 
 app.get('/api/health', async (req, res) => {
   const store = require('./lib/store');
@@ -26,7 +28,7 @@ app.get('/api/health', async (req, res) => {
   res.set('Cache-Control', 'no-store').json({ ok: true, db, config: store.info(), version: require('../package.json').version, started: STARTED,
     login: { otp: sms.ready() ? config.sms.provider : 'not set up', email: config.smtp.host ? 'smtp' : (config.isProd ? 'not set up' : 'console'), google: !!config.googleClientId, secret_set: config.authSecretSet, cookie_domain: config.cookieDomain || null },
     payments: (() => { const g = require('./lib/gateway'); return g.active() ? `${g.active()} ${g.mode()}` : 'not set up'; })(),
-    upi: config.upi ? 'set' : 'not set', team_email: config.adminEmails.length ? 'set' : 'not set' });
+    upi: config.upi ? 'set' : 'not set', whatsapp: require('./lib/whatsapp').ready() ? 'set' : 'not set', team_email: config.adminEmails.length ? 'set' : 'not set' });
 });
 app.get('/', (req, res) => res.json({ ok: true, service: 'BharatScheme API' }));
 app.use('/api/leads', require('./routes/leads'));

@@ -72,6 +72,18 @@ module.exports = {
   },
   // Pay by UPI while no gateway is on: your business UPI ID (e.g. bharatscheme@ybl) and the name it shows
   upi: (() => { const id = (process.env.UPI_ID || '').trim(); return /^[\w.\-]{2,256}@[A-Za-z][\w.\-]{1,64}$/.test(id) ? { id, name: (process.env.UPI_NAME || 'BharatScheme').trim().slice(0, 60) } : null; })(),
+  // ---- WhatsApp reminders (Meta WhatsApp Cloud API). Without these, reminders only show in /admin to send by hand ----
+  whatsapp: {
+    token: (process.env.WHATSAPP_TOKEN || '').trim(),
+    phoneId: (process.env.WHATSAPP_PHONE_ID || '').trim(),
+    template: (process.env.WHATSAPP_TEMPLATE || '').trim(),
+    lang: (process.env.WHATSAPP_TEMPLATE_LANG || 'en').trim(),
+    // how many {{n}} variables the template body has: 1 = {{1}} is the customer's first name, 0 = none
+    vars: process.env.WHATSAPP_TEMPLATE_VARS === '0' ? 0 : 1,
+    apiVersion: (process.env.WHATSAPP_API_VERSION || 'v23.0').trim(),
+    // minutes after login with no order before the reminder goes
+    delayMin: Math.max(10, Number(process.env.WHATSAPP_REMINDER_MINUTES) || 30)
+  },
   // Public addresses, used for payment return and webhook links
   siteUrl: (process.env.SITE_URL || 'https://bharatscheme.com').replace(/\/$/, ''),
   apiUrl: (process.env.API_URL || 'https://api.bharatscheme.com').replace(/\/$/, '')

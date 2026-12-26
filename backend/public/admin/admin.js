@@ -71,9 +71,14 @@
     try { LG = await api('/api/admin/logins?limit=60'); lgReady = true; }
     catch (e) { if (e.message === '401') throw e; }
   }
+  let RM = null;
+  async function loadReminders() {
+    try { RM = await api('/api/admin/reminders'); }
+    catch (e) { if (e.message === '401') throw e; RM = null; }
+  }
   async function refresh(quiet) {
     try {
-      await Promise.all([loadOrders(), loadLeads(), loadLogins()]);
+      await Promise.all([loadOrders(), loadLeads(), loadLogins(), loadReminders()]);
       $('#dberr').hidden = true;
       badges(); render();
       $('#updated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
@@ -194,7 +199,7 @@
     $('#todo').innerHTML = rows.length ? rows.map(r => `<button type="button" class="trow" ${r.id ? `data-oid="${esc(r.id)}"` : `data-lead="${r.lead}"`}><span class="tic ${r.t}">${ic(r.ic)}</span><span class="tx"><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></span><span class="tm">${esc(ago(r.at))}</span>${ic('chev')}</button>`).join('')
       : '<div class="none"><b>All caught up 🎉</b>No new paid orders or enquiries waiting.</div>';
 
-    renderLogins();
+    renderLogins(); renderReminders();
     drawChart(ser.slice(-range));
     const top = OS.bysvc || [], mx = Math.max(1, ...top.map(t => t.revenue));
     $('#topsvc').innerHTML = top.length ? top.map(t => `<div class="tsr"><span>${esc(t.title)}</span><b>${inr(t.revenue)}<small>${t.n} order${t.n > 1 ? 's' : ''}</small></b><i><em style="width:${Math.max(4, Math.round(t.revenue / mx * 100))}%"></em></i></div>`).join('') : '<p class="muted" style="margin:6px 0">No paid orders in the last 30 days yet.</p>';
@@ -217,6 +222,39 @@
     </div>`).join('') + (LG.logins.length > 12 ? '<button type="button" class="lgall" data-view="customers">See everyone in Customers →</button>' : '')
       : '<div class="none"><b>No logins yet</b>People who log in on the website show up here within a few seconds.</div>';
   }
+  // People who logged in but did not book: one WhatsApp reminder each (automatic once WhatsApp API is set up)
+  function renderReminders() {
+    const box = $('#reminders'); if (!box) return;
+    if (!RM) { $('#remauto').innerHTML = ''; box.innerHTML = '<div class="none"><b>Reminders not available yet</b>They start working after the latest backend update is deployed.</div>'; return; }
+    const due = RM.due || [], rec = RM.recent || [];
+    $('#remsub').textContent = `${due.length} to message · logged in ${RM.delay_min} min+ ago, no order`;
+    $('#remauto').innerHTML = RM.auto
+      ? '<span class="st ok">Automatic: on</span> People who ticked the WhatsApp box get the message by itself. Others: message them by hand below.'
+      : '<span class="st warn">Automatic: off</span> WhatsApp API is not connected yet, so tap WhatsApp to send each one yourself. It sends by itself once WHATSAPP_TOKEN, WHATSAPP_PHONE_ID and WHATSAPP_TEMPLATE are set in Hostinger.';
+    const name = x => x.name || '+91 ' + x.phone;
+    const rows = due.map(x => `<div class="lgrow remrow">
+      <span class="av">${esc(x.name ? x.name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() : x.phone.slice(-2))}</span>
+      <span class="lgwho"><b>${esc(name(x))}</b><small>${esc(x.name ? '+91 ' + x.phone : '')}</small></span>
+      <span class="lgtag">${x.optin ? '<em class="ntag new">Ticked WhatsApp box</em>' : '<em class="mtag">Did not tick box</em>'}${x.failed ? `<em class="st bad" title="${esc(x.failed.error)}">Auto send failed ×${x.failed.tries}</em>` : ''}</span>
+      <span class="lgord">${x.latest ? `${esc(x.latest.title)} · <em class="st warn">not paid</em>` : '<i class="nochip">No order yet</i>'}</span>
+      <span class="lgtm" title="Logged in ${esc(toDate(x.last_login).toLocaleString('en-IN'))}">${esc(ago(x.last_login))}</span>
+      <span class="qa"><a class="wa" target="_blank" rel="noopener" data-remsend="${x.user_id}" href="https://wa.me/91${esc(x.phone)}?text=${encodeURIComponent(x.text)}" title="Send on WhatsApp (marks as sent)">${ic('wa')}</a><button type="button" class="remskip" data-remskip="${x.user_id}" title="Don't message">Skip</button></span>
+    </div>`).join('');
+    const label = r => r.status === 'sent' ? 'Sent automatically' : r.status === 'manual' ? 'Sent by hand' : r.status === 'failed' ? 'Failed' : 'Skipped';
+    const done = rec.slice(0, 8).map(r => `<li><b>${esc(r.name || '+91 ' + r.phone)}</b> <em class="st ${r.status === 'failed' ? 'bad' : r.status === 'skipped' ? '' : 'ok'}">${label(r)}</em> <small>${esc(ago(r.at))}${r.error ? ' · ' + esc(r.error) : ''}</small></li>`).join('');
+    box.innerHTML = (rows || '<div class="none"><b>Nobody to remind right now</b>People who log in and do not book show up here after ' + RM.delay_min + ' minutes.</div>')
+      + (done ? `<details class="remdone"><summary>Done in the last 7 days (${rec.length})</summary><ul>${done}</ul></details>` : '');
+  }
+  $('#reminders')?.addEventListener('click', async e => {
+    const s = e.target.closest('[data-remsend]'), k = e.target.closest('[data-remskip]');
+    if (!s && !k) return;
+    const uid = (s || k).dataset[s ? 'remsend' : 'remskip'];
+    try {
+      await api('/api/admin/reminders/' + uid, { method: 'POST', body: JSON.stringify({ action: s ? 'manual' : 'skip' }) });
+      RM.due = RM.due.filter(x => String(x.user_id) !== uid); renderReminders();
+      toast(s ? 'Marked as sent. Press Send in WhatsApp.' : 'Skipped');
+    } catch (err) { if (err.message !== '401') toast('Could not save: ' + err.message); }
+  });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !cur && typeof timer !== 'undefined' && timer) refresh(true); });
   let range = 14;
   $('#rng').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; range = Number(b.dataset.r); $$('#rng button').forEach(x => x.classList.toggle('on', x === b)); drawChart((OS.series || []).slice(-range)); });

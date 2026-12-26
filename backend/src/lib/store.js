@@ -72,6 +72,12 @@ async function migrate(p) {
     name VARCHAR(100) NOT NULL, mime VARCHAR(40) NOT NULL, size INT UNSIGNED NOT NULL, sha256 CHAR(64) NOT NULL,
     data MEDIUMBLOB NOT NULL, created_at DATETIME NOT NULL, INDEX idx_order (order_id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  // v1.3: WhatsApp consent and the one reminder sent after a login with no order
+  await p.query(`CREATE TABLE IF NOT EXISTS wa_reminders (
+    user_id INT UNSIGNED PRIMARY KEY, phone CHAR(10) NULL, optin TINYINT NOT NULL DEFAULT 0, optin_at DATETIME NULL,
+    status VARCHAR(12) NULL, channel VARCHAR(8) NULL, done_at DATETIME NULL, tries TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    error VARCHAR(200) NULL, msg_id VARCHAR(100) NULL, updated_at DATETIME NOT NULL
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
   // v0.6: work progress that the team updates and the customer sees
   const [ocols] = await p.query('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', ['orders']);
   const ohave = new Set(ocols.map(c => c.COLUMN_NAME));

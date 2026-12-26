@@ -6,6 +6,7 @@ const users = require('../lib/users');
 const sms = require('../lib/sms');
 const mailer = require('../lib/mailer');
 const session = require('../lib/session');
+const reminders = require('../lib/reminders');
 
 const router = express.Router();
 const limit = (n, msg) => rateLimit({ windowMs: 15 * 60 * 1000, limit: n, standardHeaders: true, legacyHeaders: false, message: { ok: false, error: msg } });
@@ -51,6 +52,8 @@ router.post('/otp/verify', verifyLimiter, async (req, res) => {
     if (r.error) return res.status(400).json({ ok: false, error: r.error });
     let user = await users.findUser('phone', phone);
     if (user) await users.updateUser(user.id, {}); else user = await users.createUser({ phone });
+    // ticked "Send me booking help on WhatsApp" (never ticked for them; an unticked box changes nothing)
+    if (req.body?.wa === true) await reminders.optIn(user.id, phone).catch(e => console.error('[auth] WhatsApp opt-in not saved:', e.message));
     await login(req, res, user);
   } catch (e) { fail(res, e, 'otp verify'); }
 });
