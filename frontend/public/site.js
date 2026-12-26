@@ -192,8 +192,8 @@ if (hq) {
     const v = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11);
     document.querySelectorAll('[data-hsnum]').forEach(n => { n.textContent = v ? fmt(v) : 'DL 3C AB 1234'; });
     const o = sel.selectedOptions[0];
-    document.querySelectorAll('[data-hsvt]').forEach(n => { n.textContent = sel.value && o ? o.textContent.split(' · ')[0] : 'Your vehicle'; });
-    document.querySelectorAll('[data-hsprice]').forEach(n => { if (!n.dataset.from) n.dataset.from = n.textContent; n.textContent = sel.value && o ? o.textContent.split(' · ')[1] || n.dataset.from : n.dataset.from; });
+    document.querySelectorAll('[data-hsvt]').forEach(n => { n.textContent = sel.value && o ? o.textContent : 'Your vehicle'; });
+    document.querySelectorAll('[data-hsprice]').forEach(n => { if (!n.dataset.from) n.dataset.from = n.textContent; n.textContent = sel.value && o && o.dataset.price ? o.dataset.price : n.dataset.from; });
   };
   inp.addEventListener('input', () => { const p = inp.selectionStart; inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9 ]/g, ''); try { inp.setSelectionRange(p, p); } catch (_) { } paint(); });
   sel.addEventListener('change', paint);

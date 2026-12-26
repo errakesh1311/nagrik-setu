@@ -336,7 +336,7 @@ HSRP_FAQS = [
 
 def hsrp_hero():
     pk = HSRP_PACKAGES
-    opts = ''.join(f'<option value="{k}">{e(v["label"])} · ₹{v["amount"]:,}</option>' for k, v in pk.items())
+    opts = ''.join(f'<option value="{k}" data-price="₹{v["amount"]:,}">{e(v["label"])}</option>' for k, v in pk.items())
     return f'''<section class="hx tmx hsx"><div class="wrap">
  <div class="tmxl">
   <div class="crumb"><a href="/">Home</a> › HSRP number plate</div>
