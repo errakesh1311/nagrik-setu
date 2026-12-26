@@ -87,6 +87,29 @@ router.post('/email/verify', verifyLimiter, async (req, res) => {
   } catch (e) { fail(res, e, 'email verify'); }
 });
 
+let fbAuth = null;
+router.post('/firebase', verifyLimiter, async (req, res) => {
+  if (!config.firebaseProjectId) return res.status(503).json({ ok: false, error: 'Phone login is not set up yet.' });
+  const token = String(req.body?.idToken || '');
+  if (!token || token.length > 4096) return res.status(400).json({ ok: false, error: 'Login failed. Please try again.' });
+  try {
+    let p;
+    try {
+      if (!fbAuth) {
+        const admin = require('firebase-admin');
+        const app = admin.apps.length ? admin.app() : admin.initializeApp({ projectId: config.firebaseProjectId });
+        fbAuth = admin.auth(app);
+      }
+      p = await fbAuth.verifyIdToken(token);
+    } catch (e) { console.warn('[auth] firebase token rejected:', e.message); return res.status(401).json({ ok: false, error: 'Login failed. Please try again.' }); }
+    const phone = phoneOf(p.phone_number);
+    if (!phone) return res.status(400).json({ ok: false, error: 'Please use an Indian mobile number.' });
+    let user = await users.findUser('phone', phone);
+    const src = source.clean(req.body?.src) || undefined;
+    if (user) await users.updateUser(user.id, { src }); else user = await users.createUser({ phone, src });
+    await login(req, res, user);
+  } catch (e) { fail(res, e, 'firebase'); }
+});
 let googleClient = null;
 router.post('/google', verifyLimiter, async (req, res) => {
   if (!config.googleClientId) return res.status(503).json({ ok: false, error: 'Google sign-in is not set up yet.' });
