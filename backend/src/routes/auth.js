@@ -20,7 +20,7 @@ const phoneOf = v => { const d = String(v ?? '').replace(/\D/g, '').replace(/^91
 router.use(session.sameSiteOnly);
 
 // What the login page can offer
-router.get('/options', (req, res) => res.json({ ok: true, otp: sms.ready(), otpChannel: sms.channel(), email: mailer.ready(), google: !!config.googleClientId, googleClientId: config.googleClientId || null }));
+router.get('/options', (req, res) => res.json({ ok: true, otp: sms.ready(), otpChannel: sms.channel(), email: mailer.ready(), google: !!config.googleClientId, firebase: !!config.firebaseProjectId, googleClientId: config.googleClientId || null }));
 
 router.post('/otp/send', sendLimiter, async (req, res) => {
   const phone = phoneOf(req.body?.phone);
