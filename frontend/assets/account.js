@@ -173,7 +173,7 @@ if (L) {
   (async () => {
     const me = await api('/api/auth/me');
     if (me.ok) { location.replace(nextUrl()); return; }
-    const o = await api('/api/auth/options'); opts = o.ok ? o : {};
+    const o = await api('/api/auth/options'); opts = o.ok ? o : {}; window.bsUseFb = !!o.firebase;
     $('#lload').hidden = true;
     // Always show every option. Anything not switched on yet explains itself when used.
     opts = { otp: true, email: true, google: !!(o.google && o.googleClientId), live: o };
