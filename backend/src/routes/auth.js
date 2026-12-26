@@ -7,6 +7,7 @@ const sms = require('../lib/sms');
 const mailer = require('../lib/mailer');
 const session = require('../lib/session');
 const reminders = require('../lib/reminders');
+const source = require('../lib/source');
 
 const router = express.Router();
 const limit = (n, msg) => rateLimit({ windowMs: 15 * 60 * 1000, limit: n, standardHeaders: true, legacyHeaders: false, message: { ok: false, error: msg } });
@@ -51,7 +52,8 @@ router.post('/otp/verify', verifyLimiter, async (req, res) => {
     const r = await users.checkOtp(phone, code);
     if (r.error) return res.status(400).json({ ok: false, error: r.error });
     let user = await users.findUser('phone', phone);
-    if (user) await users.updateUser(user.id, {}); else user = await users.createUser({ phone });
+    const src = source.clean(req.body?.src) || undefined;
+    if (user) await users.updateUser(user.id, { src }); else user = await users.createUser({ phone, src });
     // ticked "Send me booking help on WhatsApp" (never ticked for them; an unticked box changes nothing)
     if (req.body?.wa === true) await reminders.optIn(user.id, phone).catch(e => console.error('[auth] WhatsApp opt-in not saved:', e.message));
     await login(req, res, user);
@@ -79,7 +81,8 @@ router.post('/email/verify', verifyLimiter, async (req, res) => {
     const r = await users.checkOtp(email, code, 'email');
     if (r.error) return res.status(400).json({ ok: false, error: r.error });
     let user = await users.findUser('email', email);
-    if (user) await users.updateUser(user.id, {}); else user = await users.createUser({ email });
+    const src = source.clean(req.body?.src) || undefined;
+    if (user) await users.updateUser(user.id, { src }); else user = await users.createUser({ email, src });
     await login(req, res, user);
   } catch (e) { fail(res, e, 'email verify'); }
 });
@@ -100,8 +103,9 @@ router.post('/google', verifyLimiter, async (req, res) => {
     if (!p?.sub || !p.email || !p.email_verified) return res.status(401).json({ ok: false, error: 'Your Google account email is not verified.' });
     const email = p.email.toLowerCase().slice(0, 160), name = String(p.name || '').slice(0, 80) || null;
     let user = await users.findUser('google_sub', p.sub) || await users.findUser('email', email);
-    if (user) await users.updateUser(user.id, { google_sub: p.sub, email, name: user.name || name });
-    else user = await users.createUser({ email, name, google_sub: p.sub });
+    const src = source.clean(req.body?.src) || undefined;
+    if (user) await users.updateUser(user.id, { google_sub: p.sub, email, name: user.name || name, src });
+    else user = await users.createUser({ email, name, google_sub: p.sub, src });
     user = await users.findUser('id', user.id);
     await login(req, res, user);
   } catch (e) { fail(res, e, 'google'); }

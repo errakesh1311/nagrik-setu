@@ -19,7 +19,7 @@ const out = o => o && ({
   draft: o.draft ? (typeof o.draft === 'string' ? JSON.parse(o.draft) : o.draft) : null,
   created_at: o.created_at, paid_at: o.paid_at, user_id: Number(o.user_id), lead_id: o.lead_id ? Number(o.lead_id) : null,
   progress: o.progress || null, progress_log: parseLog(o.progress_log), payment_ref: o.payment_ref || null, updated_at: o.updated_at || null,
-  admin_notes: parseLog(o.admin_notes)
+  admin_notes: parseLog(o.admin_notes), src: o.src || null
 });
 // what a customer may see of their order (never the team's own notes)
 const forCustomer = o => { if (!o) return o; const { admin_notes, ...rest } = o; return rest; };
@@ -28,7 +28,7 @@ function parseLog(v) { if (!v) return []; if (Array.isArray(v)) return v; try { 
 async function create(o) {
   const row = { id: newId(), user_id: o.userId, service: o.service, title: o.title, state: o.state || null, items: JSON.stringify(o.items),
     amount_paise: Math.round(o.amount * 100), status: 'created', contact_name: o.contact.name || null, contact_phone: o.contact.phone || null,
-    contact_email: o.contact.email || null, delivery_address: o.deliveryAddress || null, draft: o.draft ? JSON.stringify(o.draft) : null, lead_id: o.leadId || null };
+    contact_email: o.contact.email || null, delivery_address: o.deliveryAddress || null, draft: o.draft ? JSON.stringify(o.draft) : null, lead_id: o.leadId || null, src: o.src || null };
   const p = await db();
   if (p) {
     const keys = Object.keys(row);

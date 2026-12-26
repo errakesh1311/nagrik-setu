@@ -72,6 +72,9 @@ async function migrate(p) {
     name VARCHAR(100) NOT NULL, mime VARCHAR(40) NOT NULL, size INT UNSIGNED NOT NULL, sha256 CHAR(64) NOT NULL,
     data MEDIUMBLOB NOT NULL, created_at DATETIME NOT NULL, INDEX idx_order (order_id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  // v1.4: where the visitor came from at their latest login (Google Ads, search...)
+  const [ucols] = await p.query('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', ['users']);
+  if (!ucols.some(c => c.COLUMN_NAME === 'src')) await p.query('ALTER TABLE users ADD COLUMN src VARCHAR(400) NULL');
   // v1.3: WhatsApp consent and the one reminder sent after a login with no order
   await p.query(`CREATE TABLE IF NOT EXISTS wa_reminders (
     user_id INT UNSIGNED PRIMARY KEY, phone CHAR(10) NULL, optin TINYINT NOT NULL DEFAULT 0, optin_at DATETIME NULL,
@@ -81,7 +84,7 @@ async function migrate(p) {
   // v0.6: work progress that the team updates and the customer sees
   const [ocols] = await p.query('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', ['orders']);
   const ohave = new Set(ocols.map(c => c.COLUMN_NAME));
-  const oadd = { progress: 'VARCHAR(20) NULL', progress_log: 'TEXT NULL', admin_notes: 'TEXT NULL' };
+  const oadd = { progress: 'VARCHAR(20) NULL', progress_log: 'TEXT NULL', admin_notes: 'TEXT NULL', src: 'VARCHAR(400) NULL' };
   for (const [c, def] of Object.entries(oadd)) if (!ohave.has(c)) await p.query(`ALTER TABLE orders ADD COLUMN ${c} ${def}`);
   // v1.0: refunds
   const [[st]] = await p.query("SELECT COLUMN_TYPE t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'status'");

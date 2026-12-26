@@ -1,3 +1,21 @@
+/* Where this visitor came from (Google Ads click, Google search, social, another site), kept 30 days and sent with
+   logins and orders so the team can see which ads bring customers. Only the source, never personal data. */
+(function () {
+  try {
+    const q = new URLSearchParams(location.search), g = k => (q.get(k) || '').slice(0, 60);
+    let ref = ''; try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch (_) { }
+    const external = ref && !/(^|\.)bharatscheme\.com$/.test(ref) && !/^(localhost|127\.0\.0\.1)$/.test(ref);
+    const ads = !!(q.get('gclid') || q.get('gbraid') || q.get('wbraid'));
+    const s = { ads, s: g('utm_source'), m: g('utm_medium'), c: g('utm_campaign'), t: g('utm_term'), ref: external ? ref : '', land: location.pathname.slice(0, 80), at: Date.now() };
+    const cur = (() => { try { return JSON.parse(localStorage.getItem('bs_src') || 'null'); } catch (_) { return null; } })();
+    const stale = !cur || Date.now() - (cur.at || 0) > 30 * 864e5;
+    // a new ad click, campaign link or outside site replaces the old source; plain visits keep it
+    if (ads || s.s || external || stale) localStorage.setItem('bs_src', JSON.stringify(s));
+  } catch (_) { }
+})();
+window.bsSrc = function () {
+  try { const s = JSON.parse(localStorage.getItem('bs_src') || 'null'); if (!s || Date.now() - (s.at || 0) > 30 * 864e5) return null; const { at, ...rest } = s; return rest; } catch (_) { return null; }
+};
 /* ====== Edit these two lines before going live ====== */
 const CFG = {
   whatsapp: '918409632354',   // your WhatsApp number with country code, digits only, e.g. 919876543210

@@ -78,16 +78,16 @@ async function findUser(field, value) {
 }
 async function createUser(u) {
   const p = await db();
-  const row = { phone: u.phone || null, email: u.email || null, name: u.name || null, google_sub: u.google_sub || null };
+  const row = { phone: u.phone || null, email: u.email || null, name: u.name || null, google_sub: u.google_sub || null, src: u.src || null };
   if (p) {
-    const [r] = await p.execute('INSERT INTO users (phone, email, name, google_sub, created_at, last_login) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())',
-      [row.phone, row.email, row.name, row.google_sub]);
+    const [r] = await p.execute('INSERT INTO users (phone, email, name, google_sub, src, created_at, last_login) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())',
+      [row.phone, row.email, row.name, row.google_sub, row.src]);
     return { id: r.insertId, ...row };
   }
   return fdb.insert('users', { id: fdb.nextId('users'), ...row, created_at: sql(new Date()), last_login: sql(new Date()) });
 }
 async function updateUser(id, patch) {
-  const allowed = ['phone', 'email', 'name', 'google_sub'];
+  const allowed = ['phone', 'email', 'name', 'google_sub', 'src'];
   const keys = Object.keys(patch).filter(k => allowed.includes(k) && patch[k] !== undefined);
   const p = await db();
   if (p) {
@@ -132,16 +132,16 @@ async function endSession(token) {
 // Everyone who has signed up, newest first (for /admin Customers)
 async function listUsers(limit = 5000) {
   const p = await db();
-  if (p) { const [rows] = await p.query('SELECT id, phone, email, name, created_at, last_login FROM users ORDER BY id DESC LIMIT ?', [Number(limit)]); return rows; }
-  return fdb.all('users').slice().sort((a, b) => Number(b.id) - Number(a.id)).slice(0, limit).map(({ id, phone, email, name, created_at, last_login }) => ({ id, phone, email, name, created_at, last_login }));
+  if (p) { const [rows] = await p.query('SELECT id, phone, email, name, src, created_at, last_login FROM users ORDER BY id DESC LIMIT ?', [Number(limit)]); return rows; }
+  return fdb.all('users').slice().sort((a, b) => Number(b.id) - Number(a.id)).slice(0, limit).map(({ id, phone, email, name, src, created_at, last_login }) => ({ id, phone, email, name, src, created_at, last_login }));
 }
 
 // Most recent logins first, for the admin's live list
 async function listRecentLogins(limit = 40) {
   const n = Math.min(Math.max(Number(limit) || 40, 1), 200), p = await db();
-  if (p) { const [rows] = await p.query('SELECT id, phone, email, name, google_sub, created_at, last_login FROM users ORDER BY last_login DESC, id DESC LIMIT ?', [n]); return rows; }
+  if (p) { const [rows] = await p.query('SELECT id, phone, email, name, google_sub, src, created_at, last_login FROM users ORDER BY last_login DESC, id DESC LIMIT ?', [n]); return rows; }
   return fdb.all('users').slice().sort((a, b) => String(b.last_login || '').localeCompare(String(a.last_login || '')) || Number(b.id) - Number(a.id)).slice(0, n)
-    .map(({ id, phone, email, name, google_sub, created_at, last_login }) => ({ id, phone, email, name, google_sub, created_at, last_login }));
+    .map(({ id, phone, email, name, google_sub, src, created_at, last_login }) => ({ id, phone, email, name, google_sub, src, created_at, last_login }));
 }
 
 module.exports = { listRecentLogins, listUsers, issueOtp, checkOtp, findUser, createUser, updateUser, createSession, userFromToken, endSession, pub, OTP };

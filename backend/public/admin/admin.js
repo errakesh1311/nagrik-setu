@@ -103,6 +103,7 @@
     const now = new Map();
     orders.filter(o => fresh(o) || utrOf(o)).forEach(o => now.set('o' + o.id + (utrOf(o) ? 'u' : ''), utrOf(o) ? `UPI payment to check · ${inr(o.amount)} · ${o.contact?.name || ''}` : `New paid order · ${o.title} · ${isFree(o) ? 'Free' : inr(o.amount)}`));
     leads.filter(l => l.status === 'new' && !/\(order\)$/.test(l.service)).forEach(l => now.set('l' + l.id, `New enquiry · ${l.name} · ${l.service}`));
+    if (lgReady) (LG.stuck || []).forEach(x => now.set('s' + x.id, `Order not paid for 15 min · ${x.title} · ${x.name || ('+91 ' + x.phone)} · call now`));
     if (lgReady) (LG.logins || []).filter(x => x.today).forEach(x => now.set('g' + x.user_id + '@' + x.last_login, `${x.first_time ? 'New sign-up' : 'Login'} · ${who(x)} · ${x.method}`));
     if (seen && alertsOn) {
       const fresh2 = [...now.keys()].filter(k => !seen.has(k));
@@ -124,6 +125,8 @@
   }));
   paintAlerts();
 
+  // where someone came from: Google Ads, Google search, social, another site, direct
+  const srcChip = (f, full) => !f ? '' : `<em class="srct sk-${esc(f.kind)}" title="${esc([f.label, f.page && 'landed on ' + f.page, f.campaign && 'campaign ' + f.campaign, f.term && 'keyword ' + f.term].filter(Boolean).join(' · '))}">${esc(f.label)}${full && f.page ? ' · ' + esc(f.page) : ''}</em>`;
   const who = x => x.name || (x.phone ? '+91 ' + x.phone : x.email) || 'Someone';
   let lgTop = null;
   function loginToast() {
@@ -189,14 +192,27 @@
     ];
     $('#kpis').innerHTML = k.map(([c, icn, l, v, s2, go]) => `<button type="button" class="kpi ${c}" data-go="${go}"><i>${ic(icn)}</i><div><small>${l}</small><b>${v}</b><span>${s2}</span></div></button>`).join('');
 
-    // to do: fresh paid orders, then waiting, then new enquiries
+    // today at a glance
+    const D = LG.day;
+    $('#dayline').innerHTML = !D ? '' : [
+      ['Logins today', D.logins, `${D.signups} new sign-up${D.signups === 1 ? '' : 's'}`],
+      ['From Google Ads', D.from_ads, `of ${D.logins} logins · ${D.orders_from_ads} order${D.orders_from_ads === 1 ? '' : 's'}`],
+      ['Orders made', D.orders, `${D.unpaid} not paid yet`],
+      ['Paid today', D.paid, D.revenue ? inr(D.revenue) : '₹0']
+    ].map(([l, v, sub]) => `<div class="dcell"><small>${l}</small><b>${v}</b><span>${esc(sub)}</span></div>`).join('');
+
+    // to do: unpaid 15+ minutes (call them), payments to check, fresh paid orders, waiting, new enquiries
+    const handled = JSON.parse(localStorage.getItem('bs_stuck_done') || '[]');
+    const stuck = (LG.stuck || []).filter(x => !handled.includes(x.id));
     const rows = [
+      ...stuck.slice(0, 5).map(x => ({ t: 'u', ic: 'rupee', title: `Not paid · ${x.title} · ${inr(x.amount)}`, sub: `${x.name || 'No name'}${x.phone ? ' · +91 ' + x.phone : ''}${x.src ? ' · ' + x.src.label : ''} · call or WhatsApp now`, at: x.created_at, id: x.id, stuck: x })),
       ...orders.filter(utrOf).map(o => ({ t: 'w', ic: 'orders', title: `Check UPI payment · ${inr(o.amount)}`, sub: `${o.contact?.name || ''} · ${o.title} · UTR ${utrOf(o)}`, at: o.updated_at || o.created_at, id: o.id })),
       ...orders.filter(fresh).slice(0, 6).map(o => ({ t: 'o', ic: 'orders', title: `${o.title} · ${isFree(o) ? 'Free' : inr(o.amount)}`, sub: `${o.contact?.name || 'No name'} · start work`, at: o.paid_at || o.created_at, id: o.id })),
       ...orders.filter(OT.waiting[1]).slice(0, 3).map(o => ({ t: 'w', ic: 'orders', title: `${o.title} · waiting`, sub: `${o.contact?.name || ''} · check if they replied`, at: o.updated_at || o.created_at, id: o.id })),
       ...leads.filter(l => l.status === 'new' && !/\(order\)$/.test(l.service)).slice(0, 6).map(l => ({ t: 'l', ic: 'leads', title: `${l.name} wants ${l.service}`, sub: `${l.phone} · ${l.state || ''} · call back`, at: l.created_at, lead: l.id }))
     ];
-    $('#todo').innerHTML = rows.length ? rows.map(r => `<button type="button" class="trow" ${r.id ? `data-oid="${esc(r.id)}"` : `data-lead="${r.lead}"`}><span class="tic ${r.t}">${ic(r.ic)}</span><span class="tx"><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></span><span class="tm">${esc(ago(r.at))}</span>${ic('chev')}</button>`).join('')
+    const stuckActs = x => `<span class="sact">${x.phone ? `<a href="tel:+91${esc(x.phone)}" title="Call" data-stop>${ic('phone')}</a><a class="wa" target="_blank" rel="noopener" data-stop href="https://wa.me/91${esc(x.phone)}?text=${encodeURIComponent(`Hi${x.name ? ' ' + x.name.split(' ')[0] : ''}, this is BharatScheme. Your ${x.title} order (${x.id}) is saved but not paid yet. Need any help? You can pay here: https://bharatscheme.com/my-order?id=${x.id}`)}" title="WhatsApp">${ic('wa')}</a>` : ''}<span class="sdone" role="button" tabindex="0" data-stuckdone="${esc(x.id)}" title="Hide: I have followed up">Done</span></span>`;
+    $('#todo').innerHTML = rows.length ? rows.map(r => `<div class="trow${r.stuck ? ' stuck' : ''}" role="button" tabindex="0" ${r.id ? `data-oid="${esc(r.id)}"` : `data-lead="${r.lead}"`}><span class="tic ${r.t}">${ic(r.ic)}</span><span class="tx"><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></span>${r.stuck ? stuckActs(r.stuck) : ''}<span class="tm">${esc(ago(r.at))}</span>${ic('chev')}</div>`).join('')
       : '<div class="none"><b>All caught up 🎉</b>No new paid orders or enquiries waiting.</div>';
 
     renderLogins(); renderReminders();
@@ -215,7 +231,7 @@
     box.innerHTML = l.length ? l.map(x => `<div class="lgrow${x.today && (Date.now() - toDate(x.last_login)) < 15 * 60e3 ? ' hot' : ''}">
       <span class="av">${esc(x.name ? initials(x.name) : x.phone ? x.phone.slice(-2) : (x.email || '?')[0].toUpperCase())}</span>
       <span class="lgwho"><b>${esc(x.name || (x.phone ? '+91 ' + x.phone : x.email) || 'No details')}</b><small>${esc([x.name && x.phone ? '+91 ' + x.phone : '', x.email && (x.name || x.phone) ? x.email : ''].filter(Boolean).join(' · '))}</small></span>
-      <span class="lgtag"><em class="mtag">${esc(x.method)}</em><em class="ntag ${x.first_time ? 'new' : ''}">${x.first_time ? 'New sign-up' : 'Returning'}</em></span>
+      <span class="lgtag">${srcChip(x.src)}<em class="mtag">${esc(x.method)}</em><em class="ntag ${x.first_time ? 'new' : ''}">${x.first_time ? 'New sign-up' : 'Returning'}</em></span>
       <span class="lgord">${x.latest ? `<button type="button" class="lnk" data-oid="${esc(x.latest.id)}">${ord(x)}</button>` : ord(x)}</span>
       <span class="lgtm" title="${esc(toDate(x.last_login).toLocaleString('en-IN'))}">${esc(ago(x.last_login))}</span>
       <span class="qa">${x.phone ? `<a href="tel:+91${esc(x.phone)}" title="Call">${ic('phone')}</a><a class="wa" target="_blank" rel="noopener" href="https://wa.me/91${esc(x.phone)}?text=${encodeURIComponent(`Hi ${x.name || ''}, this is BharatScheme. We saw you on our website. How can we help?`)}" title="WhatsApp">${ic('wa')}</a>` : ''}${x.email ? `<a href="mailto:${esc(x.email)}" title="Email">${ic('mail')}</a>` : ''}</span>
@@ -258,9 +274,13 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !cur && typeof timer !== 'undefined' && timer) refresh(true); });
   let range = 14;
   $('#rng').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; range = Number(b.dataset.r); $$('#rng button').forEach(x => x.classList.toggle('on', x === b)); drawChart((OS.series || []).slice(-range)); });
+  $('#v-overview').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.trow,[data-stuckdone]')) e.target.click(); });
   $('#v-overview').addEventListener('click', e => {
     const g = e.target.closest('[data-go]');
     if (g) { const [v, t] = g.dataset.go.split(':'); if (v === 'orders') otab = t; else { ltab = t; kind = 'enquiry'; } setView(v); return; }
+    const sd = e.target.closest('[data-stuckdone]');
+    if (sd) { const h = JSON.parse(localStorage.getItem('bs_stuck_done') || '[]'); h.push(sd.dataset.stuckdone); localStorage.setItem('bs_stuck_done', JSON.stringify(h.slice(-200))); renderOverview(); toast('Hidden from To do'); return; }
+    if (e.target.closest('[data-stop]')) return;
     const o = e.target.closest('[data-oid]'); if (o) { openOrder(o.dataset.oid); return; }
     const l = e.target.closest('[data-lead]'); if (l) { ltab = ''; kind = 'enquiry'; setView('leads'); setTimeout(() => { const el = document.querySelector(`.lead[data-id="${l.dataset.lead}"]`); if (el) { el.scrollIntoView({ block: 'center' }); el.animate([{ boxShadow: '0 0 0 3px #2f5bd8' }, { boxShadow: '0 0 0 0 transparent' }], 1400); } }, 50); }
   });
@@ -303,7 +323,7 @@
       const wa = c.phone ? `https://wa.me/91${esc(c.phone)}?text=${encodeURIComponent(`Hi ${c.name || ''}, this is BharatScheme about your ${o.title} (order ${o.id}).`)}` : '';
       return `<div class="orow${fresh(o) ? ' fresh' : ''}" data-oid="${esc(o.id)}" role="button" tabindex="0">
         <span class="t"><b>${esc(o.title)}${o.state ? ` · ${esc(o.state)}` : ''}</b><small>#${esc(o.id)} · ${esc(ago(o.created_at))}</small></span>
-        <span class="c"><b>${esc(c.name || 'No name')}</b><small>${esc(c.phone || c.email || '')}</small></span>
+        <span class="c"><b>${esc(c.name || 'No name')}</b><small>${esc(c.phone || c.email || '')}</small>${srcChip(o.from)}</span>
         <span class="a">${isFree(o) ? 'Free' : inr(o.amount)}<small>${o.status === 'paid' ? 'paid' : ''}</small></span>
         <span class="s">${o.status === 'paid' || o.status === 'cancelled' ? '' : payChip(o)}${stepChip(o) || (o.status === 'cancelled' ? payChip(o) : '')}</span>
         <span class="qa">${c.phone ? `<a href="tel:+91${esc(c.phone)}" title="Call" data-stop>${ic('phone')}</a><a class="wa" href="${wa}" target="_blank" rel="noopener" title="WhatsApp" data-stop>${ic('wa')}</a>` : ''}<button type="button" title="Open">${ic('chev')}</button></span></div>`;
@@ -329,7 +349,7 @@
     const n = (o.contact || {}).name ? ' ' + o.contact.name.split(' ')[0] : '', t = o.title, id = o.id, site = 'https://bharatscheme.com/my-order?id=' + encodeURIComponent(id);
     const list = [];
     if (OT.unpaid[1](o)) list.push(['Payment reminder', `Hi${n}, this is BharatScheme. Your ${t} order (${id}) is saved but not paid yet. You can pay ₹${Number(o.amount).toLocaleString('en-IN')} here: ${site}`]);
-    list.push(['Ask for documents', `Hi${n}, this is BharatScheme about your ${t} (${id}). Please send clear photos of the documents on this WhatsApp chat so we can start.`]);
+    list.push(['Ask for documents', `Hi${n}, this is BharatScheme about your ${t} (${id}). Please upload clear photos or PDFs of your documents on your order page so we can start: ${site}&upload=1`]);
     list.push(['Work started', `Hi${n}, we have started work on your ${t} (${id}). We will update you here. You can also track it: ${site}`]);
     list.push(['Application submitted', `Hi${n}, your ${t} application (${id}) has been submitted on the official portal. We will share the receipt soon.`]);
     list.push(['Ready', `Hi${n}, good news! Your ${t} (${id}) is ready. Thank you for choosing BharatScheme.`]);
@@ -377,7 +397,7 @@
       ${filesHtml()}
       <div class="dsec"><h3>Customer</h3>
         <div class="dl"><div><small>Name</small><span>${esc(c.name || '—')}</span></div><div><small>Mobile</small><span>${c.phone ? '+91 ' + esc(c.phone) : '—'}</span></div>
-        ${c.email ? `<div class="w"><small>Email</small><span>${esc(c.email)}</span></div>` : ''}${o.delivery_address ? `<div class="w"><small>Delivery / fitment address</small><span>${esc(o.delivery_address)}</span></div>` : ''}</div>
+        ${c.email ? `<div class="w"><small>Email</small><span>${esc(c.email)}</span></div>` : ''}${o.delivery_address ? `<div class="w"><small>Delivery / fitment address</small><span>${esc(o.delivery_address)}</span></div>` : ''}${o.from ? `<div class="w"><small>Came from</small><span>${srcChip(o.from)} ${esc([o.from.page && 'landed on ' + o.from.page, o.from.campaign && 'campaign ' + o.from.campaign, o.from.term && 'keyword ' + o.from.term].filter(Boolean).join(' · '))}</span></div>` : ''}</div>
         ${phoneLinks(c.phone, `Hi ${c.name || ''}, this is BharatScheme about your ${o.title} (order ${o.id}).`, c.email)}
       </div>
       ${live(o) && nxt ? `<div class="nextbox"><div><small>Next step for this order</small><b>${esc(STEPS[nxt])}</b></div><button type="button" class="btn indigo" id="dnext" data-next="${nxt}">${ic('next')}Move to next</button></div>` : ''}

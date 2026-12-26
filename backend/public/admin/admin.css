@@ -422,3 +422,33 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri)!imp
 .remdone ul{list-style:none;margin:4px 0 0;padding:0}
 .remdone li{padding:5px 0;border-top:1px solid var(--line2)}
 .remdone li small{color:var(--mut)}
+
+/* where people came from */
+.srct{display:inline-block;font-style:normal;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(148,163,184,.14);color:#cbd5e1;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.srct.sk-ads{background:rgba(250,204,21,.16);color:#fcd34d}
+.srct.sk-search{background:rgba(96,165,250,.16);color:#93c5fd}
+.srct.sk-social{background:rgba(192,132,252,.16);color:#d8b4fe}
+.orow .c .srct{margin-top:4px}
+.lgtag em.srct{border-color:transparent;flex:none}
+.lgtag em.srct.sk-ads{background:rgba(250,204,21,.16);color:#fcd34d}
+.lgtag em.srct.sk-search{background:rgba(96,165,250,.16);color:#93c5fd}
+.lgtag em.srct.sk-social{background:rgba(192,132,252,.16);color:#d8b4fe}
+@media(min-width:1101px){.lgrow:not(.remrow){grid-template-columns:40px minmax(0,1.1fr) 250px minmax(0,1.4fr) 84px 110px}}
+/* today strip */
+.dayline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.dayline:empty{display:none}
+.dcell{background:var(--card,rgba(255,255,255,.03));border:1px solid var(--line2);border-radius:14px;padding:12px 16px}
+.dcell small{display:block;color:var(--mut);font-size:12px}
+.dcell b{display:block;font-size:22px;margin:2px 0}
+.dcell span{color:var(--mut);font-size:12px}
+@media(max-width:760px){.dayline{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* unpaid 15+ min */
+.tic.u{background:rgba(248,113,113,.16);color:#fca5a5}
+.trow.stuck{background:rgba(248,113,113,.06)}
+.sact{display:flex;gap:6px;align-items:center;flex:none}
+.sact a{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;border:1px solid var(--line2);color:var(--ink2)}
+.sact a svg{width:15px;height:15px}
+.sact a.wa{color:#4ade80}
+.sdone{font-size:12px;font-weight:600;color:var(--mut);border:1px solid var(--line2);border-radius:8px;padding:6px 9px;cursor:pointer}
+.sdone:hover{color:var(--ink2)}
+@media(max-width:640px){.trow.stuck{flex-wrap:wrap}.trow.stuck .sact{order:5;margin-left:42px}}

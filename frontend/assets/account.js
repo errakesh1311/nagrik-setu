@@ -149,7 +149,7 @@ if (L) {
         await loadScript('https://accounts.google.com/gsi/client');
         google.accounts.id.initialize({ client_id: o.googleClientId, callback: async resp => {
           msg('Signing you in…', true);
-          const r = await api('/api/auth/google', { method: 'POST', body: { credential: resp.credential } });
+          const r = await api('/api/auth/google', { method: 'POST', body: { credential: resp.credential, src: window.bsSrc ? window.bsSrc() : null } });
           if (r.ok) location.replace(nextUrl()); else msg(r.error || 'Google sign-in failed.');
         } });
         google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', shape: 'rectangular', text: qs0.get('signup') ? 'signup_with' : 'continue_with', logo_alignment: 'center', width: Math.min(400, $('#gbtn').clientWidth || 320) });
@@ -217,8 +217,8 @@ if (L) {
     const code = $('#lcode').value.replace(/\D/g, '');
     if (code.length !== 6) { msg('Please enter the 6-digit code.'); $('#lcode').focus(); return; }
     const b = $('#lverify'); busy(b, true, 'Checking…');
-    const r = mode === 'phone' ? await api('/api/auth/otp/verify', { method: 'POST', body: { phone: target, code, wa: !!$('#lwa')?.checked } })
-      : await api('/api/auth/email/verify', { method: 'POST', body: { email: target, code } });
+    const r = mode === 'phone' ? await api('/api/auth/otp/verify', { method: 'POST', body: { phone: target, code, src: window.bsSrc ? window.bsSrc() : null } })
+      : await api('/api/auth/email/verify', { method: 'POST', body: { email: target, code, src: window.bsSrc ? window.bsSrc() : null } });
     if (r.ok) { msg('Done. Taking you in…', true); location.replace(nextUrl()); return; }
     busy(b, false); msg(r.error || 'Wrong code.'); $('#lcode').value = ''; $('#lcode').focus(); paintOtp(); const w = $('.otpw'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
   }
@@ -308,7 +308,7 @@ if (CO) {
     if (!/^[6-9]\d{9}$/.test(phone)) { err.textContent = 'Please enter a valid 10-digit mobile number.'; $('#cophone').focus(); return; }
     if (chosen.has('doorstep') && $('#codaddr').value.trim().length < 10) { err.textContent = 'Please enter the delivery address.'; $('#codaddr').focus(); return; }
     const b = $('#copay'); b.disabled = true; const old = b.innerHTML; b.textContent = 'Creating your order…';
-    const r = await api('/api/orders', { method: 'POST', body: { service: 'rent-agreement', draft, addons: [...chosen], coupon: cp.code || '', contact: { name, phone, email }, deliveryAddress: $('#codaddr').value } });
+    const r = await api('/api/orders', { method: 'POST', body: { service: 'rent-agreement', draft, addons: [...chosen], coupon: cp.code || '', contact: { name, phone, email }, deliveryAddress: $('#codaddr').value, src: window.bsSrc ? window.bsSrc() : null } });
     if (!r.ok) { b.disabled = false; b.innerHTML = old; err.textContent = r.error || 'Could not create the order.'; if (r.status === 401) location.replace('/login?next=/rent-agreement-checkout'); return; }
     if (!r.payment) { location.href = '/rent-agreement-order?order_id=' + encodeURIComponent(r.order.id); return; }
     b.textContent = 'Opening secure payment…';
@@ -436,7 +436,7 @@ if (AP) {
     let hsrp;
     if (HS) { hsrp = hsrpDetails(); if (hsrp.error) return fieldErr(hsrp.error, hsrp.el); delete hsrp.error; }
     const b = $('#appay'); b.disabled = true; const old = b.innerHTML; b.textContent = 'Placing your order…';
-    const r = await api('/api/orders', { method: 'POST', body: { service: slug, state, note: $('#apnote').value, coupon: apCp.code || '', contact: { name, phone, email }, ...(hsrp ? { hsrp } : {}), ...(ll ? { ll } : {}), ...(form ? { form } : {}) } });
+    const r = await api('/api/orders', { method: 'POST', body: { service: slug, state, note: $('#apnote').value, coupon: apCp.code || '', contact: { name, phone, email }, ...(hsrp ? { hsrp } : {}), ...(ll ? { ll } : {}), ...(form ? { form } : {}), src: window.bsSrc ? window.bsSrc() : null } });
     if (!r.ok) { b.disabled = false; b.innerHTML = old; err.textContent = r.error || 'Could not place the order.'; if (r.status === 401) location.replace('/login?next=' + encodeURIComponent('/apply?s=' + slug)); return; }
     if (!r.payment) { location.href = '/my-order?id=' + encodeURIComponent(r.order.id) + '&new=1&upload=1'; return; }
     b.textContent = 'Opening secure payment…';

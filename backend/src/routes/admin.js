@@ -39,7 +39,7 @@ router.get('/orders', admin, async (req, res) => {
     const progress = isStep(req.query.progress) ? req.query.progress : '';
     const q = String(req.query.q || '').trim().slice(0, 80);
     const [list, st] = await Promise.all([orders.listAll({ status, progress, q, limit: req.query.limit }), orders.stats()]);
-    res.set('Cache-Control', 'no-store').json({ ok: true, orders: list.map(o => ({ ...o, draft: o.service === 'rent-agreement' ? undefined : o.draft, has_draft: !!o.draft })), stats: st, steps: STEPS });
+    res.set('Cache-Control', 'no-store').json({ ok: true, orders: list.map(o => ({ ...o, draft: o.service === 'rent-agreement' ? undefined : o.draft, has_draft: !!o.draft, from: require('../lib/source').describe(o.src) })), stats: st, steps: STEPS });
   } catch (e) { fail(res, e, 'orders'); }
 });
 
@@ -50,10 +50,12 @@ router.get('/customers', admin, async (req, res) => {
 
 // Live list of who logged in, newest first, with what they have ordered. The dashboard polls this every few seconds.
 const users = require('../lib/users');
+const source = require('../lib/source');
 const utc = v => { const d = v instanceof Date ? v : new Date(String(v || '').replace(' ', 'T') + 'Z'); return isNaN(d) ? null : d; };
 router.get('/logins', admin, async (req, res) => {
   try {
-    const [people, list] = await Promise.all([users.listRecentLogins(req.query.limit), orders.listAll({ limit: 5000, internal: true })]);
+    const want = Math.min(Math.max(Number(req.query.limit) || 40, 1), 200);
+    const [people, list] = await Promise.all([users.listRecentLogins(200), orders.listAll({ limit: 5000, internal: true })]);
     const byUser = new Map();
     for (const o of list) if (o.user_id) { const k = Number(o.user_id); if (!byUser.has(k)) byUser.set(k, []); byUser.get(k).push(o); }
     const istDay = d => new Date(+d + 330 * 60e3).toISOString().slice(0, 10), today = istDay(new Date());
@@ -68,10 +70,23 @@ router.get('/logins', admin, async (req, res) => {
         first_time: !!(joined && seen && seen - joined < 120e3),
         today: !!(seen && istDay(seen) === today),
         orders: os.length, paid: os.filter(o => o.status === 'paid').length,
-        latest: last ? { id: last.id, title: last.title, status: last.status, amount: Number(last.amount) || 0, created_at: last.created_at } : null
+        latest: last ? { id: last.id, title: last.title, status: last.status, amount: Number(last.amount) || 0, created_at: last.created_at } : null,
+        src: source.describe(u.src)
       };
     });
-    res.set('Cache-Control', 'no-store').json({ ok: true, logins, today: logins.filter(x => x.today).length, new_today: logins.filter(x => x.today && x.first_time).length });
+    // today at a glance (IST day), and orders left unpaid 15+ minutes after they were made (last 24 hours)
+    const now = Date.now(), todays = list.filter(o => { const d = utc(o.created_at); return d && istDay(d) === today; });
+    const paidToday = list.filter(o => o.status === 'paid' && (d => d && istDay(d) === today)(utc(o.paid_at)));
+    const lt = logins.filter(x => x.today);
+    const day = {
+      logins: lt.length, signups: lt.filter(x => x.first_time).length, from_ads: lt.filter(x => x.src && x.src.kind === 'ads').length,
+      orders: todays.length, paid: paidToday.length, revenue: paidToday.reduce((t, o) => t + (Number(o.amount) || 0), 0),
+      unpaid: todays.filter(o => o.status === 'created' || o.status === 'pending').length,
+      orders_from_ads: todays.filter(o => (source.describe(o.src) || {}).kind === 'ads').length
+    };
+    const stuck = list.filter(o => (o.status === 'created' || o.status === 'pending') && Number(o.amount) > 0 && (d => d && now - d >= 15 * 60e3 && now - d < 864e5)(utc(o.created_at)))
+      .slice(0, 20).map(o => ({ id: o.id, title: o.title, amount: Number(o.amount) || 0, created_at: o.created_at, name: o.contact.name || '', phone: o.contact.phone || '', src: source.describe(o.src) }));
+    res.set('Cache-Control', 'no-store').json({ ok: true, logins: logins.slice(0, want), today: lt.length, new_today: day.signups, day, stuck });
   } catch (e) { fail(res, e, 'logins'); }
 });
 
@@ -96,7 +111,7 @@ router.post('/reminders/:uid', admin, async (req, res) => {
 
 const files = require('../lib/files');
 router.get('/orders/:id', admin, async (req, res) => {
-  try { const o = await orders.get(req.params.id); if (!o) return res.status(404).json({ ok: false, error: 'Order not found.' }); res.set('Cache-Control', 'no-store').json({ ok: true, order: o, files: await files.list(o.id).catch(() => []) }); }
+  try { const o = await orders.get(req.params.id); if (!o) return res.status(404).json({ ok: false, error: 'Order not found.' }); res.set('Cache-Control', 'no-store').json({ ok: true, order: { ...o, from: source.describe(o.src) }, files: await files.list(o.id).catch(() => []) }); }
   catch (e) { fail(res, e, 'order'); }
 });
 

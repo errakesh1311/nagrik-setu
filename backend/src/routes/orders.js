@@ -1,5 +1,6 @@
 // Orders: price quote, create order (+ Cashfree payment session), check status.
 const express = require('express');
+const source = require('../lib/source');
 const rateLimit = require('express-rate-limit');
 const config = require('../config');
 const store = require('../lib/store');
@@ -125,7 +126,7 @@ router.post('/', session.sameSiteOnly, createLimiter, session.requireUser, async
         address: draft.address, email }).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}: ${String(v).slice(0, 120)}`).join('; ').slice(0, 1000) }).catch(e => { console.error('[orders] lead save failed:', e.message); return null; });
 
     const order = await orders.create({ userId: req.user.id, service: 'rent-agreement', title, state: draft.state, items: q.lines, amount: q.total,
-      contact: { name, phone, email }, deliveryAddress, draft, leadId });
+      contact: { name, phone, email }, deliveryAddress, draft, leadId, src: source.clean(req.body?.src) });
     await startPayment(req, res, order, phone, name, email, title);
   } catch (e) { fail(res, e, 'create'); }
 });
@@ -248,7 +249,7 @@ async function createServiceOrder(req, res, b) {
     .catch(e => { console.error('[orders] lead save failed:', e.message); return null; });
   const draft = hsrp ? { hsrp, ...(note ? { note } : {}) } : ll ? { ll, govFee, ...(note ? { note } : {}) } : form ? { form: form.values, formView: form.view, ...(govFee ? { govFee } : {}), ...(note ? { note } : {}) } : (note ? { note } : null);
   const order = await orders.create({ userId: req.user.id, service: slug, title: q.title, state, items: q.lines, amount: q.total,
-    contact: { name, phone, email }, deliveryAddress: hsrp && hsrp.homeFit ? hsrp.address : '', draft, leadId });
+    contact: { name, phone, email }, deliveryAddress: hsrp && hsrp.homeFit ? hsrp.address : '', draft, leadId, src: source.clean(b.src) });
   try { await startPayment(req, res, order, phone, name, email, q.title); } catch (e) { fail(res, e, 'service order'); }
 }
 
