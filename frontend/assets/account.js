@@ -1,5 +1,44 @@
 /* BharatScheme: login (mobile OTP or Google), checkout and order status pages. */
 (() => {
+  /* Firebase phone OTP */
+const BS_FB = { apiKey: 'PASTE', authDomain: 'PASTE.firebaseapp.com', projectId: 'PASTE', appId: 'PASTE' };
+let bsFbReady = null, bsFbConfirm = null, bsFbCap = null;
+function bsLoadFb() {
+  return bsFbReady = bsFbReady || new Promise((ok, no) => {
+    const v = '13.5.1';
+    const add = s => new Promise((r, j) => { const e = document.createElement('script'); e.src = s; e.onload = r; e.onerror = j; document.head.appendChild(e); });
+    add(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`)
+      .then(() => add(`https://www.gstatic.com/firebasejs/${v}/firebase-auth-compat.js`))
+      .then(() => { firebase.initializeApp(BS_FB); ok(firebase.auth()); })
+      .catch(e => { bsFbReady = null; no(e); });
+  });
+}
+async function fbSend(phone) {
+  try {
+    const auth = await bsLoadFb();
+    try { bsFbCap && bsFbCap.clear(); } catch (_) { }
+    let box = document.getElementById('bsfbcap');
+    if (!box) { box = document.createElement('div'); document.body.appendChild(box); }
+    box.remove(); box = document.createElement('div'); box.id = 'bsfbcap'; document.body.appendChild(box);
+    bsFbCap = new firebase.auth.RecaptchaVerifier('bsfbcap', { size: 'invisible' });
+    bsFbConfirm = await auth.signInWithPhoneNumber('+91' + phone, bsFbCap);
+    return { ok: true, resendIn: 30 };
+  } catch (e) {
+    const c = e && e.code;
+    return { ok: false, error: c === 'auth/too-many-requests' ? 'Too many tries. Please wait a few minutes and try again.' : c === 'auth/invalid-phone-number' ? 'Please enter a valid 10-digit mobile number.' : 'Could not send the code. Please try again.' };
+  }
+}
+async function fbVerify(code) {
+  try {
+    const cred = await bsFbConfirm.confirm(code);
+    const idToken = await cred.user.getIdToken();
+    const r = await api('/api/auth/firebase', { method: 'POST', body: { idToken, src: window.bsSrc ? window.bsSrc() : null } });
+    try { await firebase.auth().signOut(); } catch (_) { }
+    return r;
+  } catch (e) {
+    return { ok: false, error: e && e.code === 'auth/invalid-verification-code' ? 'Wrong code.' : 'This code has expired. Please ask for a new one.' };
+  }
+}
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const inr = n => (Number(n) < 0 ? '−₹' : '₹') + Math.abs(Number(n || 0)).toLocaleString('en-IN');
