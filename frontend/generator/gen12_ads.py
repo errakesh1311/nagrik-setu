@@ -347,8 +347,6 @@ def hsrp_hero():
    <select id="hsveh" class="hssel" data-hsveh><option value="">Select vehicle type</option>{opts}</select>
    <label for="hsreg" style="margin-top:12px">Your vehicle number</label>
    <div class="tmxin"><input id="hsreg" maxlength="14" placeholder="e.g. DL3CAB1234" autocomplete="off" autocapitalize="characters" data-hsin><button class="btn y" type="submit">Book HSRP →</button></div>
-   <p class="tmxp"><b data-hsprice>From ₹{HSRP_FROM:,}</b> · plate, fitting and our help included</p>
-   <p class="hsdisc">Private service, not a government website. You can also book yourself on <a href="{HSRP_PORTAL}" target="_blank" rel="noopener nofollow">bookmyhsrp.com ↗</a></p>
   </form>
   <ul class="tmxt"><li>Bike, car, auto, tractor, commercial</li><li>Fitment slot booked for you</li><li>Home fitment where offered</li><li>Help in Hindi or English</li></ul>
  </div>
