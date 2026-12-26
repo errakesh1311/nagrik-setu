@@ -1,7 +1,7 @@
 /* BharatScheme: login (mobile OTP or Google), checkout and order status pages. */
 (() => {
   /* Firebase phone OTP */
-const BS_FB = { apiKey: 'PASTE', authDomain: 'PASTE.firebaseapp.com', projectId: 'PASTE', appId: 'PASTE' };
+const BS_FB = { apiKey: 'AIzaSyBMREau36B0A5pIkiwYdTd4z7OVGm3dzdQ', authDomain: 'bharat-scheme.firebaseapp.com', projectId: 'bharat-scheme', appId: '1:242128034455:web:9eeef27c565ff4000c27d2' };
 let bsFbReady = null, bsFbConfirm = null, bsFbCap = null;
 function bsLoadFb() {
   return bsFbReady = bsFbReady || new Promise((ok, no) => {
