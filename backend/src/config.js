@@ -45,6 +45,7 @@ module.exports = {
   },
   // Google sign-in: the OAuth "Web client" ID from Google Cloud Console
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+  firebaseProjectId: (process.env.FIREBASE_PROJECT_ID || '').trim(),
   // Where new-order emails go (comma-separated). Empty = no team emails.
   adminEmails: (process.env.ADMIN_EMAIL || '').split(',').map(s => s.trim()).filter(s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)),
   // Aadhaar eSign is only sold once an eSign provider is connected
