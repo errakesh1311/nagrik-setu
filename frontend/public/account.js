@@ -1,5 +1,44 @@
 /* BharatScheme: login (mobile OTP or Google), checkout and order status pages. */
 (() => {
+  /* Firebase phone OTP */
+const BS_FB = { apiKey: 'AIzaSyBMREau36B0A5pIkiwYdTd4z7OVGm3dzdQ', authDomain: 'bharat-scheme.firebaseapp.com', projectId: 'bharat-scheme', appId: '1:242128034455:web:9eeef27c565ff4000c27d2' };
+let bsFbReady = null, bsFbConfirm = null, bsFbCap = null;
+function bsLoadFb() {
+  return bsFbReady = bsFbReady || new Promise((ok, no) => {
+    const v = '13.5.1';
+    const add = s => new Promise((r, j) => { const e = document.createElement('script'); e.src = s; e.onload = r; e.onerror = j; document.head.appendChild(e); });
+    add(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`)
+      .then(() => add(`https://www.gstatic.com/firebasejs/${v}/firebase-auth-compat.js`))
+      .then(() => { firebase.initializeApp(BS_FB); ok(firebase.auth()); })
+      .catch(e => { bsFbReady = null; no(e); });
+  });
+}
+async function fbSend(phone) {
+  try {
+    const auth = await bsLoadFb();
+    try { bsFbCap && bsFbCap.clear(); } catch (_) { }
+    let box = document.getElementById('bsfbcap');
+    if (!box) { box = document.createElement('div'); document.body.appendChild(box); }
+    box.remove(); box = document.createElement('div'); box.id = 'bsfbcap'; document.body.appendChild(box);
+    bsFbCap = new firebase.auth.RecaptchaVerifier('bsfbcap', { size: 'invisible' });
+    bsFbConfirm = await auth.signInWithPhoneNumber('+91' + phone, bsFbCap);
+    return { ok: true, resendIn: 30 };
+  } catch (e) {
+    const c = e && e.code;
+    return { ok: false, error: c === 'auth/too-many-requests' ? 'Too many tries. Please wait a few minutes and try again.' : c === 'auth/invalid-phone-number' ? 'Please enter a valid 10-digit mobile number.' : 'Could not send the code. Please try again.' };
+  }
+}
+async function fbVerify(code) {
+  try {
+    const cred = await bsFbConfirm.confirm(code);
+    const idToken = await cred.user.getIdToken();
+    const r = await api('/api/auth/firebase', { method: 'POST', body: { idToken, src: window.bsSrc ? window.bsSrc() : null } });
+    try { await firebase.auth().signOut(); } catch (_) { }
+    return r;
+  } catch (e) {
+    return { ok: false, error: e && e.code === 'auth/invalid-verification-code' ? 'Wrong code.' : 'This code has expired. Please ask for a new one.' };
+  }
+}
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const inr = n => (Number(n) < 0 ? '−₹' : '₹') + Math.abs(Number(n || 0)).toLocaleString('en-IN');
@@ -134,7 +173,7 @@ if (L) {
   (async () => {
     const me = await api('/api/auth/me');
     if (me.ok) { location.replace(nextUrl()); return; }
-    const o = await api('/api/auth/options'); opts = o.ok ? o : {};
+    const o = await api('/api/auth/options'); opts = o.ok ? o : {}; window.bsUseFb = !!o.firebase;
     $('#lload').hidden = true;
     // Always show every option. Anything not switched on yet explains itself when used.
     opts = { otp: true, email: true, google: !!(o.google && o.googleClientId), live: o };
@@ -195,7 +234,7 @@ if (L) {
       target = em; path = '/api/auth/email/send'; body = { email: em }; label = em;
     }
     const b = mode === 'phone' ? $('#lsend') : $('#lesend'); busy(b, true, 'Sending…');
-    const r = await api(path, { method: 'POST', body });
+    const r = (mode === 'phone' && window.bsUseFb) ? await fbSend(target) : await api(path, { method: 'POST', body });
     busy(b, false);
     if (r.status === 503) { notReady(mode === 'phone' ? 'Login with mobile OTP' : 'Login with email'); return; }
     if (!r.ok) { msg(r.error || 'Could not send the code.'); return; }
@@ -217,7 +256,7 @@ if (L) {
     const code = $('#lcode').value.replace(/\D/g, '');
     if (code.length !== 6) { msg('Please enter the 6-digit code.'); $('#lcode').focus(); return; }
     const b = $('#lverify'); busy(b, true, 'Checking…');
-    const r = mode === 'phone' ? await api('/api/auth/otp/verify', { method: 'POST', body: { phone: target, code, src: window.bsSrc ? window.bsSrc() : null } })
+    const r = mode === 'phone' ? (window.bsUseFb ? await fbVerify(code) : await api('/api/auth/otp/verify', { method: 'POST', body: { phone: target, code, src: window.bsSrc ? window.bsSrc() : null } }))
       : await api('/api/auth/email/verify', { method: 'POST', body: { email: target, code, src: window.bsSrc ? window.bsSrc() : null } });
     if (r.ok) { msg('Done. Taking you in…', true); location.replace(nextUrl()); return; }
     busy(b, false); msg(r.error || 'Wrong code.'); $('#lcode').value = ''; $('#lcode').focus(); paintOtp(); const w = $('.otpw'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
