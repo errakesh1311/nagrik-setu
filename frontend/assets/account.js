@@ -234,7 +234,7 @@ if (L) {
       target = em; path = '/api/auth/email/send'; body = { email: em }; label = em;
     }
     const b = mode === 'phone' ? $('#lsend') : $('#lesend'); busy(b, true, 'Sending…');
-    const r = await api(path, { method: 'POST', body });
+    const r = (mode === 'phone' && window.bsUseFb) ? await fbSend(target) : await api(path, { method: 'POST', body });
     busy(b, false);
     if (r.status === 503) { notReady(mode === 'phone' ? 'Login with mobile OTP' : 'Login with email'); return; }
     if (!r.ok) { msg(r.error || 'Could not send the code.'); return; }
