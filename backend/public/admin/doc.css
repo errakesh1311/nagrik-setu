@@ -1796,3 +1796,17 @@ body.appb .cofoot{color:#8b95a7}
 /* login: optional WhatsApp consent */
 .lwa{display:flex!important;align-items:center;gap:9px;margin:12px 0 2px!important;font:500 14px var(--bd,inherit)!important;color:#3b4a60!important;cursor:pointer;text-transform:none!important;letter-spacing:0!important}
 .lwa input{-webkit-appearance:auto!important;appearance:auto!important;width:18px!important;height:18px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:none!important;outline-offset:2px;accent-color:#16a34a;flex:none;cursor:pointer}
+
+/* HSRP landing (built on the trademark landing layout) */
+.hsbox .hssel{width:100%;margin-top:6px;min-height:46px;border-radius:12px;border:1.5px solid #cdd6e4;padding:0 12px;font:500 15px inherit;color:var(--n2);background:#fff}
+.hsdisc{margin:10px 0 0!important;font-size:13px!important;color:#5b6b80!important;line-height:1.45}
+.hsdisc a{color:var(--bl);font-weight:600;white-space:nowrap}
+.hsbox label{display:block}
+.hsplate{display:flex;align-items:stretch;margin:16px 0 14px;border:3px solid #111;border-radius:10px;background:#fff;overflow:hidden;box-shadow:inset 0 0 0 2px #fff,0 6px 16px rgba(2,8,23,.18)}
+.hsind{display:grid;place-items:center;padding:0 9px;background:#1d4ed8;color:#fff;font:800 13px/1 var(--hd);letter-spacing:.06em;writing-mode:vertical-rl;transform:rotate(180deg)}
+.hsplate b{flex:1;display:block;padding:12px 10px;text-align:center;font:800 clamp(22px,3.2vw,30px)/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hsprice{list-style:none;margin:0;padding:0}
+.hsprice li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15.5px}
+.hsprice li:first-child{border-top:0}
+.hsprice b{white-space:nowrap}
+@media(max-width:640px){.hsbox .tmxin{flex-wrap:wrap}.hsplate b{font-size:22px}}

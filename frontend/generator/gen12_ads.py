@@ -315,3 +315,129 @@ TM_PAGE = lambda: dict(
 def ad_pages():
     lp_rewrite('itr-filing', ITR_PAGE())
     lp_rewrite('trademark-registration', TM_PAGE())
+
+
+# ---------- HSRP number plate ----------
+# The old /hsrp page came from an early one-page template (service ticker, sample blog cards). The English /hsrp is now
+# an ad landing page built like the trademark page; the old page stays for Hindi visitors at /hsrp-hi?lang=hi.
+HSRP_BOOK = '/apply?s=hsrp-number-plate'
+HSRP_PORTAL = 'https://bookmyhsrp.com/'
+HSRP_FAQS = [
+    ('Is HSRP compulsory?', 'Yes. The Central Motor Vehicle Rules require high security registration plates, and many states have set deadlines and fines for older vehicles that do not have them. Dates and fines differ by state, so check your state transport department\'s notice.'),
+    ('Can I book HSRP myself?', 'Yes. You can book it directly on bookmyhsrp.com or your state\'s official HSRP portal. BharatScheme is a private service: we book it for you, pick the fitment slot and follow up, for the package price shown on this page.'),
+    ('What does the price include?', f'The official plate fee for your vehicle type, fitting at the fitment centre, and our help. Home fitment, where the plate maker offers it, is ₹{HSRP_HOME_FIT} extra.'),
+    ('How soon will the plate be fitted?', 'We book it within one working day of your order. The fitment date depends on the slots the plate maker offers in your area, and we pick the earliest one that suits you.'),
+    ('What if the official fee for my vehicle is higher?', 'We check the price before we book. If the official fee for your vehicle comes to more than the package covers, we tell you first, and you can cancel for a full refund.'),
+    ('My vehicle already has HSRP plates. Do I need anything else?', f'Some vehicles only need the colour-coded sticker. Choose "Colour sticker only" when you book (₹{HSRP_STICKER:,}).'),
+    ('What details do I need?', 'Your vehicle number, vehicle type and fuel, and the last 5 characters of the chassis and engine numbers. All of these are on your RC.'),
+    ('Is this a government website?', 'No. BharatScheme is a private service and is not part of any government department, transport office or plate maker. Our price includes the official plate fee and our service fee.'),
+]
+
+
+def hsrp_hero():
+    pk = HSRP_PACKAGES
+    opts = ''.join(f'<option value="{k}">{e(v["label"])} · ₹{v["amount"]:,}</option>' for k, v in pk.items())
+    return f'''<section class="hx tmx hsx"><div class="wrap">
+ <div class="tmxl">
+  <div class="crumb"><a href="/">Home</a> › HSRP number plate</div>
+  <span class="tmxk">HSRP · all states</span>
+  <h1>Book your HSRP number plate <em>without the hassle</em><span>We book it on the official portal for you and pick a fitment slot. You only go out on fitment day.</span></h1>
+  <form class="tmxbox hsbox" action="{HSRP_BOOK}" method="get" data-hsform>
+   <label for="hsveh">Vehicle type</label>
+   <select id="hsveh" class="hssel" data-hsveh><option value="">Select vehicle type</option>{opts}</select>
+   <label for="hsreg" style="margin-top:12px">Your vehicle number</label>
+   <div class="tmxin"><input id="hsreg" maxlength="14" placeholder="e.g. DL3CAB1234" autocomplete="off" autocapitalize="characters" data-hsin><button class="btn y" type="submit">Book HSRP →</button></div>
+   <p class="tmxp"><b data-hsprice>From ₹{HSRP_FROM:,}</b> · plate, fitting and our help included</p>
+   <p class="hsdisc">Private service, not a government website. You can also book yourself on <a href="{HSRP_PORTAL}" target="_blank" rel="noopener nofollow">bookmyhsrp.com ↗</a></p>
+  </form>
+  <ul class="tmxt"><li>Bike, car, auto, tractor, commercial</li><li>Fitment slot booked for you</li><li>Home fitment where offered</li><li>Help in Hindi or English</li></ul>
+ </div>
+ <div class="tmxr">
+  <div class="tmcard hscard" aria-label="Sample of your HSRP booking">
+   <div class="tmch"><span>Your HSRP booking</span><em>Sample preview</em></div>
+   <div class="hsplate"><span class="hsind">IND</span><b data-hsnum>DL 3C AB 1234</b></div>
+   <dl><div><dt>Plates</dt><dd>Front and rear</dd></div><div><dt>Vehicle</dt><dd data-hsvt>Your vehicle</dd></div><div><dt>Booked on</dt><dd>Official portal</dd></div><div><dt>Fitment</dt><dd>Centre or home</dd></div></dl>
+   <ol class="tmst"><li class="tmok">Details checked</li><li class="tmok">Booked on the official portal</li><li class="tmok">Fitment slot picked</li><li class="tmnow">Plate fitted</li></ol>
+  </div>
+ </div>
+</div></section>
+<section class="tmv"><div class="wrap">
+ <div><b>One fixed price</b><p>The official plate fee, fitting and our help in one package. We check the price before we book.</p></div>
+ <div><b>No portal confusion</b><p>We fill the booking on the official portal for you and pick a slot that suits you.</p></div>
+ <div><b>Track it online</b><p>See your order, receipt and fitment slot in My Orders.</p></div>
+</div></section>
+'''
+
+
+def hsrp_body():
+    rows = ''.join(f'<li><span>{e(v["label"])}</span><b>₹{v["amount"]:,}</b></li>' for v in HSRP_PACKAGES.values())
+    faqs = ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in HSRP_FAQS)
+    return f'''<section class="wrap sec" id="how"><div class="ctr" style="margin-bottom:28px"><span class="kick">How it works</span><h2 class="bar">From booking to fitted plate</h2></div>
+ <ol class="steps" style="max-width:760px;margin-inline:auto">
+  <li><b>Book and pay the package price.</b> Pick your vehicle type and enter the vehicle number and the last 5 characters of the chassis and engine numbers from your RC. It takes about 2 minutes.</li>
+  <li><b>We book it on the official portal</b> within one working day, and pay the official plate fee from the package.</li>
+  <li><b>You get the receipt and fitment slot,</b> in My Orders and on WhatsApp.</li>
+  <li><b>Go for fitment on the day,</b> or get it fitted at home where the plate maker offers it.</li>
+ </ol>
+</section>
+
+<section class="sec" id="price" style="background:var(--sky);padding-block:clamp(44px,5vw,72px)"><div class="wrap">
+ <div class="ctr" style="margin-bottom:28px"><span class="kick">Clear pricing</span><h2 class="bar">One price for your vehicle</h2></div>
+ <div class="two" style="align-items:start">
+  <div class="box"><h2 style="font-size:24px">New HSRP plates</h2><ul class="hsprice">{rows}</ul>
+   <p class="sub" style="font-size:15px;margin:12px 0 0">Front and rear plates with the colour sticker, the official plate fee, fitting at the centre and our help.</p></div>
+  <div class="box"><h2 style="font-size:24px">Other options</h2><ul class="hsprice"><li><span>Colour sticker only (any vehicle)</span><b>₹{HSRP_STICKER:,}</b></li><li><span>Replacement plate (damaged, lost or stolen)</span><b>Same as new</b></li><li><span>Home fitment, where offered</span><b>+₹{HSRP_HOME_FIT}</b></li></ul>
+   <p class="sub" style="font-size:15px;margin:12px 0 0"><b>Price check before we book.</b> If the official fee for your vehicle is more than the package covers, we tell you first, and you can cancel for a full refund.</p></div>
+ </div>
+ <div class="tmtot"><b>From ₹{HSRP_FROM:,}</b><small>One payment when you book. No separate plate fee to pay later.</small><a class="btn y" href="{HSRP_BOOK}">Book HSRP →</a></div>
+</div></section>
+
+<section class="wrap sec" id="ready"><div class="two" style="align-items:start">
+ <div class="box"><h2 style="font-size:26px">What to keep ready</h2>
+  <ul class="list"><li>Vehicle number</li><li>Vehicle type and fuel</li><li>Last 5 characters of the chassis number</li><li>Last 5 characters of the engine number</li><li>Your address, if you want home fitment</li></ul>
+  <p class="sub" style="font-size:15px;margin:12px 0 0">All of these are on your RC. Copy them exactly: the official portal checks them before it takes the booking.</p></div>
+ <div class="box sky"><h2 style="font-size:26px">Why book now?</h2>
+  <p class="sub" style="font-size:16px">Many states fine vehicles that run without HSRP, and fitment slots can fill up close to a deadline. Booking early gets you a slot that suits you.</p></div>
+</div></section>
+
+<section class="wrap" id="faq" style="padding-bottom:clamp(48px,6vw,84px)"><div style="max-width:820px;margin-inline:auto">
+ <h2>Frequently asked questions</h2>{faqs}
+ <div class="portal" style="margin-top:22px"><span><span class="note">Prefer to do it yourself? Book on the official portal</span><br><b>bookmyhsrp.com</b></span><a class="btn gh" href="{HSRP_PORTAL}" target="_blank" rel="noopener nofollow">Open portal ↗</a></div>
+</div></section>
+
+'''
+
+
+def hsrp_ad_page():
+    old = os.path.join(OUT, 'hsrp.html')
+    os.replace(old, os.path.join(OUT, 'hsrp-hi.html'))
+    for f in os.listdir(OUT):
+        if f.endswith(('.html', '.js')):
+            p = os.path.join(OUT, f); t = open(p, encoding='utf-8').read()
+            n = t.replace('hsrp.html?lang=hi', 'hsrp-hi.html?lang=hi').replace('/hsrp?lang=hi', '/hsrp-hi?lang=hi')
+            if n != t: open(p, 'w', encoding='utf-8').write(n)
+    h = open(os.path.join(OUT, 'service-trademark-registration.html'), encoding='utf-8').read()
+    title = 'HSRP number plate booking online | BharatScheme'
+    desc = f'Book your HSRP number plate for bike, car or commercial vehicle. From ₹{HSRP_FROM:,} with plate, fitting and our help. Private service, not a government website.'
+    h = _re12.sub(r'<title>.*?</title>', f'<title>{e(title)}</title>', h, count=1)
+    h = _re12.sub(r'(<meta (?:name="description"|property="og:description") content=")[^"]*', lambda m: m.group(1) + e(desc), h)
+    h = _re12.sub(r'(<meta property="og:title" content=")[^"]*', lambda m: m.group(1) + e(title), h)
+    h = h.replace('service-trademark-registration.html"', 'hsrp.html"')
+    ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in HSRP_FAQS]}
+    h = _re12.sub(r'<script type="application/ld\+json">\{"@context": "https://schema.org", "@type": "FAQPage".*?</script>',
+                  lambda m: f'<script type="application/ld+json">{json.dumps(ld)}</script>', h, count=1, flags=_re12.S)
+    nav = [('how', 'How it works'), ('price', 'Price'), ('ready', 'Keep ready'), ('faq', 'FAQs')]
+    i = h.index('<body'); j = h.index('<section class="hx tmx">')
+    h = h[:i] + lp_header('Hi BharatScheme, I want to book an HSRP number plate.', nav, bars=False) + h[j:]
+    i = h.index('<section class="hx tmx">'); j = h.index('<section class="cta">')
+    h = h[:i] + hsrp_hero() + hsrp_body() + h[j:]
+    h = _re12.sub(r'<section class="cta"><div class="wrap"><div><h2>.*?</h2>', '<section class="cta"><div class="wrap"><div><h2>Get your HSRP plate <em>without the portal confusion.</em></h2>', h, count=1, flags=_re12.S)
+    h = _re12.sub(r'<div class="sticky lpsticky">.*?</div>', f'<div class="sticky lpsticky"><a class="btn" href="{HSRP_BOOK}">Book HSRP →</a></div>', h, count=1, flags=_re12.S)
+    h = h.replace(TM_BOOK, HSRP_BOOK).replace('>Register Trademark →<', '>Book HSRP →<').replace('>Register Trademark<', '>Book HSRP<')
+    h = h[:h.index('<footer')] + lp_footer('HSRP number plate', 'HSRP number plate booking for bikes, cars and commercial vehicles, in Hindi or English.', nav, HSRP_BOOK,
+        'BharatScheme is a private service, not a government website, and is not part of any transport department or HSRP plate maker. You can book HSRP yourself on bookmyhsrp.com. Our package price includes the official plate fee and our service fee.')
+    page = h.split('</head>', 1)[1]
+    for w in AD_BANNED + ('rademark', 'IP India', 'No OTP'):
+        assert w not in page, f'HSRP page still mentions {w}'
+    open(old, 'w', encoding='utf-8').write(h)

@@ -183,6 +183,27 @@ if (hq) {
   });
 })();
 
+// HSRP landing: the vehicle number shows on the sample plate, and number + vehicle type ride along to the booking form
+(() => {
+  const f = document.querySelector('[data-hsform]'); if (!f) return;
+  const inp = f.querySelector('[data-hsin]'), sel = f.querySelector('[data-hsveh]');
+  const fmt = v => { const m = v.match(/^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{0,4})$/); return m ? m.slice(1).filter(Boolean).join(' ') : v; };
+  const paint = () => {
+    const v = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11);
+    document.querySelectorAll('[data-hsnum]').forEach(n => { n.textContent = v ? fmt(v) : 'DL 3C AB 1234'; });
+    const o = sel.selectedOptions[0];
+    document.querySelectorAll('[data-hsvt]').forEach(n => { n.textContent = sel.value && o ? o.textContent.split(' · ')[0] : 'Your vehicle'; });
+    document.querySelectorAll('[data-hsprice]').forEach(n => { if (!n.dataset.from) n.dataset.from = n.textContent; n.textContent = sel.value && o ? o.textContent.split(' · ')[1] || n.dataset.from : n.dataset.from; });
+  };
+  inp.addEventListener('input', () => { const p = inp.selectionStart; inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9 ]/g, ''); try { inp.setSelectionRange(p, p); } catch (_) { } paint(); });
+  sel.addEventListener('change', paint);
+  f.addEventListener('submit', ev => {
+    ev.preventDefault();
+    try { sessionStorage.setItem('bs_hsrp', JSON.stringify({ reg: inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 14), veh: sel.value })); } catch (_) { }
+    location.href = window.bsBookHref ? window.bsBookHref(f.getAttribute('action')) : f.getAttribute('action');
+  });
+})();
+
 // Booking links: if this browser has not logged in before, open the login page straight away,
 // instead of loading the booking page only to be sent on to login (that hop looked like a blank page)
 window.bsBookHref = href => {

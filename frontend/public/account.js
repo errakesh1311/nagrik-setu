@@ -582,6 +582,7 @@ if (AP) {
     $('#apdocs').hidden = true;
     ['hneed', 'hfit'].forEach(n => $$(`input[name="${n}"]`).forEach(x => x.addEventListener('change', hsrpPrice)));
     $('#hveh').addEventListener('change', hsrpPrice);
+    try { const pre = JSON.parse(sessionStorage.getItem('bs_hsrp') || 'null'); if (pre) { if (pre.reg && !$('#hreg').value) $('#hreg').value = pre.reg; if (pre.veh && live.packages[pre.veh] && !$('#hveh').value) $('#hveh').value = pre.veh; } } catch (_) { }
     ['#hreg', '#hch', '#hen'].forEach(id => $(id).addEventListener('input', e => { const p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9 ]/g, ''); try { e.target.setSelectionRange(p, p); } catch (_) { } }));
     hsrpPrice();
   }
